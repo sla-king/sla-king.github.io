@@ -9,6 +9,28 @@ export class IframeAppWindow extends XPWindow {
         this.frameEl = document.getElementById(frameId);
         this.appUrl = url;
         this.aboutKey = aboutKey;
+
+        // Pointer events inside an iframe don't reach the parent document, so shell
+        // popups (like a window's menu bar) never see the "click outside".
+        this.onFramePointerDown = (event) => {
+            const frameEl = this.frameEl;
+            if (!frameEl) return;
+            try { frameEl.contentWindow?.focus?.(); } catch { /* ignore */ }
+            try {
+                const rect = frameEl.getBoundingClientRect();
+                frameEl.dispatchEvent(new MouseEvent("pointerdown", {
+                    bubbles: true,
+                    cancelable: true,
+                    button: event.button,
+                    buttons: event.buttons,
+                    clientX: rect.left + event.clientX,
+                    clientY: rect.top + event.clientY
+                }));
+            } catch {
+                // Ignore cross-origin restrictions.
+            }
+        };
+
         this.frameEl?.addEventListener("load", () => this.handleFrameLoad());
     }
 
@@ -32,6 +54,13 @@ export class IframeAppWindow extends XPWindow {
         } catch {
             // Ignore cross-origin restrictions
         }
+        try {
+            cw.removeEventListener("pointerdown", this.onFramePointerDown, true);
+            cw.addEventListener("pointerdown", this.onFramePointerDown, true);
+            cw.focus();
+        } catch {
+            // Ignore cross-origin restrictions
+        }
         this.onFrameLoad(cw);
     }
 
@@ -50,6 +79,11 @@ export class IframeAppWindow extends XPWindow {
 
     onClose() {
         this.clearMenuBar();
+        try {
+            this.frameEl?.contentWindow?.removeEventListener("pointerdown", this.onFramePointerDown, true);
+        } catch {
+            // Ignore cross-origin restrictions
+        }
         this.frameEl?.removeAttribute("src");
     }
 

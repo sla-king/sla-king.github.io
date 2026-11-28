@@ -454,7 +454,7 @@ let menu_bar_outside_frame = false;
 if (frameElement) {
 	try {
 		if (parent.MenuBar) {
-			MenuBar = parent.MenuBar;
+			MenuBar = (options) => parent.MenuBar(options, { focusElement: frameElement });
 			menu_bar_outside_frame = true;
 		}
 	} catch (_error) { /* ignore */ }
@@ -757,6 +757,9 @@ $G.on("keydown", (e) => {
 		if (textbox) {
 			switch (e.key.toUpperCase()) {
 				case "A":
+				case "C":
+				case "X":
+				case "V":
 				case "Z":
 				case "Y":
 				case "I":
@@ -827,6 +830,23 @@ $G.on("keydown", (e) => {
 			case "A":
 				select_all();
 				break;
+			case "C":
+			case "X":
+			case "V": {
+				// Let the browser handle copying text when there's a DOM selection.
+				const dom_selection = window.getSelection();
+				if (dom_selection && !dom_selection.isCollapsed) {
+					return;
+				}
+				if (e.key.toUpperCase() === "C") {
+					edit_copy();
+				} else if (e.key.toUpperCase() === "X") {
+					edit_cut();
+				} else {
+					edit_paste();
+				}
+				break;
+			}
 			case "I":
 				image_invert_colors();
 				break;

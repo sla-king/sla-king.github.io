@@ -61,6 +61,7 @@ export class MenuBar {
         this.isLegacy = isLegacy;
         this.openIndex = -1;
         this.menuRecords = [];
+        this.focusElement = null;
 
         this.el = document.createElement("div");
         this.el.className = "xp-menubar";
@@ -251,6 +252,7 @@ export class MenuBar {
                     e.stopPropagation();
                     if (itemEl.disabled) return;
                     this.close();
+                    this.focusActionTarget();
                     itemSpec.onClick?.();
                 });
 
@@ -325,6 +327,14 @@ export class MenuBar {
 
     closeMenus() {
         this.close();
+    }
+
+    // Menus rendered in the parent frame must hand focus back to the app
+    // before running actions that need it (notably the async Clipboard API).
+    focusActionTarget() {
+        if (!this.focusElement) return;
+        try { this.focusElement.contentWindow?.focus?.(); } catch (_error) { /* ignore */ }
+        try { this.focusElement.focus?.(); } catch (_error) { /* ignore */ }
     }
 
     destroy() {

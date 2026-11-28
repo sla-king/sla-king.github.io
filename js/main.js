@@ -14,8 +14,12 @@ import { initSolitaire } from './apps/SolitaireApp.js';
 import { initPaint } from './apps/PaintApp.js';
 
 // Allow embedded programs (Minesweeper, Solitaire, Paint) to render their menu bar in the parent XP frame
-window.MenuBar = function MenuBarAdapter(options) {
-    return new MenuBar(options);
+window.MenuBar = function MenuBarAdapter(options, config = {}) {
+    const menuBar = new MenuBar(options);
+    if (config.focusElement) {
+        menuBar.focusElement = config.focusElement;
+    }
+    return menuBar;
 };
 
 initDialogs();
