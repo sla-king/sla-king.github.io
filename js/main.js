@@ -11,9 +11,12 @@ import { initMediaPlayer } from './apps/MediaPlayerApp.js';
 import { initPictureViewer } from './apps/PictureViewerApp.js';
 import { initMinesweeper } from './apps/MinesweeperApp.js';
 import { initSolitaire } from './apps/SolitaireApp.js';
+import { initPaint } from './apps/PaintApp.js';
 
-// Allow embedded programs (Minesweeper, Solitaire) to render their menu bar in the parent XP frame
-window.MenuBar = MenuBar;
+// Allow embedded programs (Minesweeper, Solitaire, Paint) to render their menu bar in the parent XP frame
+window.MenuBar = function MenuBarAdapter(options) {
+    return new MenuBar(options);
+};
 
 initDialogs();
 
@@ -24,6 +27,7 @@ initMediaPlayer();
 initPictureViewer();
 initMinesweeper();
 initSolitaire();
+initPaint();
 
 let startMenu = null;
 let trayVolume = null;

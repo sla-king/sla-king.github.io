@@ -1,5 +1,6 @@
 import { XPWindow } from '../os/XPWindow.js';
-import { openExternalUrl, showShellAbout } from '../os/DialogManager.js';
+import { openExternalUrl, showErrorDialog, showShellAbout } from '../os/DialogManager.js';
+import { SOUNDS, playSound } from '../os/AudioMixer.js';
 
 // Shared XP window wrapper for local iframe programs
 export class IframeAppWindow extends XPWindow {
@@ -20,6 +21,11 @@ export class IframeAppWindow extends XPWindow {
                 openExternalUrl(href);
                 return null;
             };
+            cw.showErrorDialog = ({ title = "Error", message } = {}) => {
+                showErrorDialog({ title, message, ownerId: this.id });
+            };
+            cw.playErrorSound = () => playSound(SOUNDS.CRITICAL_STOP);
+            cw.playExclamationSound = () => playSound(SOUNDS.EXCLAMATION);
             if (this.aboutKey) {
                 cw.showAboutDialog = () => showShellAbout(this.aboutKey, this.id);
             }

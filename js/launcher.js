@@ -18,6 +18,7 @@ import { openMediaPlayer } from './apps/MediaPlayerApp.js';
 import { openPictureViewer } from './apps/PictureViewerApp.js';
 import { openMinesweeper } from './apps/MinesweeperApp.js';
 import { openSolitaire } from './apps/SolitaireApp.js';
+import { openPaint } from './apps/PaintApp.js';
 import { openLinkDialog } from './os/DialogManager.js';
 
 // Apps and folders shown in the Start Menu and All Programs
@@ -49,6 +50,12 @@ export const APP_ACTIONS = {
         icon: "assets/app_notepad_16.png",
         tooltip: "Creates and edits text files using basic text formatting.",
         launch: () => openBlankNotepad()
+    },
+    paint: {
+        name: "Paint",
+        icon: "assets/app_mspaint_16.png",
+        tooltip: "Creates and edits drawings, and displays and edits scanned photos.",
+        launch: () => openPaint()
     },
     "media-player": {
         name: "Windows Media Player",
@@ -103,7 +110,7 @@ export const APP_ACTIONS = {
 export const ALL_PROGRAMS_SECTIONS = [
     ["cmd", "explorer-web", "notepad", "media-player"],
     ["email", "linkedin", "github"],
-    ["minesweeper", "solitaire"]
+    ["minesweeper", "paint", "solitaire"]
 ];
 
 export function launchAppAction(action) {

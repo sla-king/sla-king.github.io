@@ -226,11 +226,11 @@
                 </div>
                 <div class="xp-about-win-info">
                     <div id="xp-about-win-product">Microsoft &reg; Windows</div>
-                    <div>Version 5.1 (Build 2600.xpsp.080413-2111 : Service Pack 3)</div>
-                    <div>Copyright &copy; 2007 Microsoft Corporation</div>
+                    <div id="xp-about-win-version">Version 5.1 (Build 2600.xpsp.080413-2111 : Service Pack 3)</div>
+                    <div id="xp-about-win-copyright">Copyright &copy; 2007 Microsoft Corporation</div>
                     <div id="xp-about-win-credits" hidden></div>
                     <div class="xp-about-win-eula">
-                        This product is licensed under the terms of the <span class="xp-about-win-link">End-User License Agreement</span> to:
+                        This product is licensed under the terms of the <button id="xp-about-win-license-link" type="button" class="xp-reset-btn xp-about-win-link">End-User License Agreement</button> to:
                     </div>
                     <div class="xp-about-win-user">sla-king</div>
                     <hr class="xp-about-win-divider">
@@ -458,6 +458,23 @@
         </div>
         <div class="window-body solitaire-body">
             <iframe id="solitaire-frame" class="solitaire-frame" title="Solitaire"></iframe>
+        </div>
+    </div>
+
+    <div class="window paint-window" id="paint-window" tabindex="-1" style="display: none;">
+        <div class="title-bar">
+            <div class="title-bar-text">
+                <img src="assets/app_mspaint_16.png" class="window-icon" alt="">
+                Paint
+            </div>
+            <div class="title-bar-controls">
+                <button aria-label="Minimize"></button>
+                <button aria-label="Maximize"></button>
+                <button aria-label="Close"></button>
+            </div>
+        </div>
+        <div class="window-body paint-body">
+            <iframe id="paint-frame" class="paint-frame" title="Paint"></iframe>
         </div>
     </div>
 

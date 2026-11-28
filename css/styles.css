@@ -1349,6 +1349,11 @@ body.xp-wallpaper-only .window {
     --win-h: 480px;
 }
 
+.paint-window {
+    --win-w: 760px;
+    --win-h: 540px;
+}
+
 #xp-error-window {
     --win-w: 420px;
     height: auto;
@@ -1984,7 +1989,24 @@ body.xp-wallpaper-only .window {
     line-height: 1.35;
 }
 
-.xp-about-win-link {
+.xp-about-win-link,
+button.xp-about-win-link,
+button.xp-about-win-link:not(:disabled) {
+    color: #0000cc;
+    text-decoration: underline;
+    font-size: 11px;
+    line-height: inherit;
+    vertical-align: baseline;
+    display: inline;
+    cursor: default;
+}
+
+button.xp-about-win-link[data-url],
+button.xp-about-win-link[data-url]:not(:disabled) {
+    cursor: pointer;
+}
+
+button.xp-about-win-link[data-url]:hover {
     color: #0000cc;
     text-decoration: underline;
 }
@@ -2407,7 +2429,8 @@ body.xp-wallpaper-only .window {
 }
 
 .window .minesweeper-body,
-.window .solitaire-body {
+.window .solitaire-body,
+.window .paint-body {
     padding: 0;
     background-color: #bdbdbd;
     display: flex;
@@ -2420,8 +2443,14 @@ body.xp-wallpaper-only .window {
     background-color: #008000;
 }
 
+.window .paint-body,
+.paint-frame {
+    background-color: #808080;
+}
+
 .minesweeper-frame,
-.solitaire-frame {
+.solitaire-frame,
+.paint-frame {
     flex: 1;
     min-height: 0;
     width: 100%;
@@ -2433,7 +2462,8 @@ body.xp-wallpaper-only .window {
 
 .window.unfocused .explorer-frame,
 .window.unfocused .minesweeper-frame,
-.window.unfocused .solitaire-frame {
+.window.unfocused .solitaire-frame,
+.window.unfocused .paint-frame {
     pointer-events: none;
 }
 

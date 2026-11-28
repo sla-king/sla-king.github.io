@@ -47,6 +47,18 @@ export const SHELL_ABOUT_APPS = {
         product: "Microsoft \u00ae Solitaire",
         icon: "assets/app_solitaire.png",
         credits: "Developed for Microsoft by Wes Cherry"
+    },
+    paint: {
+        title: "About Paint",
+        product: "JS Paint (Microsoft \u00ae Paint)",
+        version: "Version 1.1.0",
+        copyright: "Copyright (c) 2022 Isaiah Odhner",
+        icon: "assets/app_mspaint.png",
+        creditsPrefix: "GitHub: ",
+        repoLabel: "github.com/1j01/jspaint",
+        repoUrl: "https://github.com/1j01/jspaint",
+        licenseLabel: "MIT License",
+        licenseUrl: "https://github.com/1j01/jspaint/blob/master/LICENSE.txt"
     }
 };
 
@@ -57,6 +69,7 @@ export class DialogManager {
         this.linkWin = null;
         this.aboutIeWin = null;
         this.aboutWin = null;
+        this.errorTitle = null;
         this.errorMessage = null;
         this.errorOkBtn = null;
         this.errorCloseHandler = null;
@@ -68,8 +81,12 @@ export class DialogManager {
         this.aboutWinTitle = null;
         this.aboutWinIcon = null;
         this.aboutWinProduct = null;
+        this.aboutWinVersion = null;
+        this.aboutWinCopyright = null;
         this.aboutWinCredits = null;
+        this.aboutWinLicenseLink = null;
         this.aboutWinOkBtn = null;
+        this.aboutWinLicenseUrl = "";
         this.pendingLinkUrl = "";
         this.initialized = false;
     }
@@ -112,6 +129,7 @@ export class DialogManager {
     }
 
     initErrorDialog() {
+        this.errorTitle = document.getElementById("xp-error-title");
         this.errorMessage = document.getElementById("xp-error-message");
         const { win, okBtn } = this.initModalDialog({
             winId: "xp-error",
@@ -186,7 +204,10 @@ export class DialogManager {
         this.aboutWinTitle = document.getElementById("xp-about-win-title");
         this.aboutWinIcon = document.getElementById("xp-about-win-icon");
         this.aboutWinProduct = document.getElementById("xp-about-win-product");
+        this.aboutWinVersion = document.getElementById("xp-about-win-version");
+        this.aboutWinCopyright = document.getElementById("xp-about-win-copyright");
         this.aboutWinCredits = document.getElementById("xp-about-win-credits");
+        this.aboutWinLicenseLink = document.getElementById("xp-about-win-license-link");
         const { win, okBtn } = this.initModalDialog({
             winId: "xp-about-win",
             windowElId: "xp-about-win-window",
@@ -194,13 +215,18 @@ export class DialogManager {
         });
         this.aboutWin = win;
         this.aboutWinOkBtn = okBtn;
+
+        this.aboutWinLicenseLink?.addEventListener("click", () => {
+            if (!this.aboutWinLicenseUrl) return;
+            openExternalUrl(this.aboutWinLicenseUrl, this.aboutWinLicenseLink.textContent || "", "xp-about-win");
+        });
     }
 
     initFrameLinkListener() {
         window.addEventListener("message", (e) => {
             if (e.data?.type !== "xp-open-link") return;
             const isAllowedFrame = Array.from(
-                document.querySelectorAll(".explorer-frame, .minesweeper-frame, .solitaire-frame")
+                document.querySelectorAll(".explorer-frame, .minesweeper-frame, .solitaire-frame, .paint-frame")
             ).some((frame) => frame.contentWindow === e.source);
             if (!isAllowedFrame) return;
 
@@ -230,20 +256,30 @@ export class DialogManager {
         };
     }
 
-    showAddressError(target, ownerId, onAfterClose = null) {
+    showError({ title = "Address Bar", message, ownerId, onAfterClose = null }) {
         this.init();
         if (!this.errorWin || !this.errorMessage) return;
 
         this.errorCloseHandler = onAfterClose;
-        this.errorMessage.textContent =
-            `Windows cannot find '${target}'. Check the spelling and try again, or try searching for the item by clicking the Start button and then clicking Search.`;
+        this.errorWin.setTitle(title);
+        if (this.errorTitle) this.errorTitle.textContent = title;
+        this.errorMessage.textContent = message;
         this.errorWin.open({ ownerId });
         this.errorWin.center();
         playSound(SOUNDS.CRITICAL_STOP);
         requestAnimationFrame(() => this.errorOkBtn?.focus());
     }
 
-    openLink(targetOrKey) {
+    showAddressError(target, ownerId, onAfterClose = null) {
+        this.showError({
+            title: "Address Bar",
+            message: `Windows cannot find '${target}'. Check the spelling and try again, or try searching for the item by clicking the Start button and then clicking Search.`,
+            ownerId,
+            onAfterClose
+        });
+    }
+
+    openLink(targetOrKey, ownerId = null) {
         this.init();
         const target = typeof targetOrKey === "string" ? EXTERNAL_LINKS[targetOrKey] : targetOrKey;
         if (!target || !this.linkWin) return;
@@ -253,7 +289,7 @@ export class DialogManager {
         if (this.linkMessage) this.linkMessage.textContent = `Are you sure you want to open "${target.url}"?`;
         if (this.linkVisitBtn) this.linkVisitBtn.textContent = target.buttonText;
 
-        this.linkWin.open();
+        this.linkWin.open(ownerId ? { ownerId } : {});
         this.linkWin.center();
         playSound(SOUNDS.EXCLAMATION);
         requestAnimationFrame(() => this.linkVisitBtn?.focus());
@@ -276,13 +312,43 @@ export class DialogManager {
         this.aboutWin.setTitle(cfg.title);
         if (this.aboutWinTitle) this.aboutWinTitle.textContent = cfg.title;
         if (this.aboutWinProduct) this.aboutWinProduct.textContent = cfg.product;
+        if (this.aboutWinVersion) {
+            this.aboutWinVersion.textContent = cfg.version || "Version 5.1 (Build 2600.xpsp.080413-2111 : Service Pack 3)";
+        }
+        if (this.aboutWinCopyright) {
+            this.aboutWinCopyright.textContent = cfg.copyright || "Copyright \u00a9 2007 Microsoft Corporation";
+        }
         if (this.aboutWinIcon) {
             this.aboutWinIcon.hidden = !cfg.icon;
             this.aboutWinIcon.src = cfg.icon || "";
         }
         if (this.aboutWinCredits) {
-            this.aboutWinCredits.hidden = !cfg.credits;
-            this.aboutWinCredits.textContent = cfg.credits;
+            this.aboutWinCredits.textContent = "";
+            if (cfg.repoUrl) {
+                this.aboutWinCredits.hidden = false;
+                this.aboutWinCredits.append(cfg.creditsPrefix || "");
+                const repoBtn = document.createElement("button");
+                repoBtn.type = "button";
+                repoBtn.className = "xp-reset-btn xp-about-win-link";
+                repoBtn.dataset.url = cfg.repoUrl;
+                repoBtn.textContent = cfg.repoLabel || cfg.repoUrl;
+                repoBtn.addEventListener("click", () => {
+                    openExternalUrl(cfg.repoUrl, cfg.repoLabel || "", "xp-about-win");
+                });
+                this.aboutWinCredits.appendChild(repoBtn);
+            } else {
+                this.aboutWinCredits.hidden = !cfg.credits;
+                this.aboutWinCredits.textContent = cfg.credits || "";
+            }
+        }
+        this.aboutWinLicenseUrl = cfg.licenseUrl || "";
+        if (this.aboutWinLicenseLink) {
+            this.aboutWinLicenseLink.textContent = cfg.licenseLabel || "End-User License Agreement";
+            if (cfg.licenseUrl) {
+                this.aboutWinLicenseLink.dataset.url = cfg.licenseUrl;
+            } else {
+                delete this.aboutWinLicenseLink.dataset.url;
+            }
         }
 
         this.aboutWin.open({ ownerId });
@@ -301,6 +367,10 @@ export function showAddressError(target, ownerId, onAfterClose) {
     dialogManager.showAddressError(target, ownerId, onAfterClose);
 }
 
+export function showErrorDialog(options) {
+    dialogManager.showError(options);
+}
+
 export function showAboutInternetExplorer(ownerId) {
     dialogManager.showAboutIe(ownerId);
 }
@@ -309,14 +379,15 @@ export function showShellAbout(appKey, ownerId) {
     dialogManager.showShellAbout(appKey, ownerId);
 }
 
-export function openLinkDialog(targetOrKey) {
-    dialogManager.openLink(targetOrKey);
+export function openLinkDialog(targetOrKey, ownerId = null) {
+    dialogManager.openLink(targetOrKey, ownerId);
 }
 
-export function openExternalUrl(href, label = "") {
+export function openExternalUrl(href, label = "", ownerId = null) {
     if (typeof href !== "string") return false;
     const cleanHref = href.trim();
     if (!/^(?:https?:\/\/|mailto:)/i.test(cleanHref)) return false;
-    dialogManager.openLink(dialogManager.resolveLinkTarget(cleanHref, label.trim()));
+    const resolvedOwner = ownerId ?? (dialogManager.aboutWin?.isVisible() ? "xp-about-win" : null);
+    dialogManager.openLink(dialogManager.resolveLinkTarget(cleanHref, label.trim()), resolvedOwner);
     return true;
 }

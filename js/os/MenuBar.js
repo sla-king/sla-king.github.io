@@ -1,5 +1,7 @@
 import { registerDismissiblePopup } from './windowManager.js';
 
+let menuBarIdCounter = 0;
+
 function stripMnemonic(label) {
     return String(label ?? "").replace(/&(.)/g, "$1");
 }
@@ -33,16 +35,16 @@ function normalizeLegacyItems(rawItems = []) {
 
 function normalizeMenuOptions(options) {
     if (!options || typeof options !== "object") {
-        return { containerEl: null, menus: [], insertBeforeEl: undefined, brandLogo: null };
+        return { containerEl: null, menus: [], insertBeforeEl: undefined, brandLogo: null, isLegacy: false };
     }
     if (Array.isArray(options.menus) || "containerEl" in options) {
-        return options;
+        return { ...options, isLegacy: false };
     }
     const menus = Object.entries(options).map(([label, items]) => ({
         label: stripMnemonic(label),
         items: Array.isArray(items) ? normalizeLegacyItems(items) : items
     }));
-    return { containerEl: null, menus, insertBeforeEl: undefined, brandLogo: null };
+    return { containerEl: null, menus, insertBeforeEl: undefined, brandLogo: null, isLegacy: true };
 }
 
 // Shared Windows XP classic top menu bar for app windows
@@ -52,9 +54,11 @@ export class MenuBar {
             containerEl,
             menus = [],
             insertBeforeEl,
-            brandLogo = null
+            brandLogo = null,
+            isLegacy = false
         } = normalizeMenuOptions(options);
 
+        this.isLegacy = isLegacy;
         this.openIndex = -1;
         this.menuRecords = [];
 
@@ -76,9 +80,11 @@ export class MenuBar {
             btnEl.setAttribute("aria-expanded", "false");
 
             const menuEl = document.createElement("div");
+            menuEl.id = `xp-menubar-popup-${++menuBarIdCounter}`;
             menuEl.className = "xp-menubar-menu";
             menuEl.setAttribute("role", "menu");
             menuEl.hidden = true;
+            btnEl.setAttribute("aria-controls", menuEl.id);
 
             const isDynamic = typeof menuSpec.items === "function";
             const itemRecords = isDynamic
@@ -207,9 +213,11 @@ export class MenuBar {
                 subWrapEl.className = "xp-menubar-subwrap";
 
                 const subMenuEl = document.createElement("div");
+                subMenuEl.id = `xp-menubar-popup-${++menuBarIdCounter}`;
                 subMenuEl.className = "xp-menubar-menu xp-menubar-submenu";
                 subMenuEl.setAttribute("role", "menu");
                 subMenuEl.hidden = true;
+                itemEl.setAttribute("aria-controls", subMenuEl.id);
 
                 const subRecords = this.buildMenuItems(subMenuEl, itemSpec.submenu);
                 const subEntry = { itemEl, subMenuEl, subRecords };
@@ -313,6 +321,10 @@ export class MenuBar {
             }
         }
         this.openIndex = -1;
+    }
+
+    closeMenus() {
+        this.close();
     }
 
     destroy() {
