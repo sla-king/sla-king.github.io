@@ -1989,24 +1989,20 @@ body.xp-wallpaper-only .window {
     line-height: 1.35;
 }
 
-.xp-about-win-link,
-button.xp-about-win-link,
-button.xp-about-win-link:not(:disabled) {
+.xp-about-win-link {
     color: #0000cc;
     text-decoration: underline;
     font-size: 11px;
     line-height: inherit;
-    vertical-align: baseline;
     display: inline;
     cursor: default;
 }
 
-button.xp-about-win-link[data-url],
-button.xp-about-win-link[data-url]:not(:disabled) {
+.xp-about-win-link[data-url] {
     cursor: pointer;
 }
 
-button.xp-about-win-link[data-url]:hover {
+.xp-about-win-link[data-url]:hover {
     color: #0000cc;
     text-decoration: underline;
 }

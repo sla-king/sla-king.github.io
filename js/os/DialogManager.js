@@ -23,38 +23,55 @@ export const EXTERNAL_LINKS = {
     }
 };
 
+const SHELL_ABOUT_DEFAULTS = {
+    title: "About Windows",
+    product: "Microsoft \u00ae Windows",
+    version: "Version 5.1 (Build 2600.xpsp.080413-2111 : Service Pack 3)",
+    copyright: "Copyright \u00a9 2007 Microsoft Corporation",
+    icon: null,
+    credits: "",
+    repoLabel: "",
+    repoUrl: "",
+    licenseLabel: "End-User License Agreement",
+    licenseUrl: ""
+};
+
 export const SHELL_ABOUT_APPS = {
-    windows: {
-        title: "About Windows",
-        product: "Microsoft \u00ae Windows",
-        icon: null,
-        credits: ""
-    },
+    windows: {},
     notepad: {
         title: "About Notepad",
         product: "Microsoft \u00ae Notepad",
-        icon: "assets/app_notepad.png",
-        credits: ""
+        icon: "assets/app_notepad.png"
     },
     minesweeper: {
         title: "About Minesweeper",
         product: "Microsoft \u00ae Minesweeper",
+        version: "Version 1.0+",
+        copyright: "Minesweeper clone by Jon Ziebell",
         icon: "assets/app_minesweeper.png",
-        credits: "by Robert Donner and Curt Johnson"
+        credits: "GitHub: ",
+        repoLabel: "github.com/ziebelje/minesweeper",
+        repoUrl: "https://github.com/ziebelje/minesweeper"
     },
     solitaire: {
         title: "About Solitaire",
         product: "Microsoft \u00ae Solitaire",
+        version: "Version 1.0+",
+        copyright: "Solitaire clone by Radovan Janjic",
         icon: "assets/app_solitaire.png",
-        credits: "Developed for Microsoft by Wes Cherry"
+        credits: "GitHub: ",
+        repoLabel: "github.com/rjanjic/js-solitaire",
+        repoUrl: "https://github.com/rjanjic/js-solitaire/tree/master",
+        licenseLabel: "MIT License",
+        licenseUrl: "https://github.com/rjanjic/js-solitaire/blob/master/LICENSE"
     },
     paint: {
         title: "About Paint",
-        product: "JS Paint (Microsoft \u00ae Paint)",
-        version: "Version 1.1.0",
-        copyright: "Copyright (c) 2022 Isaiah Odhner",
+        product: "Microsoft \u00ae Paint",
+        version: "Version 1.0+",
+        copyright: "MS Paint clone by Isaiah Odhner",
         icon: "assets/app_mspaint.png",
-        creditsPrefix: "GitHub: ",
+        credits: "GitHub: ",
         repoLabel: "github.com/1j01/jspaint",
         repoUrl: "https://github.com/1j01/jspaint",
         licenseLabel: "MIT License",
@@ -216,7 +233,8 @@ export class DialogManager {
         this.aboutWin = win;
         this.aboutWinOkBtn = okBtn;
 
-        this.aboutWinLicenseLink?.addEventListener("click", () => {
+        this.aboutWinLicenseLink?.addEventListener("click", (e) => {
+            e.preventDefault();
             if (!this.aboutWinLicenseUrl) return;
             openExternalUrl(this.aboutWinLicenseUrl, this.aboutWinLicenseLink.textContent || "", "xp-about-win");
         });
@@ -305,48 +323,59 @@ export class DialogManager {
     }
 
     showShellAbout(appKey, ownerId) {
+        
         this.init();
-        const cfg = SHELL_ABOUT_APPS[appKey];
-        if (!cfg || !this.aboutWin) return;
+        const appCfg = SHELL_ABOUT_APPS[appKey];
+        if (!appCfg || !this.aboutWin) return;
+        const cfg = { ...SHELL_ABOUT_DEFAULTS, ...appCfg };
 
-        this.aboutWin.setTitle(cfg.title);
-        if (this.aboutWinTitle) this.aboutWinTitle.textContent = cfg.title;
-        if (this.aboutWinProduct) this.aboutWinProduct.textContent = cfg.product;
-        if (this.aboutWinVersion) {
-            this.aboutWinVersion.textContent = cfg.version || "Version 5.1 (Build 2600.xpsp.080413-2111 : Service Pack 3)";
-        }
-        if (this.aboutWinCopyright) {
-            this.aboutWinCopyright.textContent = cfg.copyright || "Copyright \u00a9 2007 Microsoft Corporation";
-        }
+        const setText = (el, value) => {
+            if (!el) return;
+            el.textContent = value || "";
+            el.hidden = !value;
+        };
+
+        this.aboutWin.setTitle(cfg.title || "");
+        setText(this.aboutWinTitle, cfg.title);
+        setText(this.aboutWinProduct, cfg.product);
+        setText(this.aboutWinVersion, cfg.version);
+        setText(this.aboutWinCopyright, cfg.copyright);
+
         if (this.aboutWinIcon) {
             this.aboutWinIcon.hidden = !cfg.icon;
             this.aboutWinIcon.src = cfg.icon || "";
         }
+
         if (this.aboutWinCredits) {
             this.aboutWinCredits.textContent = "";
+            const hasCredits = Boolean(cfg.credits || cfg.repoUrl);
+            this.aboutWinCredits.hidden = !hasCredits;
+
+            if (cfg.credits) {
+                this.aboutWinCredits.append(cfg.credits);
+            }
             if (cfg.repoUrl) {
-                this.aboutWinCredits.hidden = false;
-                this.aboutWinCredits.append(cfg.creditsPrefix || "");
-                const repoBtn = document.createElement("button");
-                repoBtn.type = "button";
-                repoBtn.className = "xp-reset-btn xp-about-win-link";
-                repoBtn.dataset.url = cfg.repoUrl;
-                repoBtn.textContent = cfg.repoLabel || cfg.repoUrl;
-                repoBtn.addEventListener("click", () => {
+                const repoLink = document.createElement("a");
+                repoLink.className = "xp-about-win-link";
+                repoLink.href = cfg.repoUrl;
+                repoLink.dataset.url = cfg.repoUrl;
+                repoLink.textContent = cfg.repoLabel || cfg.repoUrl;
+                repoLink.addEventListener("click", (e) => {
+                    e.preventDefault();
                     openExternalUrl(cfg.repoUrl, cfg.repoLabel || "", "xp-about-win");
                 });
-                this.aboutWinCredits.appendChild(repoBtn);
-            } else {
-                this.aboutWinCredits.hidden = !cfg.credits;
-                this.aboutWinCredits.textContent = cfg.credits || "";
+                this.aboutWinCredits.appendChild(repoLink);
             }
         }
+        
         this.aboutWinLicenseUrl = cfg.licenseUrl || "";
         if (this.aboutWinLicenseLink) {
-            this.aboutWinLicenseLink.textContent = cfg.licenseLabel || "End-User License Agreement";
+            setText(this.aboutWinLicenseLink, cfg.licenseLabel);
             if (cfg.licenseUrl) {
+                this.aboutWinLicenseLink.href = cfg.licenseUrl;
                 this.aboutWinLicenseLink.dataset.url = cfg.licenseUrl;
             } else {
+                this.aboutWinLicenseLink.removeAttribute("href");
                 delete this.aboutWinLicenseLink.dataset.url;
             }
         }
