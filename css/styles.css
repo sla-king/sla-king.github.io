@@ -2481,6 +2481,17 @@ body.xp-wallpaper-only .window {
     color: #000000;
 }
 
+/* Keep normal pointer over the scrollbar */
+.notepad-textarea::-webkit-scrollbar,
+.notepad-textarea::-webkit-scrollbar-button,
+.notepad-textarea::-webkit-scrollbar-track,
+.notepad-textarea::-webkit-scrollbar-track-piece,
+.notepad-textarea::-webkit-scrollbar-thumb,
+.notepad-textarea::-webkit-scrollbar-corner,
+.notepad-textarea::-webkit-resizer {
+    cursor: default;
+}
+
 /* Internet Explorer Web Page */
 .explorer-items[hidden],
 .explorer-web-error[hidden],
