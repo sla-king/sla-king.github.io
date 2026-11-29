@@ -1900,6 +1900,42 @@ body.xp-wallpaper-only .window {
     flex-shrink: 0;
 }
 
+/* No-JavaScript BSOD fallback */
+#noscript-bsod {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483647;
+    padding: 48px 56px;
+    background: #0000aa;
+    color: #ffffff;
+    font-family: 'Lucida Console', 'Courier New', monospace;
+    font-size: 14px;
+    line-height: 1.5;
+    box-sizing: border-box;
+    overflow: auto;
+    user-select: text;
+    -webkit-user-select: text;
+}
+
+.noscript-bsod__content {
+    max-width: 650px;
+}
+
+#noscript-bsod p {
+    margin: 0 0 24px;
+}
+
+#noscript-bsod a,
+#noscript-bsod a:visited {
+    color: #ffffff;
+    text-decoration: none;
+}
+
+#noscript-bsod a:hover,
+#noscript-bsod a:focus {
+    text-decoration: underline;
+}
+
 /* Error & Link Popups */
 #xp-error-window .xp-error-body,
 #xp-link-window .xp-error-body {

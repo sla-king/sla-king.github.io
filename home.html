@@ -23,33 +23,23 @@
 </head>
 <body>
     <h1>sla-king's homepage</h1>
-    <div id="aboutMe"></div>
+    <div id="aboutMe">
+        <p>Hello! My name is Alex and I'm a Computer Science major at UC Irvine. I enjoy all things cybersecurity.</p>
+        <p>Currently:</p>
+        <ul>
+            <li>SOC Analyst at UCI OIT</li>
+            <li>Team Captain of Cyber@UCI's CCDC Team</li>
+            <li>Vice President of Cyber@UCI</li>
+        </ul>
+        <p>Contact:</p>
+        <ul>
+            <li>Email: <a href="mailto:alex.l.seidinger@gmail.com">alex.l.seidinger@gmail.com</a></li>
+            <li>LinkedIn: <a href="https://linkedin.com/in/alexanderseidinger" target="_blank" rel="noopener noreferrer">linkedin.com/in/alexanderseidinger</a></li>
+            <li>GitHub: <a href="https://github.com/sla-king" target="_blank" rel="noopener noreferrer">github.com/sla-king</a></li>
+        </ul>
+    </div>
 
-    <script type="module">
-        import { aboutMeTxt } from './js/texts.js';
-
-        function simpleMarkdown(elementId, md) {
-            const html = md
-                .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-                .replace(/^### (.+)$/gm, "<h3>$1</h3>")
-                .replace(/^## (.+)$/gm, "<h2>$1</h2>")
-                .replace(/^# (.+)$/gm, "<h1>$1</h1>")
-                .replace(/^---$/gm, "<hr>")
-                .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-                .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
-                .replace(/\b([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})\b/g, '<a href="mailto:$1">$1</a>')
-                .replace(/(^|\s)((?:https?:\/\/)?(?:www\.)?(?:linkedin\.com|github\.com)\/[^\s<]+)/g, (_, space, url) => {
-                    const href = url.startsWith("http") ? url : `https://${url}`;
-                    return `${space}<a href="${href}" target="_blank" rel="noopener noreferrer">${url}</a>`;
-                })
-                .replace(/\n/g, "<br>")
-                .replace(/(<\/h[1-3]>|<hr>)<br>/g, "$1");
-
-            document.getElementById(elementId).innerHTML = html;
-        }
-
-        simpleMarkdown('aboutMe', aboutMeTxt);
-
+    <script>
         if (window.parent !== window) {
             document.addEventListener("click", (e) => {
                 const link = e.target.closest("a[href]");
