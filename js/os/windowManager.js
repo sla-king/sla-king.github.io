@@ -461,7 +461,7 @@ export function registerWindow({
     const btnMax = winEl.querySelector('[aria-label="Maximize"], [aria-label="Restore"]');
     const btnClose = winEl.querySelector('[aria-label="Close"]');
     const canMaximize = maximizable && Boolean(btnMax);
-    const canResize = resizable && canMaximize;
+    const canResize = resizable;
 
     if (btnMax) {
         btnMax.setAttribute("aria-label", winEl.classList.contains("maximized") ? "Restore" : "Maximize");
