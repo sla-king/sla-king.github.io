@@ -3180,17 +3180,16 @@ body.xp-wallpaper-only .window {
 .wmp-corona-deck-right {
     flex: 1;
     min-width: 48px;
-    margin-left: -22px;
-    height: 24px;
-    padding: 3px 8px 4px 28px;
+    margin-left: -28px;
+    height: 28px;
+    padding: 4px 8px 0 20px;
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     justify-content: flex-end;
     background: linear-gradient(180deg, #e1ebfa 0px, #cde0f7 3px, #7b9bd4 4px, #5c7cc0 15px, #4766a7 24px);
     border-bottom-right-radius: 10px;
     box-sizing: border-box;
     position: relative;
-    z-index: 1;
 }
 
 .wmp-corona-bottom-shell .wmp-mini-pill {
@@ -3394,10 +3393,27 @@ body.xp-wallpaper-only .window {
 }
 
 .wmp-corona-bottom-shell .wmp-mute-btn.active,
-.wmp-corona-bottom-shell .wmp-mute-btn.active:hover {
+.wmp-corona-bottom-shell .wmp-mute-btn.active:hover,
+.wmp-corona-bottom-shell .wmp-shuffle-btn.active,
+.wmp-corona-bottom-shell .wmp-shuffle-btn.active:hover {
     border-color: #6b9e63;
     background: radial-gradient(circle at 34% 30%, #ffffff 0%, #dcf7ce 48%, #9be281 84%, #7ed164 100%);
     box-shadow: inset 1px 2px 3px rgba(34, 54, 124, 0.52), 0 1px 1px rgba(255, 255, 255, 0.65);
+}
+
+.wmp-corona-deck-right .wmp-shuffle-btn {
+    min-width: 16px;
+    min-height: 16px;
+    width: 16px;
+    height: 16px;
+    margin-right: auto;
+    position: relative;
+    z-index: 3;
+}
+
+.wmp-corona-deck-right .wmp-shuffle-btn .wmp-btn-icon {
+    width: 11px;
+    height: 11px;
 }
 
 .wmp-btn-icon {

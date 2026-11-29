@@ -66,6 +66,7 @@ export class MediaPlayerApp extends XPWindow {
         this.trackTimeEl = winEl.querySelector(".wmp-tracktime");
         this.playBtnEl = winEl.querySelector(".wmp-play-btn");
         this.muteBtnEl = winEl.querySelector(".wmp-mute-btn");
+        this.shuffleBtnEl = winEl.querySelector(".wmp-shuffle-btn");
         this.seekEl = winEl.querySelector(".wmp-seek");
         this.volumeEl = winEl.querySelector(".wmp-volume");
 
@@ -79,6 +80,10 @@ export class MediaPlayerApp extends XPWindow {
         this.isPlaying = false;
         this.isMuted = false;
         this.isSeeking = false;
+        this.isShuffled = false;
+        this.shuffleOrder = [];
+        this.shuffleIndex = -1;
+        this.recentPlays = [];
         this.currentVolume = this.volumeEl
             ? Math.round(Number(this.volumeEl.value || 0.7) * 100)
             : 70;
@@ -88,6 +93,7 @@ export class MediaPlayerApp extends XPWindow {
 
         audioMixer.subscribe((audioState) => this.setMasterAudio(audioState));
         this.bindControls();
+        this.updateShuffleButtonUI();
     }
 
     onClose() {
@@ -100,7 +106,12 @@ export class MediaPlayerApp extends XPWindow {
         this.playBtnEl?.addEventListener("click", () => {
             if (!this.currentTrack) {
                 if (this.playlistTracks.length > 0) {
-                    this.openTrack({ trackPath: this.playlistTracks[0].pathString, autoplay: true });
+                    const firstPath = this.isShuffled
+                        ? this.nextShufflePath()
+                        : this.playlistTracks[0].pathString;
+                    if (firstPath) {
+                        this.openTrack({ trackPath: firstPath, autoplay: true });
+                    }
                 }
                 return;
             }
@@ -177,6 +188,8 @@ export class MediaPlayerApp extends XPWindow {
             this.updateMuteButtonUI(!this.isMuted);
             this.applyAudioSettings();
         });
+
+        this.shuffleBtnEl?.addEventListener("click", () => this.setShuffle(!this.isShuffled));
 
         this.volumeEl?.addEventListener("input", () => {
             this.currentVolume = Math.round(Number(this.volumeEl.value) * 100);
@@ -260,6 +273,7 @@ export class MediaPlayerApp extends XPWindow {
             item.textContent = track.name;
             item.title = track.name;
             item.addEventListener("click", () => {
+                this.noteManualTrackSelection(track.pathString);
                 this.openTrack({ trackPath: track.pathString, autoplay: true });
             });
             this.playlistEl.appendChild(item);
@@ -288,6 +302,152 @@ export class MediaPlayerApp extends XPWindow {
         this.muteBtnEl.setAttribute("aria-pressed", String(muted));
         this.muteBtnEl.title = muted ? "Unmute" : "Mute";
         this.muteBtnEl.setAttribute("aria-label", muted ? "Unmute" : "Mute");
+    }
+
+    updateShuffleButtonUI() {
+        if (!this.shuffleBtnEl) return;
+        this.shuffleBtnEl.classList.toggle("active", this.isShuffled);
+        this.shuffleBtnEl.setAttribute("aria-pressed", String(this.isShuffled));
+        this.shuffleBtnEl.title = this.isShuffled ? "Shuffle On" : "Shuffle";
+        this.shuffleBtnEl.setAttribute("aria-label", this.isShuffled ? "Shuffle On" : "Shuffle");
+    }
+
+    getTrackArtist(filename) {
+        if (!filename) return "";
+        const base = filename.replace(/\.[^.]+$/, "");
+        const idx = base.lastIndexOf(" - ");
+        return idx === -1 ? "" : base.slice(idx + 3).trim().toLowerCase();
+    }
+
+    recordRecentPlay(pathString) {
+        if (!pathString) return;
+        const lower = pathString.toLowerCase();
+        this.recentPlays = this.recentPlays.filter((p) => p.toLowerCase() !== lower);
+        this.recentPlays.push(pathString);
+        if (this.recentPlays.length > 20) this.recentPlays.shift();
+    }
+
+    setShuffle(enabled) {
+        this.isShuffled = Boolean(enabled);
+        this.shuffleOrder = [];
+        this.shuffleIndex = -1;
+        if (this.isShuffled && this.currentTrack) {
+            this.shuffleOrder = this.buildShuffleOrder(this.currentTrack.pathString, true);
+            this.shuffleIndex = 0;
+        }
+        this.updateShuffleButtonUI();
+    }
+
+    shuffleItems(items) {
+        const shuffled = [...items];
+        for (let i = shuffled.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+        return shuffled;
+    }
+
+    scoreShuffleCandidate(tracks, previousArtist = "") {
+        let score = 0;
+        const recentCount = this.recentPlays.length;
+
+        for (let i = 0; i < tracks.length; i++) {
+            const artist = this.getTrackArtist(tracks[i].name);
+            if (artist) {
+                const prev1 = i === 0 ? previousArtist : this.getTrackArtist(tracks[i - 1].name);
+                const prev2 = i >= 2 ? this.getTrackArtist(tracks[i - 2].name) : "";
+                if (artist === prev1) score -= 10;
+                if (artist === prev2) score -= 3;
+            }
+
+            const recentIdx = this.recentPlays.findIndex(
+                (p) => p.toLowerCase() === tracks[i].pathString.toLowerCase()
+            );
+            if (recentIdx !== -1) {
+                const recencyWeight = (recentIdx + 1) / recentCount;
+                const positionWeight = (tracks.length - i) / tracks.length;
+                score -= recencyWeight * positionWeight * 8;
+            }
+        }
+        return score;
+    }
+
+    buildShuffleOrder(anchorPath = null, includeAnchorFirst = false) {
+        const anchorLower = anchorPath?.toLowerCase();
+        const anchorTrack = anchorLower
+            ? this.playlistTracks.find((t) => t.pathString.toLowerCase() === anchorLower)
+            : null;
+        const pool = anchorLower
+            ? this.playlistTracks.filter((t) => t.pathString.toLowerCase() !== anchorLower)
+            : [...this.playlistTracks];
+
+        if (!pool.length) {
+            return anchorTrack ? [anchorTrack.pathString] : [];
+        }
+
+        const prevArtist = anchorTrack ? this.getTrackArtist(anchorTrack.name) : "";
+        let bestCandidate = null;
+        let bestScore = -Infinity;
+
+        for (let attempt = 0; attempt < 15; attempt++) {
+            const candidate = this.shuffleItems(pool);
+            const score = this.scoreShuffleCandidate(candidate, prevArtist);
+            if (score > bestScore) {
+                bestScore = score;
+                bestCandidate = candidate;
+            }
+        }
+
+        const paths = bestCandidate.map((t) => t.pathString);
+        return includeAnchorFirst && anchorTrack ? [anchorTrack.pathString, ...paths] : paths;
+    }
+
+    nextShufflePath() {
+        if (!this.playlistTracks.length) return null;
+
+        if (!this.shuffleOrder.length) {
+            this.shuffleOrder = this.buildShuffleOrder(this.currentTrack?.pathString, false);
+            this.shuffleIndex = 0;
+            return this.shuffleOrder[0] || this.playlistTracks[0].pathString;
+        }
+
+        if (this.shuffleIndex + 1 < this.shuffleOrder.length) {
+            this.shuffleIndex += 1;
+            return this.shuffleOrder[this.shuffleIndex];
+        }
+
+        this.shuffleOrder = this.buildShuffleOrder(this.currentTrack?.pathString, false);
+        this.shuffleIndex = 0;
+        return this.shuffleOrder[0] || this.currentTrack?.pathString || this.playlistTracks[0].pathString;
+    }
+
+    previousShufflePath() {
+        if (!this.shuffleOrder.length || this.shuffleIndex <= 0) return null;
+        this.shuffleIndex -= 1;
+        return this.shuffleOrder[this.shuffleIndex];
+    }
+
+    noteManualTrackSelection(pathString) {
+        if (!this.isShuffled || !pathString) return;
+        const idx = this.shuffleOrder.findIndex(
+            (p) => p.toLowerCase() === pathString.toLowerCase()
+        );
+        if (idx !== -1) {
+            this.shuffleIndex = idx;
+        } else {
+            this.shuffleOrder = this.buildShuffleOrder(pathString, true);
+            this.shuffleIndex = 0;
+        }
+    }
+
+    getSequentialTrackPath(pathString, delta) {
+        if (!this.playlistTracks.length || !pathString) return null;
+        const idx = this.playlistTracks.findIndex(
+            (track) => track.pathString.toLowerCase() === pathString.toLowerCase()
+        );
+        if (idx === -1) return this.playlistTracks[0].pathString;
+        const nextIdx = (idx + delta + this.playlistTracks.length) % this.playlistTracks.length;
+        return this.playlistTracks[nextIdx].pathString;
     }
 
     updateStatusUI(stateLabel, glyphHtml) {
@@ -392,6 +552,9 @@ export class MediaPlayerApp extends XPWindow {
     resetSession() {
         this.destroyPlayer();
         this.currentTrack = null;
+        this.shuffleOrder = [];
+        this.shuffleIndex = -1;
+        this.recentPlays = [];
         this.setStoppedScreen(true);
         this.updatePlayButtonUI(false);
         this.updateStatusUI("Ready", "&#9632;");
@@ -527,11 +690,19 @@ export class MediaPlayerApp extends XPWindow {
 
     stepTrack(delta) {
         if (!this.playlistTracks.length || !this.currentTrack) return;
-        const idx = this.playlistTracks.findIndex(
-            (t) => t.pathString.toLowerCase() === this.currentTrack.pathString.toLowerCase()
-        );
-        const nextIdx = idx === -1 ? 0 : (idx + delta + this.playlistTracks.length) % this.playlistTracks.length;
-        this.openTrack({ trackPath: this.playlistTracks[nextIdx].pathString, autoplay: true });
+
+        let trackPath;
+        if (this.isShuffled) {
+            trackPath = delta > 0
+                ? this.nextShufflePath()
+                : (this.previousShufflePath() || this.currentTrack.pathString);
+        } else {
+            trackPath = this.getSequentialTrackPath(this.currentTrack.pathString, delta);
+        }
+
+        if (trackPath) {
+            this.openTrack({ trackPath, autoplay: true });
+        }
     }
 
     openTrack({ trackPath = null, autoplay = Boolean(trackPath) } = {}) {
@@ -556,6 +727,7 @@ export class MediaPlayerApp extends XPWindow {
         const filename = parts[parts.length - 1];
         const pathString = getPathString(parts);
         this.currentTrack = { name: filename, url: node.content, videoId, pathString };
+        this.recordRecentPlay(pathString);
 
         if (!this.playlistTracks.some((t) => t.pathString.toLowerCase() === pathString.toLowerCase())) {
             this.playlistTracks.unshift(this.currentTrack);
