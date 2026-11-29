@@ -187,6 +187,14 @@ export function isWindowBlocked(id) {
     return Boolean(windows.get(id)?.blockedBy);
 }
 
+export function getWindowIdForElement(element) {
+    if (!(element instanceof Element)) return null;
+    for (const [id, app] of windows) {
+        if (app.winEl.contains(element)) return id;
+    }
+    return null;
+}
+
 export function bringToFront(id) {
     const targetApp = windows.get(id);
     if (!targetApp) return;

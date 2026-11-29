@@ -1,5 +1,5 @@
 import { XPWindow } from './XPWindow.js';
-import { registerDismissiblePopup } from './windowManager.js';
+import { getWindowIdForElement, registerDismissiblePopup } from './windowManager.js';
 import { SOUNDS, playSound } from './AudioMixer.js';
 
 export const EXTERNAL_LINKS = {
@@ -105,6 +105,7 @@ export class DialogManager {
         this.aboutWinOkBtn = null;
         this.aboutWinLicenseUrl = "";
         this.pendingLinkUrl = "";
+        this.linkFocusTarget = null;
         this.initialized = false;
     }
 
@@ -178,6 +179,8 @@ export class DialogManager {
             maximizable: false,
             showInTaskbar: false
         });
+        this.linkWin.onBlockedFocus = () => this.linkVisitBtn?.focus();
+        this.linkWin.onClose = () => this.restoreLinkFocus();
 
         linkCancelBtn?.addEventListener("click", () => this.linkWin.close());
         this.linkVisitBtn?.addEventListener("click", () => {
@@ -204,6 +207,42 @@ export class DialogManager {
             containsTarget: (target) => linkWindowEl.contains(target),
             onClose: () => this.linkWin.close(),
             capture: true
+        });
+    }
+
+    captureLinkFocusTarget(focusTarget, ownerId) {
+        if (focusTarget) return focusTarget;
+
+        const active = document.activeElement;
+        if (!active || active === document.body) return null;
+        if (ownerId && getWindowIdForElement(active) !== ownerId) return null;
+        return active;
+    }
+
+    restoreLinkFocus() {
+        const target = this.linkFocusTarget;
+        this.linkFocusTarget = null;
+        if (!target) return;
+
+        requestAnimationFrame(() => {
+            let element = null;
+            let contentWindow = null;
+
+            if (target instanceof Element) {
+                if (target.isConnected) element = target;
+                if (target.tagName === "IFRAME") contentWindow = target.contentWindow;
+            } else if (target?.document?.defaultView) {
+                contentWindow = target.document.defaultView;
+            } else if (typeof target?.focus === "function") {
+                contentWindow = target;
+            }
+
+            if (element) {
+                try { element.focus?.({ preventScroll: true }); } catch { element.focus?.(); }
+            }
+            if (contentWindow) {
+                try { contentWindow.focus?.(); } catch { /* ignore */ }
+            }
         });
     }
 
@@ -243,14 +282,18 @@ export class DialogManager {
     initFrameLinkListener() {
         window.addEventListener("message", (e) => {
             if (e.data?.type !== "xp-open-link") return;
-            const isAllowedFrame = Array.from(
+            const sourceFrame = Array.from(
                 document.querySelectorAll(".explorer-frame, .minesweeper-frame, .solitaire-frame, .paint-frame")
-            ).some((frame) => frame.contentWindow === e.source);
-            if (!isAllowedFrame) return;
+            ).find((frame) => frame.contentWindow === e.source);
+            if (!sourceFrame) return;
 
             openExternalUrl(
                 e.data.href,
-                typeof e.data.text === "string" ? e.data.text : ""
+                typeof e.data.text === "string" ? e.data.text : "",
+                {
+                    ownerId: getWindowIdForElement(sourceFrame),
+                    focusTarget: sourceFrame
+                }
             );
         });
     }
@@ -297,11 +340,12 @@ export class DialogManager {
         });
     }
 
-    openLink(targetOrKey, ownerId = null) {
+    openLink(targetOrKey, ownerId = null, focusTarget = null) {
         this.init();
         const target = typeof targetOrKey === "string" ? EXTERNAL_LINKS[targetOrKey] : targetOrKey;
         if (!target || !this.linkWin) return;
 
+        this.linkFocusTarget = this.captureLinkFocusTarget(focusTarget, ownerId);
         this.pendingLinkUrl = target.url;
         if (this.linkIcon) this.linkIcon.src = target.icon;
         if (this.linkMessage) this.linkMessage.textContent = `Are you sure you want to open "${target.url}"?`;
@@ -388,6 +432,13 @@ export class DialogManager {
 
 const dialogManager = new DialogManager();
 
+function normalizeLinkOptions(ownerIdOrOptions) {
+    if (ownerIdOrOptions && typeof ownerIdOrOptions === "object") {
+        return ownerIdOrOptions;
+    }
+    return { ownerId: ownerIdOrOptions ?? null };
+}
+
 export function initDialogs() {
     dialogManager.init();
 }
@@ -408,15 +459,20 @@ export function showShellAbout(appKey, ownerId) {
     dialogManager.showShellAbout(appKey, ownerId);
 }
 
-export function openLinkDialog(targetOrKey, ownerId = null) {
-    dialogManager.openLink(targetOrKey, ownerId);
+export function openLinkDialog(targetOrKey, ownerId = null, focusTarget = null) {
+    dialogManager.openLink(targetOrKey, ownerId, focusTarget);
 }
 
-export function openExternalUrl(href, label = "", ownerId = null) {
+export function openExternalUrl(href, label = "", ownerIdOrOptions = null) {
     if (typeof href !== "string") return false;
     const cleanHref = href.trim();
     if (!/^(?:https?:\/\/|mailto:)/i.test(cleanHref)) return false;
-    const resolvedOwner = ownerId ?? (dialogManager.aboutWin?.isVisible() ? "xp-about-win" : null);
-    dialogManager.openLink(dialogManager.resolveLinkTarget(cleanHref, label.trim()), resolvedOwner);
+    const options = normalizeLinkOptions(ownerIdOrOptions);
+    const resolvedOwner = options.ownerId ?? (dialogManager.aboutWin?.isVisible() ? "xp-about-win" : null);
+    dialogManager.openLink(
+        dialogManager.resolveLinkTarget(cleanHref, label.trim()),
+        resolvedOwner,
+        options.focusTarget || null
+    );
     return true;
 }

@@ -42,7 +42,7 @@ export class IframeAppWindow extends XPWindow {
         try {
             cw.close = () => this.close();
             cw.open = (href) => {
-                openExternalUrl(href);
+                openExternalUrl(href, "", { ownerId: this.id, focusTarget: cw });
                 return null;
             };
             cw.showErrorDialog = ({ title = "Error", message } = {}) => {
