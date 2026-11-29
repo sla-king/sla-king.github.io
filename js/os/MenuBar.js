@@ -6,6 +6,42 @@ function stripMnemonic(label) {
     return String(label ?? "").replace(/&(.)/g, "$1");
 }
 
+function normalizeShortcutKey(key) {
+    const normalized = String(key || "").trim().toLowerCase();
+    const aliases = {
+        del: "delete",
+        esc: "escape",
+        ins: "insert",
+        pgdn: "pagedown",
+        pgup: "pageup",
+        spacebar: " ",
+        space: " "
+    };
+    return aliases[normalized] || normalized;
+}
+
+function parseShortcut(shortcut) {
+    const parts = String(shortcut || "").split("+").map((part) => part.trim().toLowerCase());
+    const key = normalizeShortcutKey(parts.pop() || "");
+    return {
+        ctrl: parts.includes("ctrl") || parts.includes("control"),
+        meta: parts.includes("meta") || parts.includes("cmd") || parts.includes("command") || parts.includes("win"),
+        shift: parts.includes("shift"),
+        alt: parts.includes("alt"),
+        key
+    };
+}
+
+function shortcutMatchesEvent(shortcut, event) {
+    const parsed = parseShortcut(shortcut);
+    if (!parsed.key) return false;
+    return event.ctrlKey === parsed.ctrl
+        && event.metaKey === parsed.meta
+        && event.shiftKey === parsed.shift
+        && event.altKey === parsed.alt
+        && normalizeShortcutKey(event.key) === parsed.key;
+}
+
 function normalizeLegacyItems(rawItems = []) {
     return rawItems.map((item) => {
         if (typeof item === "string" || item?.type === "divider") {
@@ -28,6 +64,9 @@ function normalizeLegacyItems(rawItems = []) {
             normalized.onClick = () => item.checkbox.toggle?.();
         } else if (typeof item.action === "function") {
             normalized.onClick = () => item.action();
+            if (item.handleShortcut) {
+                normalized.onShortcut = normalized.onClick;
+            }
         }
         return normalized;
     });
@@ -35,7 +74,13 @@ function normalizeLegacyItems(rawItems = []) {
 
 function normalizeMenuOptions(options) {
     if (!options || typeof options !== "object") {
-        return { containerEl: null, menus: [], insertBeforeEl: undefined, brandLogo: null, isLegacy: false };
+        return {
+            containerEl: null,
+            menus: [],
+            insertBeforeEl: undefined,
+            brandLogo: null,
+            isLegacy: false
+        };
     }
     if (Array.isArray(options.menus) || "containerEl" in options) {
         return { ...options, isLegacy: false };
@@ -44,24 +89,35 @@ function normalizeMenuOptions(options) {
         label: stripMnemonic(label),
         items: Array.isArray(items) ? normalizeLegacyItems(items) : items
     }));
-    return { containerEl: null, menus, insertBeforeEl: undefined, brandLogo: null, isLegacy: true };
+    return {
+        containerEl: null,
+        menus,
+        insertBeforeEl: undefined,
+        brandLogo: null,
+        isLegacy: true
+    };
 }
 
 // Shared Windows XP classic top menu bar for app windows
 export class MenuBar {
-    constructor(options = {}) {
+    constructor(options = {}, config = {}) {
         const {
             containerEl,
             menus = [],
             insertBeforeEl,
             brandLogo = null,
+            focusElement = config.focusElement || null,
+            handleShortcuts = config.handleShortcuts || false,
+            handleShortcutsInEditable = config.handleShortcutsInEditable || false,
             isLegacy = false
         } = normalizeMenuOptions(options);
 
         this.isLegacy = isLegacy;
         this.openIndex = -1;
         this.menuRecords = [];
-        this.focusElement = null;
+        this.focusElement = focusElement;
+        this.handleShortcutsInEditable = handleShortcutsInEditable;
+        this.shortcutDocs = [];
 
         this.el = document.createElement("div");
         this.el.className = "xp-menubar";
@@ -148,6 +204,19 @@ export class MenuBar {
 
         this.onWindowBlur = () => this.close();
         window.addEventListener?.("blur", this.onWindowBlur);
+
+        if (handleShortcuts) {
+            this.onShortcutKeydown = (event) => this.handleShortcutKeydown(event);
+            const docs = [document];
+            const frameDoc = this.focusElement?.contentDocument;
+            if (frameDoc && !docs.includes(frameDoc)) {
+                docs.push(frameDoc);
+            }
+            for (const doc of docs) {
+                doc.addEventListener("keydown", this.onShortcutKeydown, true);
+                this.shortcutDocs.push(doc);
+            }
+        }
     }
 
     buildMenuItems(menuEl, items) {
@@ -329,6 +398,42 @@ export class MenuBar {
         this.close();
     }
 
+    getAllItemSpecs() {
+        const specs = [];
+        const walk = (records) => {
+            for (const { itemSpec, subRecords } of records) {
+                if (itemSpec.type !== "divider") specs.push(itemSpec);
+                if (subRecords) walk(subRecords);
+            }
+        };
+        for (const { itemRecords } of this.menuRecords) {
+            walk(itemRecords);
+        }
+        return specs;
+    }
+
+    handleShortcutKeydown(event) {
+        if (event.defaultPrevented || event.repeat) return;
+
+        const target = event.target;
+        const isEditable = target instanceof HTMLElement &&
+            (target.isContentEditable || /^(?:input|textarea|select)$/i.test(target.tagName));
+        if (isEditable && !this.handleShortcutsInEditable) return;
+
+        for (const itemSpec of this.getAllItemSpecs()) {
+            if (typeof itemSpec.onShortcut !== "function") continue;
+            const shortcut = itemSpec.shortcut || itemSpec.shortcutLabel;
+            if (!shortcut || this.isItemDisabled(itemSpec)) continue;
+            if (!shortcutMatchesEvent(shortcut, event)) continue;
+
+            event.preventDefault();
+            event.stopPropagation();
+            this.focusActionTarget();
+            itemSpec.onShortcut();
+            return;
+        }
+    }
+
     // Menus rendered in the parent frame must hand focus back to the app
     // before running actions that need it (notably the async Clipboard API).
     focusActionTarget() {
@@ -344,6 +449,13 @@ export class MenuBar {
         if (this.onWindowBlur) {
             window.removeEventListener?.("blur", this.onWindowBlur);
             this.onWindowBlur = null;
+        }
+        if (this.onShortcutKeydown) {
+            for (const doc of this.shortcutDocs) {
+                doc.removeEventListener("keydown", this.onShortcutKeydown, true);
+            }
+            this.shortcutDocs = [];
+            this.onShortcutKeydown = null;
         }
         if (this.el._xpMenuBar === this) {
             this.el._xpMenuBar = null;

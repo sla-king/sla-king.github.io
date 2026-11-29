@@ -131,6 +131,7 @@ const menus = {
 			label: localize("Cu&t"),
 			shortcutLabel: "Ctrl+X",
 			enabled: () => Boolean(selection),
+			handleShortcut: true,
 			action: () => { edit_cut(true); },
 			description: localize("Cuts the selection and puts it on the Clipboard.")
 		},
@@ -138,12 +139,14 @@ const menus = {
 			label: localize("&Copy"),
 			shortcutLabel: "Ctrl+C",
 			enabled: () => Boolean(selection),
+			handleShortcut: true,
 			action: () => { edit_copy(true); },
 			description: localize("Copies the selection and puts it on the Clipboard.")
 		},
 		{
 			label: localize("&Paste"),
 			shortcutLabel: "Ctrl+V",
+			handleShortcut: true,
 			action: () => { edit_paste(true); },
 			description: localize("Inserts the contents of the Clipboard.")
 		},
