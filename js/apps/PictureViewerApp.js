@@ -10,7 +10,7 @@ const MAX_ZOOM = 4;
 // Windows Picture and Fax Viewer window
 export class PictureViewerApp extends XPWindow {
     constructor(winEl) {
-        super({ id: VIEWER_ID, winEl });
+        super({ id: VIEWER_ID, winEl, statusBar: false });
 
         this.imgEl = document.getElementById("picviewer-img");
         this.prevBtn = document.getElementById("picviewer-prev");

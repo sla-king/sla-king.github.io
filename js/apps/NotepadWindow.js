@@ -91,7 +91,11 @@ export class NotepadWindow extends XPWindow {
     constructor({ title, content = "", filePath = null, onDispose }) {
         super({
             prefix: "notepad",
-            templateId: "notepad-window-template"
+            templateId: "notepad-window-template",
+            statusBarFields: [
+                { className: "xp-status-message", keepEmpty: true },
+                { className: "xp-status-info", text: "" }
+            ]
         });
         this.onDispose = onDispose;
         this.bodyEl = this.winEl.querySelector(".notepad-body");
@@ -245,7 +249,11 @@ export class NotepadWindow extends XPWindow {
                 {
                     label: "View",
                     items: [
-                        { label: "Status Bar", disabled: true }
+                        {
+                            label: "Status Bar",
+                            checked: () => this.isStatusBarVisible(),
+                            onClick: () => this.toggleStatusBar()
+                        }
                     ]
                 },
                 {
@@ -258,7 +266,56 @@ export class NotepadWindow extends XPWindow {
                 }
             ]
         });
+        this.bindStatusBarEvents();
+        this.updateStatusBar();
         this.setTitle(title);
+    }
+
+    bindStatusBarEvents() {
+        if (!this.textarea) return;
+
+        for (const eventName of ["input", "click", "keydown", "keyup", "select"]) {
+            this.textarea.addEventListener(eventName, () => this.updateStatusBar());
+        }
+
+        this.statusPointerActive = false;
+        this.handleStatusPointerDown = () => {
+            this.statusPointerActive = true;
+            this.updateStatusBar();
+        };
+        this.handleStatusPointerMove = () => {
+            if (this.statusPointerActive) this.updateStatusBar();
+        };
+        this.handleStatusPointerUp = () => {
+            if (!this.statusPointerActive) return;
+            this.statusPointerActive = false;
+            this.updateStatusBar();
+        };
+        this.handleStatusSelectionChange = () => {
+            if (document.activeElement === this.textarea) this.updateStatusBar();
+        };
+
+        this.textarea.addEventListener("pointerdown", this.handleStatusPointerDown);
+        document.addEventListener("pointermove", this.handleStatusPointerMove);
+        document.addEventListener("pointerup", this.handleStatusPointerUp);
+        document.addEventListener("pointercancel", this.handleStatusPointerUp);
+        document.addEventListener("selectionchange", this.handleStatusSelectionChange);
+    }
+
+    getStatusCursorIndex() {
+        const start = this.textarea?.selectionStart ?? 0;
+        const end = this.textarea?.selectionEnd ?? start;
+        if (start === end) return start;
+        return this.textarea?.selectionDirection === "backward" ? start : end;
+    }
+
+    updateStatusBar() {
+        if (!this.textarea) return;
+        const cursor = this.getStatusCursorIndex();
+        const beforeCursor = this.textarea.value.slice(0, cursor);
+        const line = beforeCursor.split("\n").length;
+        const column = cursor - beforeCursor.lastIndexOf("\n");
+        this.setStatusInfo(`Ln ${line}, Col ${column}`);
     }
 
     onBlur() {
@@ -267,6 +324,12 @@ export class NotepadWindow extends XPWindow {
 
     onClose() {
         this.menuBar?.destroy();
+        if (this.handleStatusPointerUp) {
+            document.removeEventListener("pointermove", this.handleStatusPointerMove);
+            document.removeEventListener("pointerup", this.handleStatusPointerUp);
+            document.removeEventListener("pointercancel", this.handleStatusPointerUp);
+            document.removeEventListener("selectionchange", this.handleStatusSelectionChange);
+        }
         this.onDispose?.(this.id);
     }
 
@@ -288,6 +351,14 @@ export class NotepadWindow extends XPWindow {
         if (!this.textarea) return;
         const start = this.textarea.selectionStart ?? this.textarea.value.length;
         const end = this.textarea.selectionEnd ?? start;
+        this.textarea.focus();
+        this.textarea.setSelectionRange(start, end);
+
+        if (document.execCommand("insertText", false, text)) {
+            this.updateStatusBar();
+            return;
+        }
+
         this.textarea.setRangeText(text, start, end, "end");
         this.textarea.dispatchEvent(new Event("input", { bubbles: true }));
     }
@@ -303,7 +374,11 @@ export class NotepadWindow extends XPWindow {
     }
 
     deleteSelection() {
-        this.replaceSelection("");
+        if (!this.textarea) return;
+        this.textarea.focus();
+        if (!document.execCommand("delete", false)) {
+            this.replaceSelection("");
+        }
     }
 
     insertTimeDate() {
@@ -465,6 +540,7 @@ export class NotepadWindow extends XPWindow {
         this.fileName = name;
         this.filePath = name;
         this.lastFindQuery = "";
+        this.updateStatusBar();
         this.setTitle(`${name.replace(/\.[^/.]+$/, "")} - Notepad`);
     }
 

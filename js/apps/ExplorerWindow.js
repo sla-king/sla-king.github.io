@@ -80,7 +80,23 @@ export class ExplorerWindow extends XPWindow {
             prefix: "explorer",
             templateId: "explorer-window-template",
             insertBeforeEl: document.getElementById("xp-error-window") || null,
-            classNames
+            classNames,
+            statusBarFields: [
+                {
+                    className: "xp-status-message",
+                    icon: "assets/file_internet_doc_16.png",
+                    text: ""
+                },
+                ...Array.from({ length: 5 }, (_unused, index) => ({
+                    className: `xp-status-pane${index === 0 ? " xp-status-pane-bytes xp-status-extra" : ""}`,
+                    keepEmpty: true
+                })),
+                {
+                    className: "xp-status-info xp-status-my-computer",
+                    icon: "assets/nav_internet_16.png",
+                    text: "Internet"
+                }
+            ]
         });
 
         this.bodyEl = this.winEl.querySelector(".explorer-body");
@@ -311,6 +327,51 @@ export class ExplorerWindow extends XPWindow {
         return getPathString(this.path);
     }
 
+    setStatusBarPanes(mode) {
+        this.statusBarEl?.classList.toggle("xp-status-bar-web", mode === "web");
+        this.statusBarEl?.classList.toggle("xp-status-bar-folder", mode !== "web");
+        for (let index = 1; index <= 5; index++) {
+            this.setStatusFieldVisible(index, mode === "web" || index === 1);
+        }
+    }
+
+    updateStatusBar() {
+        if (this.mode === "web") {
+            this.setStatusText(
+                this.isWebError ? "The page cannot be displayed" : "Done",
+                "assets/file_internet_doc_16.png"
+            );
+            this.setStatusExtra("");
+            this.setStatusBarPanes("web");
+            this.setStatusInfo("Internet", "assets/nav_internet_16.png");
+            return;
+        }
+
+        if (this.mode === "computer") {
+            const count = this.explItems?.querySelectorAll(".explorer-item").length || 0;
+            this.setStatusText(`${count} object${count === 1 ? "" : "s"}`, "");
+            this.setStatusExtra("");
+            this.setStatusBarPanes("folder");
+            this.setStatusInfo("My Computer", "assets/app_my_computer_16.png");
+            return;
+        }
+
+        const path = this.path;
+        const node = getNode(path);
+        const entries = isFolderNode(node)
+            ? Object.entries(node).filter(([name, value]) => !isHiddenExplorerItem(path, name, value))
+            : [];
+        const bytes = entries.reduce(
+            (total, [, value]) => total + (isFileNode(value) ? value.size : 0),
+            0
+        );
+
+        this.setStatusText(`${entries.length} object${entries.length === 1 ? "" : "s"}`, "");
+        this.setStatusExtra(`${bytes.toLocaleString("en-US")} bytes`);
+        this.setStatusBarPanes("folder");
+        this.setStatusInfo("My Computer", "assets/app_my_computer_16.png");
+    }
+
     pushHistory(entry) {
         if (this.isSameEntry(this.history[this.historyIndex], entry)) {
             this.updateNavButtons();
@@ -420,6 +481,7 @@ export class ExplorerWindow extends XPWindow {
         } else {
             this.updateNavButtons();
         }
+        this.updateStatusBar();
         if (isError) {
             playSound(SOUNDS.ERROR);
         }
@@ -510,6 +572,7 @@ export class ExplorerWindow extends XPWindow {
             }
         ]);
 
+        this.updateStatusBar();
         if (recordHistory) {
             this.pushHistory({ mode: "computer" });
         } else {
@@ -559,6 +622,7 @@ export class ExplorerWindow extends XPWindow {
             );
         }
 
+        this.updateStatusBar();
         if (recordHistory) {
             this.pushHistory({ mode: "folder", path: [...path] });
         } else {
@@ -668,7 +732,11 @@ export class ExplorerWindow extends XPWindow {
         if (this.mode === "web") {
             return [
                 { label: "Toolbars", hasSubmenu: true, disabled: true },
-                { label: "Status Bar", disabled: true },
+                {
+                    label: "Status Bar",
+                    checked: () => this.isStatusBarVisible(),
+                    onClick: () => this.toggleStatusBar()
+                },
                 { label: "Explorer Bar", hasSubmenu: true, disabled: true },
                 { type: "divider" },
                 goToItem,
@@ -685,7 +753,11 @@ export class ExplorerWindow extends XPWindow {
         }
         return [
             { label: "Toolbars", hasSubmenu: true, disabled: true },
-            { label: "Status Bar", disabled: true },
+            {
+                label: "Status Bar",
+                checked: () => this.isStatusBarVisible(),
+                onClick: () => this.toggleStatusBar()
+            },
             { label: "Explorer Bar", hasSubmenu: true, disabled: true },
             { type: "divider" },
             { label: "Thumbnails", disabled: true },

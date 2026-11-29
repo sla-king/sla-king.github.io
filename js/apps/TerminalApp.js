@@ -71,7 +71,7 @@ function getPathMatches(input) {
 // Command Prompt window
 export class TerminalApp extends XPWindow {
     constructor(winEl) {
-        super({ id: "terminal", winEl });
+        super({ id: "terminal", winEl, statusBar: false });
 
         this.consoleBody = document.getElementById("console-body");
         this.consoleOutput = document.getElementById("console-output");
@@ -104,8 +104,9 @@ export class TerminalApp extends XPWindow {
     }
 
     updatePrompt() {
+        const path = getPathString();
         if (this.promptText) {
-            this.promptText.textContent = `${getPathString()}>`;
+            this.promptText.textContent = `${path}>`;
         }
         this.scrollToBottom();
     }

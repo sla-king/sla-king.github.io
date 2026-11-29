@@ -5,7 +5,9 @@ import { SOUNDS, playSound } from '../os/AudioMixer.js';
 // Shared XP window wrapper for local iframe programs
 export class IframeAppWindow extends XPWindow {
     constructor({ id, winEl, frameId, url, aboutKey = null, resizable = true, maximizable = true }) {
-        super({ id, winEl, resizable, maximizable });
+        // Embedded programs draw their own status areas; a parent status bar
+        // would shrink their fixed-size content.
+        super({ id, winEl, resizable, maximizable, statusBar: false });
         this.frameEl = document.getElementById(frameId);
         this.appUrl = url;
         this.aboutKey = aboutKey;

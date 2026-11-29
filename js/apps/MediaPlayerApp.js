@@ -52,7 +52,8 @@ export class MediaPlayerApp extends XPWindow {
             id: "media-player",
             winEl,
             resizable: true,
-            maximizable: true
+            maximizable: true,
+            statusBar: false
         });
 
         this.screenEl = winEl.querySelector(".wmp-screen");

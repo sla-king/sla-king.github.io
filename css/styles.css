@@ -72,6 +72,122 @@ button.xp-reset-btn:not(:disabled) {
     box-sizing: border-box;
 }
 
+/* Shared XP-style window status bar */
+.xp-window-status-bar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: stretch;
+    gap: 2px;
+    height: 21px;
+    margin: 0 3px 3px;
+    padding: 0;
+    box-sizing: border-box;
+    background-color: #ece9d8;
+    font-family: 'Tahoma', sans-serif;
+    font-size: 11px;
+    line-height: 15px;
+    color: #000000;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.xp-window-status-bar[hidden] {
+    display: none !important;
+}
+
+.xp-window-status-bar .xp-status-field[hidden] {
+    display: none;
+}
+
+.xp-window-status-bar .xp-status-field {
+    min-width: 0;
+    padding: 2px 4px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    overflow: hidden;
+    white-space: nowrap;
+    box-shadow: inset 1px 1px 0 #aca899, inset -1px -1px 0 #ffffff;
+}
+
+.xp-window-status-bar .xp-status-field-text {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.xp-window-status-bar .xp-status-field-icon {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 auto;
+    object-fit: contain;
+    image-rendering: pixelated;
+}
+
+.xp-window-status-bar .xp-status-field-icon[hidden] {
+    display: none;
+}
+
+.xp-window-status-bar .xp-status-message {
+    flex: 1 1 auto;
+}
+
+.xp-window-status-bar .xp-status-extra {
+    flex: 0 0 auto;
+    min-width: 96px;
+}
+
+/* Notepad: 75% blank left pane / 25% clipped Ln,Col right pane */
+.notepad-window .xp-window-status-bar .xp-status-message {
+    flex: 1 1 75%;
+}
+
+.notepad-window .xp-window-status-bar .xp-status-info {
+    flex: 1 1 25%;
+    min-width: 0;
+    max-width: none;
+    margin-left: 0;
+}
+
+/* Explorer: flexible left pane, fixed middle panes, 170px fixed right pane */
+.explorer-window .xp-window-status-bar .xp-status-message {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.explorer-window .xp-window-status-bar .xp-status-info,
+.explorer-window .xp-window-status-bar .xp-status-my-computer {
+    flex: 0 0 170px;
+    width: 170px;
+    min-width: 170px;
+    max-width: none;
+    margin-left: 0;
+}
+
+.explorer-window .xp-status-bar-web {
+    justify-content: flex-end;
+    overflow: hidden;
+}
+
+.explorer-window .xp-status-bar-web .xp-status-message {
+    flex: 1 0 auto;
+}
+
+.explorer-window .xp-status-bar-web .xp-status-pane {
+    flex: 0 0 28px;
+    width: 28px;
+    min-width: 28px;
+    max-width: 28px;
+}
+
+.explorer-window .xp-status-bar-folder .xp-status-pane-bytes {
+    flex: 0 0 90px;
+    width: 90px;
+    min-width: 90px;
+    max-width: 90px;
+}
+
 /* Window Resize Handles */
 .resize-handle {
     position: absolute;
