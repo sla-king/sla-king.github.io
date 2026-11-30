@@ -108,7 +108,7 @@ export const fs = {
                         "The World's Continuation - Ado.mp3": file("https://www.youtube.com/watch?v=b3GCfyNKeLs", "08/10/2022  03:30 AM", 7083291),
                     },
                     "My Pictures": {
-                        "profile_picture.png": file("assets/start_profile_picture.png", "11/27/2026  09:51 AM", 7975),
+                        "profile_picture.png": file("assets/profile_picture.png", "11/27/2026  09:51 AM", 7975),
                     },
                     "about_me.txt": file(aboutMeTxt, "11/26/2026  07:24 PM"),
                     "experience.txt": file(experienceTxt, "11/15/2026  04:22 PM"),
