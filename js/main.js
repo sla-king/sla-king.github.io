@@ -4,14 +4,14 @@ import { PowerSessionManager } from './os/PowerSessionManager.js';
 import { StartMenu } from './os/StartMenu.js';
 import { TrayVolume } from './os/TrayVolume.js';
 import { MenuBar } from './os/MenuBar.js';
-import { initTerminal } from './apps/TerminalApp.js';
-import { initExplorer } from './apps/ExplorerWindow.js';
-import { initNotepad } from './apps/NotepadWindow.js';
-import { initMediaPlayer } from './apps/MediaPlayerApp.js';
-import { initPictureViewer } from './apps/PictureViewerApp.js';
-import { initMinesweeper } from './apps/MinesweeperApp.js';
-import { initSolitaire } from './apps/SolitaireApp.js';
-import { initPaint } from './apps/PaintApp.js';
+import { defineTerminal } from './apps/TerminalApp.js';
+import { defineExplorer, initExplorer } from './apps/ExplorerWindow.js';
+import { defineNotepad, initNotepad } from './apps/NotepadWindow.js';
+import { defineMediaPlayer } from './apps/MediaPlayerApp.js';
+import { definePictureViewer } from './apps/PictureViewerApp.js';
+import { defineMinesweeper } from './apps/MinesweeperApp.js';
+import { defineSolitaire } from './apps/SolitaireApp.js';
+import { definePaint } from './apps/PaintApp.js';
 
 // Allow embedded programs (Minesweeper, Solitaire, Paint) to render their menu bar in the parent XP frame
 window.MenuBar = function MenuBarAdapter(options, config = {}) {
@@ -20,14 +20,17 @@ window.MenuBar = function MenuBarAdapter(options, config = {}) {
 
 initDialogs();
 
-initTerminal();
-initExplorer();
+defineTerminal();
+defineExplorer();
+defineNotepad();
+defineMediaPlayer();
+definePictureViewer();
+defineMinesweeper();
+defineSolitaire();
+definePaint();
+
 initNotepad();
-initMediaPlayer();
-initPictureViewer();
-initMinesweeper();
-initSolitaire();
-initPaint();
+initExplorer();
 
 let startMenu = null;
 let trayVolume = null;

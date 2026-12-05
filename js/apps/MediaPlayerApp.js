@@ -1,4 +1,5 @@
 import { XPWindow } from '../os/XPWindow.js';
+import { define, instances, open } from '../os/AppHost.js';
 import { registerDismissiblePopup } from '../os/windowManager.js';
 import { audioMixer } from '../os/AudioMixer.js';
 import {
@@ -45,9 +46,24 @@ function formatTime(totalSeconds) {
     return `${mins}:${String(rem).padStart(2, "0")}`;
 }
 
+function resolveTrackTarget(trackPath) {
+    if (!trackPath) return null;
+    const parts = Array.isArray(trackPath) ? trackPath : resolvePath(trackPath);
+    const node = parts ? getNode(parts) : null;
+    const videoId = isFileNode(node) ? extractYouTubeId(node.content) : "";
+    if (!videoId) return null;
+    return {
+        name: parts[parts.length - 1],
+        url: node.content,
+        videoId,
+        pathString: getPathString(parts)
+    };
+}
+
 // Windows Media Player window (plays YouTube tracks from My Music)
 export class MediaPlayerApp extends XPWindow {
-    constructor(winEl) {
+    constructor() {
+        const winEl = document.getElementById("media-player-window");
         super({
             id: "media-player",
             winEl,
@@ -110,7 +126,7 @@ export class MediaPlayerApp extends XPWindow {
                         ? this.nextShufflePath()
                         : this.playlistTracks[0].pathString;
                     if (firstPath) {
-                        this.openTrack({ trackPath: firstPath, autoplay: true });
+                        this.playTrackPath(firstPath);
                     }
                 }
                 return;
@@ -274,7 +290,7 @@ export class MediaPlayerApp extends XPWindow {
             item.title = track.name;
             item.addEventListener("click", () => {
                 this.noteManualTrackSelection(track.pathString);
-                this.openTrack({ trackPath: track.pathString, autoplay: true });
+                this.playTrackPath(track.pathString);
             });
             this.playlistEl.appendChild(item);
         }
@@ -701,65 +717,57 @@ export class MediaPlayerApp extends XPWindow {
         }
 
         if (trackPath) {
-            this.openTrack({ trackPath, autoplay: true });
+            this.playTrackPath(trackPath);
         }
     }
 
-    openTrack({ trackPath = null, autoplay = Boolean(trackPath) } = {}) {
+    playTrackPath(trackPath, { autoplay = true } = {}) {
+        const track = resolveTrackTarget(trackPath);
+        if (track) this.loadTrack({ track, autoplay });
+    }
+
+    loadTrack({ track = null, autoplay = Boolean(track) } = {}) {
         this.playlistTracks = this.collectTracksFromMusicFolder();
 
-        if (!trackPath) {
+        if (!track) {
             this.renderPlaylist();
             this.setTitle("Windows Media Player");
             if (!this.currentTrack) {
                 this.setStoppedScreen(true);
                 this.updateStatusUI("Ready", "&#9632;");
             }
-            this.open();
             return;
         }
 
-        const parts = Array.isArray(trackPath) ? trackPath : resolvePath(trackPath);
-        const node = parts ? getNode(parts) : null;
-        const videoId = isFileNode(node) ? extractYouTubeId(node.content) : "";
-        if (!videoId) return;
+        this.currentTrack = track;
+        this.recordRecentPlay(track.pathString);
 
-        const filename = parts[parts.length - 1];
-        const pathString = getPathString(parts);
-        this.currentTrack = { name: filename, url: node.content, videoId, pathString };
-        this.recordRecentPlay(pathString);
-
-        if (!this.playlistTracks.some((t) => t.pathString.toLowerCase() === pathString.toLowerCase())) {
+        if (!this.playlistTracks.some((t) => t.pathString.toLowerCase() === track.pathString.toLowerCase())) {
             this.playlistTracks.unshift(this.currentTrack);
         }
 
         this.renderPlaylist();
         this.setTitle("Windows Media Player");
-        this.open();
-        this.playVideoWithPlayer(videoId, autoplay);
+        this.playVideoWithPlayer(track.videoId, autoplay);
     }
 }
 
-let mediaPlayerInstance = null;
-
-export function initMediaPlayer() {
-    if (mediaPlayerInstance) return mediaPlayerInstance;
-    const winEl = document.getElementById("media-player-window");
-    if (!winEl) return null;
-    mediaPlayerInstance = new MediaPlayerApp(winEl);
-    return mediaPlayerInstance;
+export function defineMediaPlayer() {
+    define({
+        id: "media-player",
+        create: () => new MediaPlayerApp(),
+        activate: (instance, input = {}) => instance.loadTrack(input),
+        closeBehavior: "hide"
+    });
 }
 
 export function resetMediaPlayerSession() {
-    mediaPlayerInstance?.resetSession();
-}
-
-export function setMasterAudio(audioState) {
-    mediaPlayerInstance?.setMasterAudio(audioState);
+    instances("media-player")[0]?.resetSession();
 }
 
 // Opens Media Player and loads the requested track
-export function openMediaPlayer(options = {}) {
-    const app = initMediaPlayer();
-    app?.openTrack(options);
+export function openMediaPlayer({ trackPath = null, autoplay = Boolean(trackPath) } = {}) {
+    const track = trackPath ? resolveTrackTarget(trackPath) : null;
+    if (trackPath && !track) return null;
+    return open("media-player", { track, autoplay });
 }

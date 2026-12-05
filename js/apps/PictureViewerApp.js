@@ -1,4 +1,5 @@
 import { XPWindow } from '../os/XPWindow.js';
+import { define, open } from '../os/AppHost.js';
 import { getNode, getPathString, isFileNode, isImageFile, listFilesInFolder, resolvePath } from '../filesystem.js';
 
 const VIEWER_ID = "picture-viewer";
@@ -7,9 +8,19 @@ const ZOOM_STEP = 0.25;
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 4;
 
+function resolveImageTarget(imagePath) {
+    if (!imagePath) return null;
+    const parts = Array.isArray(imagePath) ? imagePath : resolvePath(imagePath);
+    const node = parts ? getNode(parts) : null;
+    const fileName = parts?.[parts.length - 1] || "";
+    if (!isFileNode(node) || !isImageFile(fileName)) return null;
+    return { parts, node, fileName };
+}
+
 // Windows Picture and Fax Viewer window
 export class PictureViewerApp extends XPWindow {
-    constructor(winEl) {
+    constructor() {
+        const winEl = document.getElementById("picture-viewer-window");
         super({ id: VIEWER_ID, winEl, statusBar: false });
 
         this.imgEl = document.getElementById("picviewer-img");
@@ -114,13 +125,9 @@ export class PictureViewerApp extends XPWindow {
         this.showCurrentImage();
     }
 
-    openImage(imagePath) {
-        if (!imagePath) return;
-
-        const parts = Array.isArray(imagePath) ? imagePath : resolvePath(imagePath);
-        const node = parts ? getNode(parts) : null;
-        const fileName = parts?.[parts.length - 1] || "";
-        if (!isFileNode(node) || !isImageFile(fileName)) return;
+    loadImage(target) {
+        if (!target) return;
+        const { parts, node, fileName } = target;
 
         const siblingEntries = listFilesInFolder(parts.slice(0, -1), (name) => isImageFile(name));
         this.folderImages = siblingEntries.map((item) => ({
@@ -139,21 +146,20 @@ export class PictureViewerApp extends XPWindow {
         }
 
         this.showCurrentImage();
-        this.open();
     }
 }
 
-let viewerInstance = null;
-
-export function initPictureViewer() {
-    if (viewerInstance) return viewerInstance;
-    const winEl = document.getElementById("picture-viewer-window");
-    if (!winEl) return null;
-    viewerInstance = new PictureViewerApp(winEl);
-    return viewerInstance;
+export function definePictureViewer() {
+    define({
+        id: VIEWER_ID,
+        create: () => new PictureViewerApp(),
+        activate: (instance, input = {}) => instance.loadImage(input.target),
+        closeBehavior: "hide"
+    });
 }
 
 export function openPictureViewer({ imagePath } = {}) {
-    const app = initPictureViewer();
-    app?.openImage(imagePath);
+    const target = resolveImageTarget(imagePath);
+    if (!target) return null;
+    return open(VIEWER_ID, { target });
 }

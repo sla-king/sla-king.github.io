@@ -11,7 +11,7 @@ import {
     parseUrlFileContent
 } from './filesystem.js';
 import { SOUNDS, playSound } from './os/AudioMixer.js';
-import { openWindow } from './os/windowManager.js';
+import { openTerminal } from './apps/TerminalApp.js';
 import { openExplorer, openMyComputer, openWebExplorer } from './apps/ExplorerWindow.js';
 import { openBlankNotepad, openNotepad } from './apps/NotepadWindow.js';
 import { openMediaPlayer } from './apps/MediaPlayerApp.js';
@@ -40,10 +40,7 @@ export const APP_ACTIONS = {
         name: "Command Prompt",
         icon: "assets/app_command_prompt_16.png",
         tooltip: "Performs text-based (command-line) functions.",
-        launch: () => {
-            openWindow("terminal");
-            document.getElementById("cmd-input")?.focus({ preventScroll: true });
-        }
+        launch: () => openTerminal()
     },
     notepad: {
         name: "Notepad",

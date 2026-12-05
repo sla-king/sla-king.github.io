@@ -1,4 +1,5 @@
 import { XPWindow } from '../os/XPWindow.js';
+import { define } from '../os/AppHost.js';
 import { openExternalUrl, showErrorDialog, showShellAbout } from '../os/DialogManager.js';
 import { SOUNDS, playSound } from '../os/AudioMixer.js';
 
@@ -89,11 +90,19 @@ export class IframeAppWindow extends XPWindow {
         this.frameEl?.removeAttribute("src");
     }
 
-    launchGame() {
+    prepareFrame() {
         if (this.frameEl && this.frameEl.getAttribute("src") !== this.appUrl) {
             this.clearMenuBar();
             this.frameEl.setAttribute("src", this.appUrl);
         }
-        this.open();
     }
+}
+
+export function defineIframeApp(id, create) {
+    define({
+        id,
+        create,
+        activate: (instance) => instance.prepareFrame(),
+        closeBehavior: "hide"
+    });
 }

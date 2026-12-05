@@ -1,6 +1,7 @@
 import { XPWindow } from '../os/XPWindow.js';
 import { MenuBar } from '../os/MenuBar.js';
 import { Autocomplete } from '../os/Autocomplete.js';
+import { define, open } from '../os/AppHost.js';
 import { registerDismissiblePopup } from '../os/windowManager.js';
 import {
     HOME_PATH,
@@ -28,6 +29,7 @@ const WEB_URL_PATTERN = /^(?:https?:\/\/)?sla-king\.github\.io(?:\/home\.html|\/
 const BRONNIE_URL = "https://bronnieware.com/blog/regrets-of-the-dying";
 const BRONNIE_PAGE_SRC = "pages/regrets-of-the-dying.html";
 const BRONNIE_URL_PATTERN = /^(?:https?:\/\/)?(?:www\.)?bronnieware\.com\/blog\/regrets-of-the-dying\/?$/i;
+const DEFAULT_FOLDER_PATH = [...HOME_PATH, "My Documents"];
 
 function resolveWebTarget(input) {
     if (WEB_URL_PATTERN.test(input)) {
@@ -42,8 +44,6 @@ function resolveWebTarget(input) {
 export function isWebUrl(input) {
     return Boolean(resolveWebTarget(input));
 }
-
-const explorerInstances = new Map();
 
 function createExplorerItem(label, iconSrc, tooltip, onDoubleClick) {
     const item = document.createElement("div");
@@ -66,21 +66,11 @@ function createExplorerItem(label, iconSrc, tooltip, onDoubleClick) {
 
 // File Explorer and Internet Explorer window
 export class ExplorerWindow extends XPWindow {
-    constructor({
-        initialMode = "folder",
-        initialPath = [...HOME_PATH, "My Documents"],
-        maximized = false,
-        isWebSize = false
-    }) {
-        const classNames = [];
-        if (isWebSize) classNames.push("explorer-web-size");
-        if (maximized) classNames.push("maximized");
-
+    constructor() {
         super({
             prefix: "explorer",
             templateId: "explorer-window-template",
             insertBeforeEl: document.getElementById("xp-error-window") || null,
-            classNames,
             statusBarFields: [
                 {
                     className: "xp-status-message",
@@ -120,11 +110,11 @@ export class ExplorerWindow extends XPWindow {
         this.addressMenu = this.winEl.querySelector(".explorer-address-menu");
         this.goBtn = this.winEl.querySelector(".explorer-go-btn");
 
-        this.mode = initialMode;
+        this.mode = "folder";
         this.webUrl = HOME_URL;
         this.webFrameSrc = HOME_PAGE_SRC;
         this.isWebError = false;
-        this.path = [...initialPath];
+        this.path = [...DEFAULT_FOLDER_PATH];
         this.history = [];
         this.historyIndex = -1;
         this.justFocused = false;
@@ -161,14 +151,6 @@ export class ExplorerWindow extends XPWindow {
         });
 
         this.bindEvents();
-
-        if (initialMode === "web") {
-            this.renderWeb();
-        } else if (initialMode === "computer") {
-            this.renderComputer();
-        } else {
-            this.renderFolder([...initialPath]);
-        }
     }
 
     onBlur() {
@@ -184,7 +166,6 @@ export class ExplorerWindow extends XPWindow {
         for (const unreg of this.unregisterPopups) {
             unreg();
         }
-        explorerInstances.delete(this.id);
     }
 
     goBack() {
@@ -1092,46 +1073,78 @@ export class ExplorerWindow extends XPWindow {
     }
 }
 
-function findExplorer(predicate) {
-    for (const instance of explorerInstances.values()) {
-        if (predicate(instance)) return instance;
+function explorerMatch(input, instance) {
+    if (input.mode === "web") {
+        if (instance.mode !== "web") return 0;
+        // Prefer the window already showing this URL; otherwise reuse any
+        // web window so Internet Explorer keeps its single-window feel.
+        return instance.webUrl === input.url && !instance.isWebError ? 2 : 1;
     }
-    return null;
+    if (input.mode === "computer") {
+        return instance.mode === "computer" ? 1 : 0;
+    }
+    if (instance.mode !== "folder") return 0;
+    const path = input.path || DEFAULT_FOLDER_PATH;
+    return getPathString(instance.path).toLowerCase() === getPathString(path).toLowerCase() ? 1 : 0;
 }
 
-function createAndOpenExplorer(options) {
-    const cascadeOffset = options.maximized
-        ? 0
-        : XPWindow.getCascadeOffset(explorerInstances.values());
-    const win = new ExplorerWindow(options);
-    explorerInstances.set(win.id, win);
-    win.open({ cascadeOffset });
-    return win.id;
+function activateExplorer(instance, input = {}, { isNew = false } = {}) {
+    if (isNew) {
+        instance.winEl.classList.toggle("explorer-web-size", input.mode === "web");
+        if (input.mode === "web" && input.maximized) {
+            instance.setMaximizedAppearance(true);
+        }
+    }
+
+    if (input.mode === "web") {
+        if (isNew) {
+            // New web windows start at Home, so Back returns there after a
+            // direct navigation (matching the original constructor).
+            instance.renderWeb();
+            if (input.url === HOME_URL && !input.isError) return;
+        } else if (
+            instance.webUrl === input.url &&
+            Boolean(instance.isWebError) === Boolean(input.isError)
+        ) {
+            // Reopening the page already on screen should only focus it.
+            return;
+        }
+        instance.showWebView({
+            url: input.url,
+            frameSrc: input.frameSrc,
+            isError: input.isError,
+            recordHistory: !isNew
+        });
+        return;
+    }
+    if (!isNew) return;
+    if (input.mode === "computer") {
+        instance.renderComputer();
+        return;
+    }
+    instance.renderFolder(input.path || DEFAULT_FOLDER_PATH);
+}
+
+export function defineExplorer() {
+    define({
+        id: "explorer",
+        create: () => new ExplorerWindow(),
+        match: explorerMatch,
+        activate: activateExplorer,
+        closeBehavior: "destroy"
+    });
 }
 
 export function initExplorer() {
     openWebExplorer({ maximized: true });
 }
 
-export function openExplorer(targetPath = [...HOME_PATH, "My Documents"]) {
-    const targetStr = getPathString(targetPath).toLowerCase();
-    const existing = findExplorer(
-        (inst) => inst.mode === "folder" && getPathString(inst.path).toLowerCase() === targetStr
-    );
-    if (existing) {
-        existing.open();
-        return;
-    }
-    createAndOpenExplorer({ initialMode: "folder", initialPath: targetPath });
+export function openExplorer(targetPath = [...DEFAULT_FOLDER_PATH]) {
+    return open("explorer", { mode: "folder", path: targetPath });
 }
 
 export function openMyComputer() {
-    const existing = findExplorer((inst) => inst.mode === "computer");
-    if (existing) {
-        existing.open();
-        return;
-    }
-    createAndOpenExplorer({ initialMode: "computer" });
+    return open("explorer", { mode: "computer" });
 }
 
 export function openWebExplorer({ maximized = false, url = HOME_URL } = {}) {
@@ -1140,28 +1153,11 @@ export function openWebExplorer({ maximized = false, url = HOME_URL } = {}) {
     const resolvedSrc = target ? target.frameSrc : url;
     const isError = !target && !/^https?:\/\//i.test(resolvedUrl);
 
-    const existing = findExplorer(
-        (inst) => inst.mode === "web" && inst.webUrl === resolvedUrl && !inst.isWebError
-    );
-    if (existing) {
-        existing.open();
-        return;
-    }
-
-    const anyWeb = findExplorer((inst) => inst.mode === "web");
-    if (anyWeb) {
-        anyWeb.open();
-        anyWeb.showWebView({ url: resolvedUrl, frameSrc: resolvedSrc, isError });
-        return;
-    }
-
-    const id = createAndOpenExplorer({ initialMode: "web", maximized, isWebSize: true });
-    if (resolvedUrl !== HOME_URL || isError) {
-        explorerInstances.get(id)?.showWebView({
-            url: resolvedUrl,
-            frameSrc: resolvedSrc,
-            isError,
-            recordHistory: false
-        });
-    }
+    return open("explorer", {
+        mode: "web",
+        url: resolvedUrl,
+        frameSrc: resolvedSrc,
+        isError,
+        maximized
+    });
 }

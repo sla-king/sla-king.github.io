@@ -1,5 +1,6 @@
 import { XPWindow } from '../os/XPWindow.js';
 import { MenuBar } from '../os/MenuBar.js';
+import { define, open } from '../os/AppHost.js';
 import { showErrorDialog, showShellAbout } from '../os/DialogManager.js';
 import {
     HOME_PATH,
@@ -20,8 +21,6 @@ const TEXT_FILE_TYPES = [{
 }];
 const TEXT_FILE_ACCEPT = ".txt,.text,.log,.md,.csv,.json,text/plain,application/json";
 
-const notepadInstances = new Map();
-const blankNotepads = new Map();
 const recentDocuments = [];
 
 function pad2(value) {
@@ -88,7 +87,7 @@ function downloadTextFile(name, text) {
 
 // Notepad window for viewing and editing text files
 export class NotepadWindow extends XPWindow {
-    constructor({ title, content = "", filePath = null, onDispose }) {
+    constructor() {
         super({
             prefix: "notepad",
             templateId: "notepad-window-template",
@@ -97,15 +96,11 @@ export class NotepadWindow extends XPWindow {
                 { className: "xp-status-info", text: "" }
             ]
         });
-        this.onDispose = onDispose;
         this.bodyEl = this.winEl.querySelector(".notepad-body");
         this.textarea = this.winEl.querySelector(".notepad-textarea");
-        this.filePath = filePath || null;
-        this.fileName = filePath ? filePath.split(/[\\/]/).pop() : "Untitled.txt";
+        this.filePath = null;
+        this.fileName = "Untitled.txt";
         this.lastFindQuery = "";
-        if (this.textarea) {
-            this.textarea.value = content;
-        }
         this.menuBar = new MenuBar({
             containerEl: this.bodyEl,
             insertBeforeEl: this.textarea,
@@ -268,7 +263,6 @@ export class NotepadWindow extends XPWindow {
         });
         this.bindStatusBarEvents();
         this.updateStatusBar();
-        this.setTitle(title);
     }
 
     bindStatusBarEvents() {
@@ -318,6 +312,12 @@ export class NotepadWindow extends XPWindow {
         this.setStatusInfo(`Ln ${line}, Col ${column}`);
     }
 
+    onOpen() {
+        if (!this.filePath) {
+            this.focusEditor();
+        }
+    }
+
     onBlur() {
         this.menuBar?.close();
     }
@@ -330,7 +330,6 @@ export class NotepadWindow extends XPWindow {
             document.removeEventListener("pointercancel", this.handleStatusPointerUp);
             document.removeEventListener("selectionchange", this.handleStatusSelectionChange);
         }
-        this.onDispose?.(this.id);
     }
 
     focusEditor() {
@@ -535,10 +534,10 @@ export class NotepadWindow extends XPWindow {
         this.focusEditor();
     }
 
-    setDocument(name, content) {
+    setDocument(name, content, filePath = name) {
         this.textarea.value = content || "";
         this.fileName = name;
-        this.filePath = name;
+        this.filePath = filePath;
         this.lastFindQuery = "";
         this.updateStatusBar();
         this.setTitle(`${name.replace(/\.[^/.]+$/, "")} - Notepad`);
@@ -596,11 +595,19 @@ export class NotepadWindow extends XPWindow {
     }
 }
 
-function getAllOpenNotepads() {
-    return [
-        ...notepadInstances.values(),
-        ...blankNotepads.values()
-    ];
+function notepadMatch(input, instance) {
+    if (!input?.filePath) return 0;
+    return instance.filePath?.toLowerCase() === input.filePath.toLowerCase() ? 1 : 0;
+}
+
+function activateNotepad(instance, input = {}, { isNew = false } = {}) {
+    if (!isNew) return;
+    if (input.filePath) {
+        const name = input.filename || input.filePath.split(/[\\/]/).pop();
+        instance.setDocument(name, input.content, input.filePath);
+        return;
+    }
+    instance.setTitle("Untitled - Notepad");
 }
 
 function recordRecentDocument(filename, content, filePath) {
@@ -625,6 +632,16 @@ export function getRecentDocuments() {
     return [...recentDocuments];
 }
 
+export function defineNotepad() {
+    define({
+        id: "notepad",
+        create: () => new NotepadWindow(),
+        match: notepadMatch,
+        activate: activateNotepad,
+        closeBehavior: "destroy"
+    });
+}
+
 export function initNotepad() {
     for (const filename of DEFAULT_RECENT_DOCUMENTS) {
         const pathParts = [...HOME_PATH, "My Documents", filename];
@@ -636,34 +653,15 @@ export function initNotepad() {
 }
 
 export function openBlankNotepad() {
-    const cascadeOffset = XPWindow.getCascadeOffset(getAllOpenNotepads());
-    const win = new NotepadWindow({
-        title: "Untitled - Notepad",
-        onDispose: (id) => blankNotepads.delete(id)
-    });
-    blankNotepads.set(win.id, win);
-    win.open({ cascadeOffset });
-    win.focusEditor();
+    return open("notepad");
 }
 
 export function openNotepad(filename, content, filePath = filename) {
     recordRecentDocument(filename, content, filePath);
     const canonicalPath = getPathString(resolvePath(filePath, MY_DOCUMENTS_PATH));
-    const key = canonicalPath.toLowerCase();
-    const existing = notepadInstances.get(key);
-    if (existing) {
-        existing.open();
-        return;
-    }
-
-    const cascadeOffset = XPWindow.getCascadeOffset(getAllOpenNotepads());
-    const displayName = filename.replace(/\.[^/.]+$/, "");
-    const win = new NotepadWindow({
-        title: `${displayName} - Notepad`,
+    return open("notepad", {
+        filename,
         content: content || "",
-        filePath: canonicalPath,
-        onDispose: () => notepadInstances.delete(key)
+        filePath: canonicalPath
     });
-    notepadInstances.set(key, win);
-    win.open({ cascadeOffset });
 }

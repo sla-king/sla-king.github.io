@@ -28,7 +28,6 @@ export class XPWindow {
         ownerId = null
     } = {}) {
         let element = winEl;
-        let isTemplated = false;
 
         if (!element && templateId) {
             const template = document.getElementById(templateId);
@@ -41,7 +40,6 @@ export class XPWindow {
             }
             const anchor = insertBeforeEl || document.getElementById("start-menu") || null;
             document.body.insertBefore(element, anchor);
-            isTemplated = true;
         }
 
         if (!element) {
@@ -57,7 +55,6 @@ export class XPWindow {
         }
 
         this.winEl = element;
-        this.isTemplated = isTemplated;
 
         // Modal dialogs opt out by default; regular app windows get a shared
         // XP-style status bar beneath the window body.
@@ -205,6 +202,8 @@ export class XPWindow {
         return visible;
     }
 
+    onOpen() {}
+
     onClose() {}
 
     onBlur() {}
@@ -213,13 +212,16 @@ export class XPWindow {
 
     handleClose(ownerId) {
         this.onClose(ownerId);
-        if (this.isTemplated) {
-            unregisterWindow(this.id);
-        }
+        this.onClosed?.(ownerId);
+    }
+
+    destroy() {
+        unregisterWindow(this.id);
     }
 
     open(options = {}) {
         openWindow(this.id, options);
+        this.onOpen();
     }
 
     close() {
@@ -234,21 +236,17 @@ export class XPWindow {
         setWindowTitle(this.id, title, icon);
     }
 
+    setMaximizedAppearance(maximized) {
+        this.winEl.classList.toggle("maximized", maximized);
+        const btnMax = this.winEl.querySelector('[aria-label="Maximize"], [aria-label="Restore"]');
+        btnMax?.setAttribute("aria-label", maximized ? "Restore" : "Maximize");
+    }
+
     isMaximized() {
         return this.winEl.classList.contains("maximized");
     }
 
     isVisible() {
         return this.winEl.style.display !== "none";
-    }
-
-    static getCascadeOffset(instances) {
-        let nonMaximized = 0;
-        for (const inst of instances) {
-            if (!inst.isMaximized()) {
-                nonMaximized++;
-            }
-        }
-        return (nonMaximized % 5) * 24;
     }
 }

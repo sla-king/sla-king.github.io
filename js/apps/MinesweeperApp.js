@@ -1,14 +1,15 @@
-import { IframeAppWindow } from './IframeAppWindow.js';
+import { IframeAppWindow, defineIframeApp } from './IframeAppWindow.js';
+import { open } from '../os/AppHost.js';
 
 const MINESWEEPER_ID = "minesweeper";
 const MINESWEEPER_URL = "programs/minesweeper/index.html";
 
 // Fixed-size Minesweeper window that auto-resizes to match selected difficulty
 export class MinesweeperApp extends IframeAppWindow {
-    constructor(winEl) {
+    constructor() {
         super({
             id: MINESWEEPER_ID,
-            winEl,
+            winEl: document.getElementById("minesweeper-window"),
             frameId: "minesweeper-frame",
             url: MINESWEEPER_URL,
             aboutKey: "minesweeper",
@@ -84,17 +85,10 @@ export class MinesweeperApp extends IframeAppWindow {
     }
 }
 
-let minesweeperInstance = null;
-
-export function initMinesweeper() {
-    if (minesweeperInstance) return minesweeperInstance;
-    const winEl = document.getElementById("minesweeper-window");
-    if (!winEl) return null;
-    minesweeperInstance = new MinesweeperApp(winEl);
-    return minesweeperInstance;
+export function defineMinesweeper() {
+    defineIframeApp(MINESWEEPER_ID, () => new MinesweeperApp());
 }
 
 export function openMinesweeper() {
-    const app = initMinesweeper();
-    app?.launchGame();
+    return open(MINESWEEPER_ID);
 }

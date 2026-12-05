@@ -1,14 +1,15 @@
-import { IframeAppWindow } from './IframeAppWindow.js';
+import { IframeAppWindow, defineIframeApp } from './IframeAppWindow.js';
+import { open } from '../os/AppHost.js';
 
 const PAINT_ID = "paint";
 const PAINT_URL = "programs/jspaint/index.html";
 
 // MS Paint window hosting programs/jspaint
 export class PaintApp extends IframeAppWindow {
-    constructor(winEl) {
+    constructor() {
         super({
             id: PAINT_ID,
-            winEl,
+            winEl: document.getElementById("paint-window"),
             frameId: "paint-frame",
             url: PAINT_URL,
             aboutKey: "paint"
@@ -16,17 +17,10 @@ export class PaintApp extends IframeAppWindow {
     }
 }
 
-let paintInstance = null;
-
-export function initPaint() {
-    if (paintInstance) return paintInstance;
-    const winEl = document.getElementById("paint-window");
-    if (!winEl) return null;
-    paintInstance = new PaintApp(winEl);
-    return paintInstance;
+export function definePaint() {
+    defineIframeApp(PAINT_ID, () => new PaintApp());
 }
 
 export function openPaint() {
-    const app = initPaint();
-    app?.launchGame();
+    return open(PAINT_ID);
 }

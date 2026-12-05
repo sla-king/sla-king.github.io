@@ -1,5 +1,6 @@
 import { XPWindow } from '../os/XPWindow.js';
 import { Autocomplete } from '../os/Autocomplete.js';
+import { define, open } from '../os/AppHost.js';
 import { HOME_PATH, getPathString, setPath, getNode, isFolderNode, resolvePath } from '../filesystem.js';
 import { commands } from '../commands.js';
 
@@ -70,7 +71,8 @@ function getPathMatches(input) {
 
 // Command Prompt window
 export class TerminalApp extends XPWindow {
-    constructor(winEl) {
+    constructor() {
+        const winEl = document.getElementById("command-window");
         super({ id: "terminal", winEl, statusBar: false });
 
         this.consoleBody = document.getElementById("console-body");
@@ -87,6 +89,10 @@ export class TerminalApp extends XPWindow {
 
         this.bindEvents();
         this.reset();
+    }
+
+    onOpen() {
+        this.cmdInput?.focus({ preventScroll: true });
     }
 
     onClose() {
@@ -296,12 +302,14 @@ export class TerminalApp extends XPWindow {
     }
 }
 
-let terminalInstance = null;
+export function defineTerminal() {
+    define({
+        id: "terminal",
+        create: () => new TerminalApp(),
+        closeBehavior: "hide"
+    });
+}
 
-export function initTerminal() {
-    if (terminalInstance) return terminalInstance;
-    const winEl = document.getElementById("command-window");
-    if (!winEl) return null;
-    terminalInstance = new TerminalApp(winEl);
-    return terminalInstance;
+export function openTerminal() {
+    return open("terminal");
 }
