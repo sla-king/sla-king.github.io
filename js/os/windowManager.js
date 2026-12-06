@@ -46,6 +46,47 @@ export function registerDismissiblePopup({
     return () => document.removeEventListener("pointerdown", handler, capture);
 }
 
+// Re-dispatches same-origin iframe clicks onto the host frame so parent
+// windows raise and shell popups dismiss normally.
+export function bridgeIframePointerDown(frameEl) {
+    if (!frameEl) return { attach() {}, detach() {} };
+
+    const onFramePointerDown = (event) => {
+        try { frameEl.contentWindow?.focus?.(); } catch { /* ignore */ }
+        const rect = frameEl.getBoundingClientRect();
+        const EventCtor = typeof PointerEvent === "function" ? PointerEvent : MouseEvent;
+        frameEl.dispatchEvent(new EventCtor("pointerdown", {
+            bubbles: true,
+            cancelable: true,
+            button: event.button,
+            buttons: event.buttons,
+            clientX: rect.left + event.clientX,
+            clientY: rect.top + event.clientY
+        }));
+    };
+
+    const attach = () => {
+        try {
+            const cw = frameEl.contentWindow;
+            if (!cw) return;
+            cw.removeEventListener("pointerdown", onFramePointerDown, true);
+            cw.addEventListener("pointerdown", onFramePointerDown, true);
+        } catch {
+            // Ignore cross-origin frame access
+        }
+    };
+
+    const detach = () => {
+        try {
+            frameEl.contentWindow?.removeEventListener("pointerdown", onFramePointerDown, true);
+        } catch {
+            // Ignore cross-origin frame access
+        }
+    };
+
+    return { attach, detach };
+}
+
 function clampToScreen(winEl) {
     const rect = winEl.getBoundingClientRect();
     const maxX = Math.max(0, window.innerWidth - winEl.offsetWidth);

@@ -9,7 +9,8 @@ import {
     getLatestDateInNode
 } from './filesystem.js';
 import { openFileNode } from './launcher.js';
-import { openExplorer, openWebExplorer, isWebUrl } from './apps/ExplorerWindow.js';
+import { isWebUrl } from './webRoutes.js';
+import { openExplorer, openWebExplorer } from './apps/ExplorerWindow.js';
 import { openNotepad } from './apps/NotepadWindow.js';
 
 function resolveFileTarget(args, context) {

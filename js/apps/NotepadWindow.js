@@ -92,8 +92,8 @@ class NotepadWindow extends XPWindow {
             prefix: "notepad",
             templateId: "notepad-window-template",
             statusBarFields: [
-                { className: "xp-status-message", keepEmpty: true },
-                { className: "xp-status-info", text: "" }
+                { key: "message", className: "xp-status-message", keepEmpty: true },
+                { key: "info", className: "xp-status-info", text: "" }
             ]
         });
         this.bodyEl = this.winEl.querySelector(".notepad-body");

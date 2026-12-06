@@ -61,8 +61,8 @@ export class XPWindow {
             (statusBar !== false && showInTaskbar !== false);
         if (shouldCreateStatusBar) {
             const fields = statusBarFields || [
-                { className: "xp-status-message", text: statusBarMessage },
-                { className: "xp-status-info", text: statusBarInfo }
+                { key: "message", className: "xp-status-message", text: statusBarMessage },
+                { key: "info", className: "xp-status-info", text: statusBarInfo }
             ];
             this.initStatusBar(fields);
         }
@@ -107,7 +107,14 @@ export class XPWindow {
 
             fieldEl.hidden = !spec.keepEmpty && !textEl.textContent.trim() && !iconEl;
             barEl.appendChild(fieldEl);
-            return { fieldEl, iconEl, textEl, keepEmpty: Boolean(spec.keepEmpty) };
+            return {
+                key: spec.key || null,
+                group: spec.group || null,
+                fieldEl,
+                iconEl,
+                textEl,
+                keepEmpty: Boolean(spec.keepEmpty)
+            };
         });
 
         const bodyEl = this.winEl.querySelector(".window-body");
@@ -118,14 +125,10 @@ export class XPWindow {
         }
 
         this.statusBarEl = barEl;
-        this.statusMessageEl = this.statusFields[0]?.textEl || null;
-        this.statusInfoEl = this.statusFields.length
-            ? this.statusFields[this.statusFields.length - 1].textEl
-            : null;
     }
 
-    setStatusField(index, text, icon) {
-        const field = this.statusFields?.[index];
+    setStatusField(key, text, icon) {
+        const field = this.statusFields?.find((entry) => entry.key === key);
         if (!field) return;
 
         if (text !== undefined) {
@@ -156,22 +159,19 @@ export class XPWindow {
     }
 
     setStatusText(text, icon) {
-        this.setStatusField(0, text, icon);
+        this.setStatusField("message", text, icon);
     }
 
-    setStatusExtra(text, icon) {
-        this.setStatusField(1, text, icon);
-    }
-
-    setStatusFieldVisible(index, visible) {
-        const field = this.statusFields?.[index];
-        if (field) {
-            field.fieldEl.hidden = !visible;
+    setStatusGroupVisible(group, visible) {
+        for (const field of this.statusFields || []) {
+            if (field.group === group) {
+                field.fieldEl.hidden = !visible;
+            }
         }
     }
 
     setStatusInfo(text, icon) {
-        this.setStatusField((this.statusFields?.length || 0) - 1, text, icon);
+        this.setStatusField("info", text, icon);
     }
 
     isStatusBarVisible() {

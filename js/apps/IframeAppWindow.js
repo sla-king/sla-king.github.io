@@ -1,5 +1,6 @@
 import { XPWindow } from '../os/XPWindow.js';
 import { define } from '../os/AppHost.js';
+import { bridgeIframePointerDown } from '../os/windowManager.js';
 import { openExternalUrl, showErrorDialog, showShellAbout } from '../os/DialogManager.js';
 import { SOUNDS, playSound } from '../os/AudioMixer.js';
 
@@ -11,23 +12,7 @@ export class IframeAppWindow extends XPWindow {
         this.frameEl = document.getElementById(frameId);
         this.appUrl = url;
         this.aboutKey = aboutKey;
-
-        // Forward iframe clicks so parent popups and menus dismiss
-        this.onFramePointerDown = (event) => {
-            const frameEl = this.frameEl;
-            if (!frameEl) return;
-            try { frameEl.contentWindow?.focus?.(); } catch { /* ignore */ }
-            const rect = frameEl.getBoundingClientRect();
-            const EventCtor = typeof PointerEvent === "function" ? PointerEvent : MouseEvent;
-            frameEl.dispatchEvent(new EventCtor("pointerdown", {
-                bubbles: true,
-                cancelable: true,
-                button: event.button,
-                buttons: event.buttons,
-                clientX: rect.left + event.clientX,
-                clientY: rect.top + event.clientY
-            }));
-        };
+        this.frameBridge = bridgeIframePointerDown(this.frameEl);
 
         this.frameEl?.addEventListener("load", () => this.handleFrameLoad());
     }
@@ -49,8 +34,7 @@ export class IframeAppWindow extends XPWindow {
             if (this.aboutKey) {
                 cw.showAboutDialog = () => showShellAbout(this.aboutKey, this.id);
             }
-            cw.removeEventListener("pointerdown", this.onFramePointerDown, true);
-            cw.addEventListener("pointerdown", this.onFramePointerDown, true);
+            this.frameBridge.attach();
             cw.focus();
         } catch {
             // Ignore cross-origin frame access
@@ -73,11 +57,7 @@ export class IframeAppWindow extends XPWindow {
 
     onClose() {
         this.clearMenuBar();
-        try {
-            this.frameEl?.contentWindow?.removeEventListener("pointerdown", this.onFramePointerDown, true);
-        } catch {
-            // Ignore cross-origin frame access
-        }
+        this.frameBridge.detach();
         this.frameEl?.removeAttribute("src");
     }
 
