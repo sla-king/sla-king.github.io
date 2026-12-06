@@ -1,12 +1,21 @@
-import { blurAllWindows, isClickInsideAnyWindow, setWindowInteractionHandler } from './os/windowManager.js';
+import { blurAllWindows, initWindowManager, isClickInsideAnyWindow } from './os/windowManager.js';
+import { audioMixer } from './os/AudioMixer.js';
 import { initDialogs } from './os/DialogManager.js';
 import { PowerSessionManager } from './os/PowerSessionManager.js';
 import { StartMenu } from './os/StartMenu.js';
 import { TrayVolume } from './os/TrayVolume.js';
 import { MenuBar } from './os/MenuBar.js';
+import {
+    ALL_PROGRAMS_SECTIONS,
+    APP_ACTIONS,
+    getRecentDocuments,
+    initRecentDocuments,
+    launchAppAction,
+    openRecentDocument
+} from './launcher.js';
 import { defineTerminal } from './apps/TerminalApp.js';
 import { defineExplorer, initExplorer } from './apps/ExplorerWindow.js';
-import { defineNotepad, initNotepad } from './apps/NotepadWindow.js';
+import { defineNotepad } from './apps/NotepadWindow.js';
 import { defineMediaPlayer } from './apps/MediaPlayerApp.js';
 import { definePictureViewer } from './apps/PictureViewerApp.js';
 import { defineMinesweeper } from './apps/MinesweeperApp.js';
@@ -18,6 +27,8 @@ window.MenuBar = function MenuBarAdapter(options, config = {}) {
     return new MenuBar(options, config);
 };
 
+initWindowManager();
+audioMixer.preloadAll();
 initDialogs();
 
 defineTerminal();
@@ -29,7 +40,7 @@ defineMinesweeper();
 defineSolitaire();
 definePaint();
 
-initNotepad();
+initRecentDocuments();
 initExplorer();
 
 let startMenu = null;
@@ -39,20 +50,20 @@ const dismissShellOverlays = () => {
     trayVolume.close();
 };
 
-const trayVolume = new TrayVolume({
-    onBeforeOpen: () => startMenu?.close()
-});
+const trayVolume = new TrayVolume();
 
 const powerSession = new PowerSessionManager({
     onDismissOverlays: dismissShellOverlays
 });
 
 startMenu = new StartMenu({
-    onBeforeOpen: () => trayVolume.close(),
+    actions: APP_ACTIONS,
+    sections: ALL_PROGRAMS_SECTIONS,
+    onLaunchAction: launchAppAction,
+    getRecentDocuments,
+    onOpenRecentDocument: openRecentDocument,
     onPowerAction: (mode) => powerSession.openDialog(mode)
 });
-
-setWindowInteractionHandler(dismissShellOverlays);
 
 trayVolume.init();
 startMenu.init();
@@ -72,10 +83,8 @@ document.addEventListener("pointerdown", (e) => {
     const clickedTaskbar = Boolean(taskbar?.contains(e.target));
 
     if (!clickedWindow) blurAllWindows();
-    if (!clickedMenu) startMenu.close();
-    if (!clickedVolume) trayVolume.close();
 
-    if (e.button === 0 && !clickedWindow && !clickedMenu && !clickedTaskbar && selectionBox) {
+    if (e.button === 0 && !clickedWindow && !clickedMenu && !clickedVolume && !clickedTaskbar && selectionBox) {
         selectState = { startX: e.clientX, startY: e.clientY };
         Object.assign(selectionBox.style, {
             left: `${e.clientX}px`,
@@ -123,6 +132,9 @@ document.addEventListener("keydown", (e) => {
     } else if (trayVolume.isOpen()) {
         e.preventDefault();
         trayVolume.close();
+    } else if (startMenu.isOpen()) {
+        e.preventDefault();
+        startMenu.close();
     }
 });
 

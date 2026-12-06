@@ -104,6 +104,8 @@ class DialogManager {
         this.aboutWinLicenseUrl = "";
         this.pendingLinkUrl = "";
         this.linkFocusTarget = null;
+        this.linkOwnerId = null;
+        this.linkFrames = new Set();
         this.initialized = false;
     }
 
@@ -177,7 +179,10 @@ class DialogManager {
             showInTaskbar: false
         });
         this.linkWin.onBlockedFocus = () => this.linkVisitBtn?.focus();
-        this.linkWin.onClose = () => this.restoreLinkFocus();
+        this.linkWin.onClose = () => {
+            this.linkOwnerId = null;
+            this.restoreLinkFocus();
+        };
 
         linkCancelBtn?.addEventListener("click", () => this.linkWin.close());
         this.linkVisitBtn?.addEventListener("click", () => {
@@ -200,7 +205,7 @@ class DialogManager {
         });
 
         registerDismissiblePopup({
-            isOpen: () => this.linkWin.isVisible(),
+            isOpen: () => this.linkWin.isVisible() && !this.linkOwnerId,
             containsTarget: (target) => linkWindowEl.contains(target),
             onClose: () => this.linkWin.close(),
             capture: true
@@ -275,12 +280,22 @@ class DialogManager {
         });
     }
 
+    registerLinkFrame(frameEl) {
+        if (!frameEl) return () => {};
+        this.linkFrames.add(frameEl);
+        return () => this.linkFrames.delete(frameEl);
+    }
+
     initFrameLinkListener() {
         window.addEventListener("message", (e) => {
             if (e.data?.type !== "xp-open-link") return;
-            const sourceFrame = Array.from(
-                document.querySelectorAll(".explorer-frame, .minesweeper-frame, .solitaire-frame, .paint-frame")
-            ).find((frame) => frame.contentWindow === e.source);
+            let sourceFrame = null;
+            for (const frame of this.linkFrames) {
+                if (frame.contentWindow === e.source) {
+                    sourceFrame = frame;
+                    break;
+                }
+            }
             if (!sourceFrame) return;
 
             openExternalUrl(
@@ -341,6 +356,7 @@ class DialogManager {
         if (!target || !this.linkWin) return;
 
         this.linkFocusTarget = this.captureLinkFocusTarget(focusTarget, ownerId);
+        this.linkOwnerId = ownerId || null;
         this.pendingLinkUrl = target.url;
         if (this.linkIcon) this.linkIcon.src = target.icon;
         if (this.linkMessage) this.linkMessage.textContent = `Are you sure you want to open "${target.url}"?`;
@@ -434,6 +450,10 @@ function normalizeLinkOptions(ownerIdOrOptions) {
 
 export function initDialogs() {
     dialogManager.init();
+}
+
+export function registerLinkFrame(frameEl) {
+    return dialogManager.registerLinkFrame(frameEl);
 }
 
 export function showAddressError(target, ownerId, onAfterClose) {

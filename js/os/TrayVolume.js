@@ -3,8 +3,7 @@ import { blurAllWindows, registerDismissiblePopup } from './windowManager.js';
 
 // Handles the taskbar volume icon and popup slider
 export class TrayVolume {
-    constructor({ onBeforeOpen } = {}) {
-        this.onBeforeOpen = onBeforeOpen;
+    constructor() {
         this.trayBtn = document.getElementById("tray-volume-btn");
         this.trayIcon = this.trayBtn?.querySelector(".tray-icon");
         this.popup = document.getElementById("xp-volume-popup");
@@ -74,7 +73,6 @@ export class TrayVolume {
 
     open() {
         if (!this.popup || !this.trayBtn) return;
-        this.onBeforeOpen?.();
         this.popup.hidden = false;
         this.trayBtn.classList.add("active");
         this.trayBtn.setAttribute("aria-expanded", "true");

@@ -1,14 +1,23 @@
 import { SOUNDS, playSound } from './AudioMixer.js';
-import { blurAllWindows, nextZIndex } from './windowManager.js';
-import { ALL_PROGRAMS_SECTIONS, APP_ACTIONS, launchAppAction } from '../launcher.js';
-import { getRecentDocuments, openNotepad } from '../apps/NotepadWindow.js';
+import { blurAllWindows, nextZIndex, registerDismissiblePopup } from './windowManager.js';
 
 const SUBMENU_DELAY_MS = 350;
 
 // Handles the Start button, Start Menu, All Programs, and Recent Documents
 export class StartMenu {
-    constructor({ onBeforeOpen, onPowerAction } = {}) {
-        this.onBeforeOpen = onBeforeOpen;
+    constructor({
+        actions = {},
+        sections = [],
+        onLaunchAction,
+        getRecentDocuments,
+        onOpenRecentDocument,
+        onPowerAction
+    } = {}) {
+        this.actions = actions;
+        this.sections = sections;
+        this.onLaunchAction = onLaunchAction;
+        this.getRecentDocuments = getRecentDocuments;
+        this.onOpenRecentDocument = onOpenRecentDocument;
         this.onPowerAction = onPowerAction;
 
         this.startButton = document.getElementById("start-button");
@@ -27,7 +36,6 @@ export class StartMenu {
         this.startButton.addEventListener("pointerdown", (e) => {
             e.stopPropagation();
             blurAllWindows();
-            this.onBeforeOpen?.();
             const willShow = !this.startMenu.classList.contains("show");
             if (willShow) {
                 this.renderRecentDocumentsMenu();
@@ -54,12 +62,12 @@ export class StartMenu {
         this.setupSubmenu(this.recentMenuItem, this.recentDocumentsMenu);
         this.setupSubmenu(this.allProgramsMenuItem, this.allProgramsMenu);
 
-        for (const action of Object.keys(APP_ACTIONS)) {
+        for (const action of Object.keys(this.actions)) {
             this.startMenu
                 .querySelector(`.menu-item[data-action="${action}"]`)
                 ?.addEventListener("click", () => {
                     this.close();
-                    launchAppAction(action);
+                    this.onLaunchAction?.(action);
                 });
         }
 
@@ -69,6 +77,17 @@ export class StartMenu {
                 this.onPowerAction?.(btn.dataset.powerAction);
             });
         });
+
+        registerDismissiblePopup({
+            isOpen: () => this.isOpen(),
+            containsTarget: (target) => this.containsTarget(target),
+            onClose: () => this.close(),
+            capture: true
+        });
+    }
+
+    isOpen() {
+        return Boolean(this.startMenu?.classList.contains("show"));
     }
 
     containsTarget(target) {
@@ -117,7 +136,7 @@ export class StartMenu {
     renderAllProgramsMenu() {
         if (!this.allProgramsMenu) return;
         this.allProgramsMenu.innerHTML = "";
-        const sections = ALL_PROGRAMS_SECTIONS.filter((section) => section.length > 0);
+        const sections = this.sections.filter((section) => section.length > 0);
         sections.forEach((section, idx) => {
             if (idx > 0) {
                 const divider = document.createElement("div");
@@ -126,13 +145,13 @@ export class StartMenu {
                 this.allProgramsMenu.appendChild(divider);
             }
             for (const action of section) {
-                const app = APP_ACTIONS[action];
+                const app = this.actions[action];
                 if (!app) continue;
                 const tooltip = this.startMenu
                     ?.querySelector(`.menu-item[data-action="${action}"]`)
                     ?.title || app.tooltip || "";
                 this.allProgramsMenu.appendChild(
-                    this.createSubmenuEntry(app.name, app.icon, tooltip, () => launchAppAction(action))
+                    this.createSubmenuEntry(app.name, app.icon, tooltip, () => this.onLaunchAction?.(action))
                 );
             }
         });
@@ -141,7 +160,7 @@ export class StartMenu {
     renderRecentDocumentsMenu() {
         if (!this.recentDocumentsMenu) return;
         this.recentDocumentsMenu.innerHTML = "";
-        const docs = getRecentDocuments();
+        const docs = this.getRecentDocuments?.() || [];
 
         if (docs.length === 0) {
             const emptyItem = document.createElement("div");
@@ -155,8 +174,7 @@ export class StartMenu {
         for (const doc of docs) {
             this.recentDocumentsMenu.appendChild(
                 this.createSubmenuEntry(doc.displayName, "assets/file_text_doc_16.png", doc.filePath, () => {
-                    playSound(SOUNDS.MENU_COMMAND);
-                    openNotepad(doc.filename, doc.content, doc.filePath);
+                    this.onOpenRecentDocument?.(doc);
                 })
             );
         }

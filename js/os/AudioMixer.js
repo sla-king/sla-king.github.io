@@ -159,7 +159,6 @@ export class AudioMixer {
 }
 
 export const audioMixer = new AudioMixer();
-audioMixer.preloadAll();
 
 export function playSound(src) {
     audioMixer.play(src);

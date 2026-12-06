@@ -1,5 +1,5 @@
 import { XPWindow } from '../os/XPWindow.js';
-import { define, instances, open } from '../os/AppHost.js';
+import { define, open } from '../os/AppHost.js';
 import { registerDismissiblePopup } from '../os/windowManager.js';
 import { audioMixer } from '../os/AudioMixer.js';
 import {
@@ -764,12 +764,9 @@ export function defineMediaPlayer() {
         id: "media-player",
         create: () => new MediaPlayerApp(),
         activate: (instance, input = {}) => instance.loadTrack(input),
+        onSessionReset: (instance) => instance.resetSession(),
         closeBehavior: "hide"
     });
-}
-
-export function resetMediaPlayerSession() {
-    instances("media-player")[0]?.resetSession();
 }
 
 export function openMediaPlayer({ trackPath = null, autoplay = Boolean(trackPath) } = {}) {

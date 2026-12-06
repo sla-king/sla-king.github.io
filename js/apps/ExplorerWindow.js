@@ -26,7 +26,7 @@ import {
     resolveWebTarget
 } from '../webRoutes.js';
 import { openFileNode } from '../launcher.js';
-import { showAddressError } from '../os/DialogManager.js';
+import { registerLinkFrame, showAddressError } from '../os/DialogManager.js';
 import { SOUNDS, playSound } from '../os/AudioMixer.js';
 
 const DEFAULT_FOLDER_PATH = [...HOME_PATH, "My Documents"];
@@ -72,6 +72,7 @@ class ExplorerWindow extends XPWindow {
         this.justFocused = false;
         this.autocomplete = new Autocomplete();
         this.frameBridge = bridgeIframePointerDown(this.explorerFrame);
+        this.unregisterLinkFrame = registerLinkFrame(this.explorerFrame);
 
         this.unregisterPopups = [
             registerDismissiblePopup({
@@ -109,6 +110,7 @@ class ExplorerWindow extends XPWindow {
     onClose() {
         this.menuBar?.destroy();
         this.frameBridge.detach();
+        this.unregisterLinkFrame();
         this.closeAutoComplete();
         this.closeHistoryMenus();
         for (const unreg of this.unregisterPopups) {

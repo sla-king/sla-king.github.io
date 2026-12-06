@@ -1,7 +1,7 @@
 import { XPWindow } from '../os/XPWindow.js';
 import { define } from '../os/AppHost.js';
 import { bridgeIframePointerDown } from '../os/windowManager.js';
-import { openExternalUrl, showErrorDialog, showShellAbout } from '../os/DialogManager.js';
+import { openExternalUrl, registerLinkFrame, showErrorDialog, showShellAbout } from '../os/DialogManager.js';
 import { SOUNDS, playSound } from '../os/AudioMixer.js';
 
 // Shared XP window wrapper for local iframe programs
@@ -13,6 +13,7 @@ export class IframeAppWindow extends XPWindow {
         this.appUrl = url;
         this.aboutKey = aboutKey;
         this.frameBridge = bridgeIframePointerDown(this.frameEl);
+        registerLinkFrame(this.frameEl);
 
         this.frameEl?.addEventListener("load", () => this.handleFrameLoad());
     }

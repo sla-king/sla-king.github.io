@@ -8,10 +8,9 @@ import {
     getDriveFreeBytes,
     getLatestDateInNode
 } from './filesystem.js';
-import { openFileNode } from './launcher.js';
+import { openFileNode, openTextDocument } from './launcher.js';
 import { isWebUrl } from './webRoutes.js';
 import { openExplorer, openWebExplorer } from './apps/ExplorerWindow.js';
-import { openNotepad } from './apps/NotepadWindow.js';
 
 function resolveFileTarget(args, context) {
     const pathString = args.join(" ");
@@ -160,7 +159,7 @@ export const commands = {
         if (!target) return;
 
         const fileName = target.targetPath[target.targetPath.length - 1];
-        openNotepad(fileName, target.node.content, getPathString(target.targetPath));
+        openTextDocument(fileName, target.node.content, getPathString(target.targetPath));
     },
 
     start: (args, context) => {

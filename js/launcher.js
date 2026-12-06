@@ -9,6 +9,7 @@ import {
     parseUrlFileContent
 } from './filesystem.js';
 import { SOUNDS, playSound } from './os/AudioMixer.js';
+import { openLinkDialog } from './os/DialogManager.js';
 import { openTerminal } from './apps/TerminalApp.js';
 import { openExplorer, openMyComputer, openWebExplorer } from './apps/ExplorerWindow.js';
 import { openBlankNotepad, openNotepad } from './apps/NotepadWindow.js';
@@ -17,7 +18,9 @@ import { openPictureViewer } from './apps/PictureViewerApp.js';
 import { openMinesweeper } from './apps/MinesweeperApp.js';
 import { openSolitaire } from './apps/SolitaireApp.js';
 import { openPaint } from './apps/PaintApp.js';
-import { openLinkDialog } from './os/DialogManager.js';
+
+const DEFAULT_RECENT_DOCUMENTS = ["experience.txt", "about_me.txt"];
+const recentDocuments = [];
 
 // Apps and folders shown in the Start Menu and All Programs
 export const APP_ACTIONS = {
@@ -132,7 +135,50 @@ export function openFileNode(targetPath, node = getNode(targetPath), { autoplay 
         const url = parseUrlFileContent(node.content);
         if (url) openWebExplorer({ url });
     } else {
-        openNotepad(fileName, node.content, fullPath);
+        openTextDocument(fileName, node.content, fullPath);
     }
     return true;
+}
+
+export function openTextDocument(filename, content, filePath = filename) {
+    recordRecentDocument(filename, content, filePath);
+    return openNotepad(filename, content, filePath);
+}
+
+export function recordRecentDocument(filename, content, filePath) {
+    const key = (filePath || filename).toLowerCase();
+    const existingIdx = recentDocuments.findIndex((doc) => doc.key === key);
+    if (existingIdx !== -1) {
+        recentDocuments.splice(existingIdx, 1);
+    }
+    recentDocuments.unshift({
+        key,
+        filename,
+        displayName: filename.replace(/\.[^/.]+$/, ""),
+        content: content || "",
+        filePath: filePath || filename
+    });
+    if (recentDocuments.length > 15) {
+        recentDocuments.length = 15;
+    }
+}
+
+export function getRecentDocuments() {
+    return [...recentDocuments];
+}
+
+export function initRecentDocuments() {
+    for (const filename of DEFAULT_RECENT_DOCUMENTS) {
+        const pathParts = [...HOME_PATH, "My Documents", filename];
+        const node = getNode(pathParts);
+        if (isFileNode(node)) {
+            recordRecentDocument(filename, node.content, getPathString(pathParts));
+        }
+    }
+}
+
+export function openRecentDocument(doc) {
+    if (!doc) return;
+    playSound(SOUNDS.MENU_COMMAND);
+    openTextDocument(doc.filename, doc.content, doc.filePath);
 }

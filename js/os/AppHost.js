@@ -121,3 +121,12 @@ export function close(appId, instanceOrId) {
 export function instances(appId) {
     return [...storeFor(requiredDefinition(appId).id).values()];
 }
+
+export function resetAllSessions() {
+    for (const [appId, definition] of definitions) {
+        if (!definition.onSessionReset) continue;
+        for (const instance of storeFor(appId).values()) {
+            definition.onSessionReset(instance);
+        }
+    }
+}

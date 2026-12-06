@@ -1,6 +1,6 @@
 import { SOUNDS, playSound } from './AudioMixer.js';
 import { blurAllWindows, closeAllWindows } from './windowManager.js';
-import { resetMediaPlayerSession } from '../apps/MediaPlayerApp.js';
+import { resetAllSessions } from './AppHost.js';
 
 const POWER_DIALOGS = {
     logoff: {
@@ -129,7 +129,7 @@ export class PowerSessionManager {
         document.body.classList.remove("xp-session-closing", "xp-wallpaper-only");
         this.closeDialog();
         this.onDismissOverlays?.();
-        resetMediaPlayerSession();
+        resetAllSessions();
         closeAllWindows();
     }
 

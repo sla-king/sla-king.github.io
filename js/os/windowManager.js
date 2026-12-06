@@ -1,13 +1,13 @@
 import { SOUNDS, playSound } from './AudioMixer.js';
 
-const outline = document.getElementById("drag-outline");
-const taskbarApps = document.getElementById("taskbar-apps");
+let outline = null;
+let taskbarApps = null;
+let initialized = false;
 
 const windows = new Map();
 let zIndexCounter = 10;
 let dragState = null;
 let resizeState = null;
-let interactionHandler = null;
 
 const TASKBAR_HEIGHT = 30;
 const MIN_WIDTH = 360;
@@ -15,6 +15,7 @@ const MIN_HEIGHT = 240;
 const RESIZE_DIRS = ["n", "s", "e", "w", "ne", "nw", "se", "sw"];
 
 function showDragOutline(rect) {
+    if (!outline) return;
     Object.assign(outline.style, {
         width: `${rect.width}px`,
         height: `${rect.height}px`,
@@ -22,11 +23,6 @@ function showDragOutline(rect) {
         top: `${rect.top}px`,
         display: "block"
     });
-}
-
-// Runs on taskbar or blocked-window clicks to dismiss shell menus
-export function setWindowInteractionHandler(fn) {
-    interactionHandler = typeof fn === "function" ? fn : null;
 }
 
 // Dismisses a popup when clicking outside it
@@ -494,6 +490,7 @@ export function registerWindow({
     maximizable = true,
     showInTaskbar = true
 }) {
+    initWindowManager();
     const { taskEl, taskLabel } = showInTaskbar
         ? createTaskbarItem(winEl)
         : { taskEl: null, taskLabel: null };
@@ -538,7 +535,6 @@ export function registerWindow({
             e.preventDefault();
             e.stopPropagation();
             if (evtType === "pointerdown") {
-                interactionHandler?.();
                 focusModalChain(id);
             }
         }, true);
@@ -604,7 +600,6 @@ export function registerWindow({
     if (taskEl) {
         taskEl.addEventListener("pointerdown", (e) => {
             e.stopPropagation();
-            interactionHandler?.();
             if (appEntry.blockedBy) {
                 e.preventDefault();
                 focusModalChain(id);
@@ -622,78 +617,83 @@ export function registerWindow({
     }
 }
 
-document.addEventListener("pointermove", (e) => {
-    if (dragState) {
-        outline.style.left = `${dragState.initialX + (e.clientX - dragState.startX)}px`;
-        outline.style.top = `${dragState.initialY + (e.clientY - dragState.startY)}px`;
-        return;
-    }
+export function initWindowManager() {
+    if (initialized) return;
+    initialized = true;
+    outline = document.getElementById("drag-outline");
+    taskbarApps = document.getElementById("taskbar-apps");
 
-    if (resizeState) {
-        const { dir, startX, startY, startRect } = resizeState;
-        const dx = e.clientX - startX;
-        const dy = e.clientY - startY;
-        const maxBottom = window.innerHeight - TASKBAR_HEIGHT;
-
-        let left = startRect.left;
-        let top = startRect.top;
-        let width = startRect.width;
-        let height = startRect.height;
-
-        if (dir.includes("e")) {
-            width = Math.max(MIN_WIDTH, Math.min(startRect.width + dx, window.innerWidth - left));
-        }
-        if (dir.includes("s")) {
-            height = Math.max(MIN_HEIGHT, Math.min(startRect.height + dy, maxBottom - top));
-        }
-        if (dir.includes("w")) {
-            left = Math.max(0, Math.min(startRect.left + dx, startRect.right - MIN_WIDTH));
-            width = startRect.right - left;
-        }
-        if (dir.includes("n")) {
-            top = Math.max(0, Math.min(startRect.top + dy, startRect.bottom - MIN_HEIGHT));
-            height = startRect.bottom - top;
+    document.addEventListener("pointermove", (e) => {
+        if (dragState) {
+            if (outline) {
+                outline.style.left = `${dragState.initialX + (e.clientX - dragState.startX)}px`;
+                outline.style.top = `${dragState.initialY + (e.clientY - dragState.startY)}px`;
+            }
+            return;
         }
 
-        Object.assign(outline.style, {
-            left: `${left}px`,
-            top: `${top}px`,
-            width: `${width}px`,
-            height: `${height}px`
-        });
-    }
-});
+        if (resizeState) {
+            const { dir, startX, startY, startRect } = resizeState;
+            const dx = e.clientX - startX;
+            const dy = e.clientY - startY;
+            const maxBottom = window.innerHeight - TASKBAR_HEIGHT;
 
-function endPointerInteraction() {
-    if (dragState) {
-        const app = windows.get(dragState.id);
-        outline.style.display = "none";
-        dragState.winEl.classList.remove("maximized");
+            let left = startRect.left;
+            let top = startRect.top;
+            let width = startRect.width;
+            let height = startRect.height;
+
+            if (dir.includes("e")) {
+                width = Math.max(MIN_WIDTH, Math.min(startRect.width + dx, window.innerWidth - left));
+            }
+            if (dir.includes("s")) {
+                height = Math.max(MIN_HEIGHT, Math.min(startRect.height + dy, maxBottom - top));
+            }
+            if (dir.includes("w")) {
+                left = Math.max(0, Math.min(startRect.left + dx, startRect.right - MIN_WIDTH));
+                width = startRect.right - left;
+            }
+            if (dir.includes("n")) {
+                top = Math.max(0, Math.min(startRect.top + dy, startRect.bottom - MIN_HEIGHT));
+                height = startRect.bottom - top;
+            }
+
+            if (outline) {
+                Object.assign(outline.style, {
+                    left: `${left}px`,
+                    top: `${top}px`,
+                    width: `${width}px`,
+                    height: `${height}px`
+                });
+            }
+        }
+    });
+
+    const finishOutlineInteraction = (state, geometryKeys) => {
+        const app = windows.get(state.id);
+        state.winEl.classList.remove("maximized");
         app?.btnMax?.setAttribute("aria-label", "Maximize");
-        dragState.winEl.style.transition = "none";
-        dragState.winEl.style.left = outline.style.left;
-        dragState.winEl.style.top = outline.style.top;
-        dragState.winEl.style.transform = "none";
-        dragState = null;
-    }
+        state.winEl.style.transition = "none";
+        state.winEl.style.transform = "none";
+        if (outline) {
+            outline.style.display = "none";
+            for (const key of geometryKeys) {
+                state.winEl.style[key] = outline.style[key];
+            }
+        }
+    };
 
-    if (resizeState) {
-        const app = windows.get(resizeState.id);
-        outline.style.display = "none";
-        resizeState.winEl.classList.remove("maximized");
-        app?.btnMax?.setAttribute("aria-label", "Maximize");
+    const endPointerInteraction = () => {
+        if (dragState) {
+            finishOutlineInteraction(dragState, ["left", "top"]);
+            dragState = null;
+        }
+        if (resizeState) {
+            finishOutlineInteraction(resizeState, ["left", "top", "width", "height"]);
+            resizeState = null;
+        }
+    };
 
-        Object.assign(resizeState.winEl.style, {
-            transition: "none",
-            left: outline.style.left,
-            top: outline.style.top,
-            width: outline.style.width,
-            height: outline.style.height,
-            transform: "none"
-        });
-        resizeState = null;
-    }
+    document.addEventListener("pointerup", endPointerInteraction);
+    document.addEventListener("pointercancel", endPointerInteraction);
 }
-
-document.addEventListener("pointerup", endPointerInteraction);
-document.addEventListener("pointercancel", endPointerInteraction);

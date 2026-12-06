@@ -4,13 +4,10 @@ import { define, open } from '../os/AppHost.js';
 import { showErrorDialog, showShellAbout } from '../os/DialogManager.js';
 import {
     HOME_PATH,
-    getNode,
     getPathString,
-    isFileNode,
     resolvePath
 } from '../filesystem.js';
 
-const DEFAULT_RECENT_DOCUMENTS = ["experience.txt", "about_me.txt"];
 const MY_DOCUMENTS_PATH = [...HOME_PATH, "My Documents"];
 const TEXT_FILE_TYPES = [{
     description: "Text Documents",
@@ -20,8 +17,6 @@ const TEXT_FILE_TYPES = [{
     }
 }];
 const TEXT_FILE_ACCEPT = ".txt,.text,.log,.md,.csv,.json,text/plain,application/json";
-
-const recentDocuments = [];
 
 function pad2(value) {
     return String(value).padStart(2, "0");
@@ -542,28 +537,6 @@ function activateNotepad(instance, input = {}, { isNew = false } = {}) {
     instance.setTitle("Untitled - Notepad");
 }
 
-function recordRecentDocument(filename, content, filePath) {
-    const key = (filePath || filename).toLowerCase();
-    const existingIdx = recentDocuments.findIndex((doc) => doc.key === key);
-    if (existingIdx !== -1) {
-        recentDocuments.splice(existingIdx, 1);
-    }
-    recentDocuments.unshift({
-        key,
-        filename,
-        displayName: filename.replace(/\.[^/.]+$/, ""),
-        content: content || "",
-        filePath: filePath || filename
-    });
-    if (recentDocuments.length > 15) {
-        recentDocuments.length = 15;
-    }
-}
-
-export function getRecentDocuments() {
-    return [...recentDocuments];
-}
-
 export function defineNotepad() {
     define({
         id: "notepad",
@@ -574,23 +547,12 @@ export function defineNotepad() {
     });
 }
 
-export function initNotepad() {
-    for (const filename of DEFAULT_RECENT_DOCUMENTS) {
-        const pathParts = [...HOME_PATH, "My Documents", filename];
-        const node = getNode(pathParts);
-        if (isFileNode(node)) {
-            recordRecentDocument(filename, node.content, getPathString(pathParts));
-        }
-    }
-}
-
 export function openBlankNotepad() {
     return open("notepad");
 }
 
 export function openNotepad(filename, content, filePath = filename) {
     const canonicalPath = getPathString(resolvePath(filePath, MY_DOCUMENTS_PATH));
-    recordRecentDocument(filename, content, canonicalPath);
     return open("notepad", {
         filename,
         content: content || "",
