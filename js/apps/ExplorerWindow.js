@@ -25,7 +25,6 @@ import {
     HOME_URL,
     resolveWebTarget
 } from '../webRoutes.js';
-import { openFileNode } from '../launcher.js';
 import { registerLinkFrame, showAddressError } from '../os/DialogManager.js';
 import { SOUNDS, playSound } from '../os/AudioMixer.js';
 
@@ -33,7 +32,7 @@ const DEFAULT_FOLDER_PATH = [...HOME_PATH, "My Documents"];
 
 // File Explorer and Internet Explorer window
 class ExplorerWindow extends XPWindow {
-    constructor() {
+    constructor({ onOpenFile = null } = {}) {
         super({
             prefix: "explorer",
             templateId: "explorer-window-template",
@@ -62,6 +61,7 @@ class ExplorerWindow extends XPWindow {
         this.addressMenu = this.winEl.querySelector(".explorer-address-menu");
         this.goBtn = this.winEl.querySelector(".explorer-go-btn");
 
+        this.onOpenFile = onOpenFile;
         this.mode = "folder";
         this.webUrl = HOME_URL;
         this.webFrameSrc = HOME_PAGE_SRC;
@@ -116,6 +116,10 @@ class ExplorerWindow extends XPWindow {
         for (const unreg of this.unregisterPopups) {
             unreg();
         }
+    }
+
+    openFile(targetPath, node, options = { autoplay: true }) {
+        return this.onOpenFile?.(targetPath, node, options) ?? false;
     }
 
     goBack() {
@@ -393,6 +397,7 @@ class ExplorerWindow extends XPWindow {
         const node = getNode(path);
         if (!isFolderNode(node)) return false;
 
+        this.onOpenFile = onOpenFile;
         this.mode = "folder";
         this.isWebError = false;
         this.path = path;
@@ -487,7 +492,7 @@ class ExplorerWindow extends XPWindow {
         }
 
         if (isFileNode(targetNode)) {
-            openFileNode(candidatePath, targetNode, { autoplay: true });
+            this.openFile(candidatePath, targetNode, { autoplay: true });
             this.addressInput.value = this.getCurrentAddressValue();
             return;
         }
@@ -702,10 +707,10 @@ function activateExplorer(instance, input = {}, { isNew = false } = {}) {
     instance.renderFolder(input.path || DEFAULT_FOLDER_PATH);
 }
 
-export function defineExplorer() {
+export function defineExplorer({ onOpenFile = null } = {}) {
     define({
         id: "explorer",
-        create: () => new ExplorerWindow(),
+        create: () => new ExplorerWindow({ onOpenFile }),
         match: explorerMatch,
         activate: activateExplorer,
         closeBehavior: "destroy"

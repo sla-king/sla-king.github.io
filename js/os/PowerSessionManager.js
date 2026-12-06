@@ -45,8 +45,9 @@ const POWER_DIALOGS = {
 
 // Handles Log Off, Switch User, Shut Down, Restart, and the welcome/boot screens
 export class PowerSessionManager {
-    constructor({ onDismissOverlays } = {}) {
+    constructor({ onDismissOverlays, onResetSession } = {}) {
         this.onDismissOverlays = onDismissOverlays;
+        this.onResetSession = onResetSession;
 
         this.powerBackdrop = document.getElementById("xp-power-backdrop");
         this.powerTitle = document.getElementById("xp-power-title");
@@ -130,6 +131,7 @@ export class PowerSessionManager {
         this.closeDialog();
         this.onDismissOverlays?.();
         resetAllSessions();
+        this.onResetSession?.();
         closeAllWindows();
     }
 

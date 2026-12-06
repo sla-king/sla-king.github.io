@@ -6,7 +6,6 @@ import {
     parseUrlFileContent
 } from '../filesystem.js';
 import { isHiddenExplorerItem } from './explorerPresentation.js';
-import { openFileNode } from '../launcher.js';
 import { showAboutInternetExplorer, showShellAbout } from '../os/DialogManager.js';
 import { SOUNDS, playSound } from '../os/AudioMixer.js';
 
@@ -161,7 +160,7 @@ function buildFavoritesItems(explorer, folderPath = [...HOME_PATH, "Favorites"])
         }
         return {
             label: name,
-            onClick: () => openFileNode(entryPath, value, { autoplay: true })
+            onClick: () => explorer.openFile(entryPath, value, { autoplay: true })
         };
     });
 }

@@ -14,7 +14,6 @@ import {
     isHiddenExplorerItem,
     truncateTooltipLines
 } from './explorerPresentation.js';
-import { openFileNode } from '../launcher.js';
 import { SOUNDS, playSound } from '../os/AudioMixer.js';
 
 export const EXPLORER_STATUS_BAR_FIELDS = [
@@ -210,7 +209,7 @@ export function renderFolderView(explorer, path, node) {
                     playSound(SOUNDS.START_NAVIGATION);
                     explorer.renderFolder(itemPath);
                 } else {
-                    openFileNode(itemPath, value, { autoplay: true });
+                    explorer.openFile(itemPath, value, { autoplay: true });
                 }
             })
         );

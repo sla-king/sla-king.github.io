@@ -2,27 +2,6 @@ import { XPWindow } from './XPWindow.js';
 import { getWindowIdForElement, registerDismissiblePopup } from './windowManager.js';
 import { SOUNDS, playSound } from './AudioMixer.js';
 
-const EXTERNAL_LINKS = {
-    email: {
-        name: "sla-king's Email",
-        buttonText: "Open Email",
-        icon: "assets/app_outlook.png",
-        url: "mailto:alex.l.seidinger@gmail.com"
-    },
-    linkedin: {
-        name: "sla-king's LinkedIn",
-        buttonText: "Visit LinkedIn",
-        icon: "assets/app_linkedin.png",
-        url: "https://www.linkedin.com/in/alexanderseidinger"
-    },
-    github: {
-        name: "sla-king's GitHub",
-        buttonText: "Visit GitHub",
-        icon: "assets/app_github.png",
-        url: "https://github.com/sla-king"
-    }
-};
-
 const SHELL_ABOUT_DEFAULTS = {
     title: "About Windows",
     product: "Microsoft \u00ae Windows",
@@ -106,10 +85,14 @@ class DialogManager {
         this.linkFocusTarget = null;
         this.linkOwnerId = null;
         this.linkFrames = new Set();
+        this.externalLinks = {};
         this.initialized = false;
     }
 
-    init() {
+    init({ externalLinks } = {}) {
+        if (externalLinks) {
+            this.externalLinks = externalLinks;
+        }
         if (this.initialized) return;
         this.initialized = true;
 
@@ -311,14 +294,11 @@ class DialogManager {
 
     resolveLinkTarget(href, label) {
         const lower = href.toLowerCase();
-        if (lower.startsWith("mailto:")) {
-            return { ...EXTERNAL_LINKS.email, url: href };
-        }
-        if (lower.includes("linkedin.com")) {
-            return { ...EXTERNAL_LINKS.linkedin, url: href };
-        }
-        if (lower.includes("github.com")) {
-            return { ...EXTERNAL_LINKS.github, url: href };
+        for (const entry of Object.values(this.externalLinks)) {
+            if ((entry.matchPrefix && lower.startsWith(entry.matchPrefix)) ||
+                (entry.matchHost && lower.includes(entry.matchHost))) {
+                return { ...entry, url: href };
+            }
         }
         return {
             name: label || href,
@@ -352,7 +332,7 @@ class DialogManager {
 
     openLink(targetOrKey, ownerId = null, focusTarget = null) {
         this.init();
-        const target = typeof targetOrKey === "string" ? EXTERNAL_LINKS[targetOrKey] : targetOrKey;
+        const target = typeof targetOrKey === "string" ? this.externalLinks[targetOrKey] : targetOrKey;
         if (!target || !this.linkWin) return;
 
         this.linkFocusTarget = this.captureLinkFocusTarget(focusTarget, ownerId);
@@ -448,8 +428,8 @@ function normalizeLinkOptions(ownerIdOrOptions) {
     return { ownerId: ownerIdOrOptions ?? null };
 }
 
-export function initDialogs() {
-    dialogManager.init();
+export function initDialogs(options) {
+    dialogManager.init(options);
 }
 
 export function registerLinkFrame(frameEl) {

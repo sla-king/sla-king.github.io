@@ -62,13 +62,14 @@ export class StartMenu {
         this.setupSubmenu(this.recentMenuItem, this.recentDocumentsMenu);
         this.setupSubmenu(this.allProgramsMenuItem, this.allProgramsMenu);
 
-        for (const action of Object.keys(this.actions)) {
-            this.startMenu
-                .querySelector(`.menu-item[data-action="${action}"]`)
-                ?.addEventListener("click", () => {
-                    this.close();
-                    this.onLaunchAction?.(action);
-                });
+        for (const [action, app] of Object.entries(this.actions)) {
+            const itemEl = this.startMenu.querySelector(`.menu-item[data-action="${action}"]`);
+            if (!itemEl) continue;
+            if (app.tooltip) itemEl.title = app.tooltip;
+            itemEl.addEventListener("click", () => {
+                this.close();
+                this.onLaunchAction?.(action);
+            });
         }
 
         this.startMenu.querySelectorAll('.start-footer-btn[data-power-action]').forEach((btn) => {
@@ -147,11 +148,8 @@ export class StartMenu {
             for (const action of section) {
                 const app = this.actions[action];
                 if (!app) continue;
-                const tooltip = this.startMenu
-                    ?.querySelector(`.menu-item[data-action="${action}"]`)
-                    ?.title || app.tooltip || "";
                 this.allProgramsMenu.appendChild(
-                    this.createSubmenuEntry(app.name, app.icon, tooltip, () => this.onLaunchAction?.(action))
+                    this.createSubmenuEntry(app.name, app.icon, app.tooltip || "", () => this.onLaunchAction?.(action))
                 );
             }
         });

@@ -1,38 +1,57 @@
 import { blurAllWindows, initWindowManager, isClickInsideAnyWindow } from './os/windowManager.js';
-import { audioMixer } from './os/AudioMixer.js';
-import { initDialogs } from './os/DialogManager.js';
+import { SOUNDS, audioMixer, playSound } from './os/AudioMixer.js';
+import { initDialogs, openLinkDialog } from './os/DialogManager.js';
 import { PowerSessionManager } from './os/PowerSessionManager.js';
 import { StartMenu } from './os/StartMenu.js';
 import { TrayVolume } from './os/TrayVolume.js';
 import { MenuBar } from './os/MenuBar.js';
-import {
-    ALL_PROGRAMS_SECTIONS,
-    APP_ACTIONS,
-    getRecentDocuments,
-    initRecentDocuments,
-    launchAppAction,
-    openRecentDocument
-} from './launcher.js';
-import { defineTerminal } from './apps/TerminalApp.js';
-import { defineExplorer, initExplorer } from './apps/ExplorerWindow.js';
-import { defineNotepad } from './apps/NotepadWindow.js';
-import { defineMediaPlayer } from './apps/MediaPlayerApp.js';
-import { definePictureViewer } from './apps/PictureViewerApp.js';
-import { defineMinesweeper } from './apps/MinesweeperApp.js';
-import { defineSolitaire } from './apps/SolitaireApp.js';
-import { definePaint } from './apps/PaintApp.js';
+import { createLauncher } from './launcher.js';
+import { createCommandInterpreter } from './commands.js';
+import { defineTerminal, openTerminal } from './apps/TerminalApp.js';
+import { defineExplorer, initExplorer, openExplorer, openMyComputer, openWebExplorer } from './apps/ExplorerWindow.js';
+import { defineNotepad, openBlankNotepad, openNotepad } from './apps/NotepadWindow.js';
+import { defineMediaPlayer, openMediaPlayer } from './apps/MediaPlayerApp.js';
+import { definePictureViewer, openPictureViewer } from './apps/PictureViewerApp.js';
+import { defineMinesweeper, openMinesweeper } from './apps/MinesweeperApp.js';
+import { defineSolitaire, openSolitaire } from './apps/SolitaireApp.js';
+import { definePaint, openPaint } from './apps/PaintApp.js';
 
 // Allow embedded programs (Minesweeper, Solitaire, Paint) to render their menu bar in the parent XP frame
 window.MenuBar = function MenuBarAdapter(options, config = {}) {
     return new MenuBar(options, config);
 };
 
+const launcher = createLauncher({
+    openLink: openLinkDialog,
+    playMenuSound: () => playSound(SOUNDS.MENU_COMMAND),
+    apps: {
+        openWebExplorer,
+        openTerminal,
+        openBlankNotepad,
+        openNotepad,
+        openPaint,
+        openMediaPlayer,
+        openPictureViewer,
+        openMinesweeper,
+        openSolitaire,
+        openExplorer,
+        openMyComputer
+    }
+});
+
+const commandInterpreter = createCommandInterpreter({
+    openExplorer,
+    openWebExplorer,
+    openFileNode: launcher.openFileNode,
+    openTextDocument: launcher.openTextDocument
+});
+
 initWindowManager();
 audioMixer.preloadAll();
-initDialogs();
+initDialogs({ externalLinks: launcher.externalLinks });
 
-defineTerminal();
-defineExplorer();
+defineTerminal({ commandInterpreter });
+defineExplorer({ onOpenFile: launcher.openFileNode });
 defineNotepad();
 defineMediaPlayer();
 definePictureViewer();
@@ -40,7 +59,6 @@ defineMinesweeper();
 defineSolitaire();
 definePaint();
 
-initRecentDocuments();
 initExplorer();
 
 let startMenu = null;
@@ -53,15 +71,16 @@ const dismissShellOverlays = () => {
 const trayVolume = new TrayVolume();
 
 const powerSession = new PowerSessionManager({
-    onDismissOverlays: dismissShellOverlays
+    onDismissOverlays: dismissShellOverlays,
+    onResetSession: () => launcher.resetRecentDocuments()
 });
 
 startMenu = new StartMenu({
-    actions: APP_ACTIONS,
-    sections: ALL_PROGRAMS_SECTIONS,
-    onLaunchAction: launchAppAction,
-    getRecentDocuments,
-    onOpenRecentDocument: openRecentDocument,
+    actions: launcher.actions,
+    sections: launcher.sections,
+    onLaunchAction: launcher.launchAppAction,
+    getRecentDocuments: launcher.getRecentDocuments,
+    onOpenRecentDocument: launcher.openRecentDocument,
     onPowerAction: (mode) => powerSession.openDialog(mode)
 });
 

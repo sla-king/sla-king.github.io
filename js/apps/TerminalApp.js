@@ -2,43 +2,8 @@ import { XPWindow } from '../os/XPWindow.js';
 import { Autocomplete } from '../os/Autocomplete.js';
 import { define, open } from '../os/AppHost.js';
 import { HOME_PATH, getPathString, getNode, isFolderNode, resolvePath } from '../filesystem.js';
-import { commands } from '../commands.js';
 
 const INITIAL_TEXT = "Microsoft Windows XP [Version 5.1.2600]\n(C) Copyright 1985-2001 Microsoft Corp.\n\n";
-const HIDDEN_COMMAND_COMPLETIONS = new Set(["explorer", "notepad"]);
-const PATH_COMMANDS = [
-    "cat", "cd", "chdir", "dir", "explorer", "explorer.exe", "gc", "gci",
-    "get-childitem", "get-content", "ii", "invoke-item", "ls", "notepad",
-    "notepad.exe", "saps", "set-location", "sl", "start", "start-process", "type"
-];
-
-function parseArgs(input) {
-    const parts = [];
-    let current = "";
-    let inQuotes = false;
-
-    for (const char of input) {
-        if (char === '"') {
-            inQuotes = !inQuotes;
-        } else if (char === " " && !inQuotes) {
-            if (current) {
-                parts.push(current);
-                current = "";
-            }
-        } else {
-            current += char;
-        }
-    }
-    if (current) parts.push(current);
-    return parts;
-}
-
-function findCommand(name) {
-    const lower = name.toLowerCase();
-    if (commands[lower]) return commands[lower];
-    const key = Object.keys(commands).find((k) => k.toLowerCase() === lower);
-    return key ? commands[key] : null;
-}
 
 function getWordInfo(text) {
     let inQuotes = false;
@@ -71,9 +36,11 @@ function getPathMatches(input, cwd) {
 
 // Command Prompt window
 class TerminalApp extends XPWindow {
-    constructor() {
+    constructor({ commandInterpreter = null } = {}) {
         const winEl = document.getElementById("command-window");
         super({ id: "terminal", winEl, statusBar: false });
+
+        this.commandInterpreter = commandInterpreter;
 
         this.consoleBody = document.getElementById("console-body");
         this.consoleOutput = document.getElementById("console-output");
@@ -198,13 +165,9 @@ class TerminalApp extends XPWindow {
         let isCommand = false;
         if (words.length === 1) {
             if (!currentWord) return;
-            const lowerWord = currentWord.toLowerCase();
-            matches = Object.keys(commands).filter(
-                (c) => !HIDDEN_COMMAND_COMPLETIONS.has(c.toLowerCase()) &&
-                    c.toLowerCase().startsWith(lowerWord)
-            );
+            matches = this.commandInterpreter?.getCommandCompletions(currentWord) || [];
             isCommand = true;
-        } else if (PATH_COMMANDS.includes(cmd)) {
+        } else if (this.commandInterpreter?.isPathCommand(cmd)) {
             matches = getPathMatches(currentWord, this.cwd);
         }
 
@@ -279,20 +242,13 @@ class TerminalApp extends XPWindow {
                     this.scrollToBottom();
 
                     if (trimmedInput) {
-                        const [cmdName, ...args] = parseArgs(trimmedInput);
-                        const commandFn = findCommand(cmdName);
-
-                        if (commandFn) {
-                            commandFn(args, {
-                                cwd: this.cwd,
-                                setCwd: (nextPath) => { this.cwd = nextPath; },
-                                print: (text) => this.print(text),
-                                clearScreen: () => this.clearScreen(),
-                                closeWindow: () => this.close()
-                            });
-                        } else {
-                            this.print(`'${cmdName}' is not recognized as an internal or external command,\noperable program or batch file.\n`);
-                        }
+                        this.commandInterpreter?.execute(trimmedInput, {
+                            cwd: this.cwd,
+                            setCwd: (nextPath) => { this.cwd = nextPath; },
+                            print: (text) => this.print(text),
+                            clearScreen: () => this.clearScreen(),
+                            closeWindow: () => this.close()
+                        });
                         await this.printQueue;
                     }
 
@@ -308,10 +264,10 @@ class TerminalApp extends XPWindow {
     }
 }
 
-export function defineTerminal() {
+export function defineTerminal({ commandInterpreter = null } = {}) {
     define({
         id: "terminal",
-        create: () => new TerminalApp(),
+        create: () => new TerminalApp({ commandInterpreter }),
         closeBehavior: "hide"
     });
 }
