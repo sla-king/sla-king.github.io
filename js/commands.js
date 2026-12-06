@@ -1,7 +1,5 @@
 import {
     DEFAULT_FILE_DATE,
-    currentPath,
-    setPath,
     getPathString,
     resolvePath,
     getNode,
@@ -21,7 +19,7 @@ function resolveFileTarget(args, context) {
         return null;
     }
 
-    const targetPath = resolvePath(pathString);
+    const targetPath = resolvePath(pathString, context.cwd);
     const node = getNode(targetPath);
 
     if (node === null) {
@@ -42,7 +40,7 @@ function openTarget(pathString, context, notFoundMessage) {
         return;
     }
 
-    const targetPath = resolvePath(pathString);
+    const targetPath = resolvePath(pathString, context.cwd);
     const node = getNode(targetPath);
 
     if (node === null) {
@@ -72,11 +70,11 @@ export const commands = {
     cd: (args, context) => {
         const pathString = args.join(" ");
         if (!pathString) {
-            context.print(getPathString());
+            context.print(getPathString(context.cwd));
             return;
         }
 
-        const targetPath = resolvePath(pathString);
+        const targetPath = resolvePath(pathString, context.cwd);
         const node = getNode(targetPath);
 
         if (node === null || isFileNode(node)) {
@@ -84,7 +82,7 @@ export const commands = {
             return;
         }
 
-        setPath(targetPath);
+        context.setCwd(targetPath);
     },
 
     cls: (args, context) => {
@@ -93,7 +91,7 @@ export const commands = {
 
     dir: (args, context) => {
         const pathString = args.join(" ");
-        const targetPath = pathString ? resolvePath(pathString) : currentPath;
+        const targetPath = pathString ? resolvePath(pathString, context.cwd) : context.cwd;
         const node = getNode(targetPath);
 
         if (node === null || isFileNode(node)) {

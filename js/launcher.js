@@ -1,11 +1,9 @@
 import {
     HOME_PATH,
-    getFolderIcon,
     getNode,
     getPathString,
     isAudioFile,
     isFileNode,
-    isFolderNode,
     isImageFile,
     isUrlFile,
     parseUrlFileContent
@@ -117,15 +115,6 @@ export function launchAppAction(action) {
         playSound(SOUNDS.MENU_COMMAND);
     }
     entry.launch();
-}
-
-// Picks the right icon for a file or folder
-export function getNodeIcon(itemPath, name, value) {
-    if (isFolderNode(value)) return getFolderIcon(itemPath);
-    if (isAudioFile(name)) return "assets/file_sound.png";
-    if (isImageFile(name)) return "assets/file_image.png";
-    if (isUrlFile(name)) return "assets/file_internet_doc.png";
-    return "assets/file_text_doc.png";
 }
 
 // Opens a file in Media Player, Picture Viewer, Internet Explorer, or Notepad based on its extension

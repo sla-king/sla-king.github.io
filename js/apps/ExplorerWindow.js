@@ -5,21 +5,25 @@ import { define, open } from '../os/AppHost.js';
 import { registerDismissiblePopup } from '../os/windowManager.js';
 import {
     HOME_PATH,
-    MY_DOCUMENTS_TOOLTIP,
-    getDriveTooltip,
-    getFolderIcon,
-    getItemTooltip,
     getNode,
     getPathString,
     isFileNode,
     isFolderNode,
-    isHiddenExplorerItem,
     isUrlFile,
     parseUrlFileContent,
-    resolvePath,
-    truncateTooltipLines
+    resolvePath
 } from '../filesystem.js';
-import { getNodeIcon, openFileNode } from '../launcher.js';
+import {
+    MY_DOCUMENTS_TOOLTIP,
+    SHARED_DOCUMENTS_TOOLTIP,
+    getDriveTooltip,
+    getFolderIcon,
+    getItemTooltip,
+    getNodeIcon,
+    isHiddenExplorerItem,
+    truncateTooltipLines
+} from './explorerPresentation.js';
+import { openFileNode } from '../launcher.js';
 import { showAboutInternetExplorer, showAddressError, showShellAbout } from '../os/DialogManager.js';
 import { SOUNDS, playSound } from '../os/AudioMixer.js';
 
@@ -524,7 +528,7 @@ export class ExplorerWindow extends XPWindow {
             {
                 label: "Shared Documents",
                 icon: "assets/folder_base.png",
-                tooltip: "Contains files and folders shared between users of this computer",
+                tooltip: SHARED_DOCUMENTS_TOOLTIP,
                 onDoubleClick: () => {
                     playSound(SOUNDS.START_NAVIGATION);
                     this.renderFolder(sharedDocsPath);

@@ -1,7 +1,7 @@
 import { XPWindow } from '../os/XPWindow.js';
 import { Autocomplete } from '../os/Autocomplete.js';
 import { define, open } from '../os/AppHost.js';
-import { HOME_PATH, getPathString, setPath, getNode, isFolderNode, resolvePath } from '../filesystem.js';
+import { HOME_PATH, getPathString, getNode, isFolderNode, resolvePath } from '../filesystem.js';
 import { commands } from '../commands.js';
 
 const INITIAL_TEXT = "Microsoft Windows XP [Version 5.1.2600]\n(C) Copyright 1985-2001 Microsoft Corp.\n\n";
@@ -53,12 +53,12 @@ function getWordInfo(text) {
     };
 }
 
-function getPathMatches(input) {
+function getPathMatches(input, cwd) {
     const lastSlashIdx = Math.max(input.lastIndexOf("/"), input.lastIndexOf("\\"));
     const dirPart = lastSlashIdx !== -1 ? input.substring(0, lastSlashIdx + 1) : "";
     const filePart = lastSlashIdx !== -1 ? input.substring(lastSlashIdx + 1) : input;
 
-    const currentNode = getNode(resolvePath(dirPart.replace(/"/g, "")));
+    const currentNode = getNode(resolvePath(dirPart.replace(/"/g, ""), cwd));
     if (!isFolderNode(currentNode)) return [];
 
     const cleanFile = filePart.replace(/"/g, "");
@@ -81,6 +81,7 @@ export class TerminalApp extends XPWindow {
         this.promptText = document.getElementById("prompt-text");
 
         this.autocomplete = new Autocomplete();
+        this.cwd = [...HOME_PATH];
         this.printQueue = Promise.resolve();
         this.printSession = 0;
         this.isProcessing = false;
@@ -110,7 +111,7 @@ export class TerminalApp extends XPWindow {
     }
 
     updatePrompt() {
-        const path = getPathString();
+        const path = getPathString(this.cwd);
         if (this.promptText) {
             this.promptText.textContent = `${path}>`;
         }
@@ -142,7 +143,7 @@ export class TerminalApp extends XPWindow {
         this.clearScreen();
         this.consoleOutput.textContent = INITIAL_TEXT;
         this.cmdInput.value = "";
-        setPath([...HOME_PATH]);
+        this.cwd = [...HOME_PATH];
         this.commandHistory = [];
         this.historyIndex = 0;
         this.autocomplete.reset();
@@ -204,7 +205,7 @@ export class TerminalApp extends XPWindow {
             );
             isCommand = true;
         } else if (PATH_COMMANDS.includes(cmd)) {
-            matches = getPathMatches(currentWord);
+            matches = getPathMatches(currentWord, this.cwd);
         }
 
         if (matches.length > 0) {
@@ -282,6 +283,8 @@ export class TerminalApp extends XPWindow {
 
                     if (commandFn) {
                         commandFn(args, {
+                            cwd: this.cwd,
+                            setCwd: (nextPath) => { this.cwd = nextPath; },
                             print: (text) => this.print(text),
                             clearScreen: () => this.clearScreen(),
                             closeWindow: () => this.close()
