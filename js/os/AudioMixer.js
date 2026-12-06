@@ -68,7 +68,7 @@ export class AudioMixer {
                 }
             }
 
-            if (ctx && canFetch) {
+            if (ctx) {
                 fetch(src)
                     .then((res) => (res.ok ? res.arrayBuffer() : null))
                     .then((buf) => (buf ? ctx.decodeAudioData(buf) : null))
@@ -134,7 +134,7 @@ export class AudioMixer {
             source.buffer = buffer;
             source.connect(this.gainNode);
             this.activeSources.add(source);
-            source.addEventListener?.("ended", () => this.activeSources.delete(source), { once: true });
+            source.addEventListener("ended", () => this.activeSources.delete(source), { once: true });
             source.start(0);
             return;
         }
@@ -160,10 +160,6 @@ export class AudioMixer {
 
 export const audioMixer = new AudioMixer();
 audioMixer.preloadAll();
-
-export function setSiteAudioState(state) {
-    audioMixer.setState(state);
-}
 
 export function playSound(src) {
     audioMixer.play(src);

@@ -69,7 +69,7 @@ function createExplorerItem(label, iconSrc, tooltip, onDoubleClick) {
 }
 
 // File Explorer and Internet Explorer window
-export class ExplorerWindow extends XPWindow {
+class ExplorerWindow extends XPWindow {
     constructor() {
         super({
             prefix: "explorer",
@@ -523,7 +523,6 @@ export class ExplorerWindow extends XPWindow {
         };
 
         const sharedDocsPath = ["C:", "Documents and Settings", "All Users", "Documents"];
-        const userDocsPath = [...HOME_PATH, "My Documents"];
         appendSection("Files Stored on This Computer", [
             {
                 label: "Shared Documents",
@@ -540,7 +539,7 @@ export class ExplorerWindow extends XPWindow {
                 tooltip: MY_DOCUMENTS_TOOLTIP,
                 onDoubleClick: () => {
                     playSound(SOUNDS.START_NAVIGATION);
-                    this.renderFolder(userDocsPath);
+                    this.renderFolder([...DEFAULT_FOLDER_PATH]);
                 }
             }
         ]);
@@ -901,7 +900,7 @@ export class ExplorerWindow extends XPWindow {
         const candidatePath = resolvePath(rawValue, this.path);
         const targetNode = getNode(candidatePath);
 
-        if (targetNode === null || targetNode === undefined) {
+        if (!targetNode) {
             if (this.mode === "web" || /^https?:\/\//i.test(rawValue)) {
                 this.showWebView({ url: rawValue, isError: true });
             } else {
@@ -1080,8 +1079,7 @@ export class ExplorerWindow extends XPWindow {
 function explorerMatch(input, instance) {
     if (input.mode === "web") {
         if (instance.mode !== "web") return 0;
-        // Prefer the window already showing this URL; otherwise reuse any
-        // web window so Internet Explorer keeps its single-window feel.
+        // Prefer the matching URL; otherwise reuse any live web window
         return instance.webUrl === input.url && !instance.isWebError ? 2 : 1;
     }
     if (input.mode === "computer") {
@@ -1102,22 +1100,20 @@ function activateExplorer(instance, input = {}, { isNew = false } = {}) {
 
     if (input.mode === "web") {
         if (isNew) {
-            // New web windows start at Home, so Back returns there after a
-            // direct navigation (matching the original constructor).
+            // Seed history with Home so Back works after a direct launch
             instance.renderWeb();
             if (input.url === HOME_URL && !input.isError) return;
         } else if (
             instance.webUrl === input.url &&
             Boolean(instance.isWebError) === Boolean(input.isError)
         ) {
-            // Reopening the page already on screen should only focus it.
             return;
         }
         instance.showWebView({
             url: input.url,
             frameSrc: input.frameSrc,
             isError: input.isError,
-            recordHistory: !isNew
+            recordHistory: true
         });
         return;
     }
@@ -1155,13 +1151,12 @@ export function openWebExplorer({ maximized = false, url = HOME_URL } = {}) {
     const target = resolveWebTarget(url);
     const resolvedUrl = target ? target.url : url;
     const resolvedSrc = target ? target.frameSrc : url;
-    const isError = !target && !/^https?:\/\//i.test(resolvedUrl);
 
     return open("explorer", {
         mode: "web",
         url: resolvedUrl,
         frameSrc: resolvedSrc,
-        isError,
+        isError: !target,
         maximized
     });
 }

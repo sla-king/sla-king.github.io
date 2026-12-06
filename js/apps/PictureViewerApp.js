@@ -18,7 +18,7 @@ function resolveImageTarget(imagePath) {
 }
 
 // Windows Picture and Fax Viewer window
-export class PictureViewerApp extends XPWindow {
+class PictureViewerApp extends XPWindow {
     constructor() {
         const winEl = document.getElementById("picture-viewer-window");
         super({ id: VIEWER_ID, winEl, statusBar: false });
@@ -37,6 +37,10 @@ export class PictureViewerApp extends XPWindow {
         this.actualSize = false;
 
         this.bindEvents();
+    }
+
+    onOpen() {
+        this.winEl.focus({ preventScroll: true });
     }
 
     onClose() {

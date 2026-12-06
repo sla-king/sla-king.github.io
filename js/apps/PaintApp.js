@@ -5,7 +5,7 @@ const PAINT_ID = "paint";
 const PAINT_URL = "programs/jspaint/index.html";
 
 // MS Paint window hosting programs/jspaint
-export class PaintApp extends IframeAppWindow {
+class PaintApp extends IframeAppWindow {
     constructor() {
         super({
             id: PAINT_ID,

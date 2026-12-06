@@ -70,7 +70,7 @@ function getPathMatches(input, cwd) {
 }
 
 // Command Prompt window
-export class TerminalApp extends XPWindow {
+class TerminalApp extends XPWindow {
     constructor() {
         const winEl = document.getElementById("command-window");
         super({ id: "terminal", winEl, statusBar: false });
@@ -191,7 +191,7 @@ export class TerminalApp extends XPWindow {
         this.autocomplete.reset();
 
         const { beforeWord, currentWord } = getWordInfo(textBeforeCursor);
-        const words = textBeforeCursor.split(" ");
+        const words = textBeforeCursor.trimStart().split(/\s+/);
         const cmd = words[0].toLowerCase();
 
         let matches = [];
@@ -263,42 +263,45 @@ export class TerminalApp extends XPWindow {
 
             if (e.key === "Enter") {
                 this.isProcessing = true;
-                const rawInput = this.cmdInput.value;
-                const trimmedInput = rawInput.trim();
+                try {
+                    const rawInput = this.cmdInput.value;
+                    const trimmedInput = rawInput.trim();
 
-                if (trimmedInput) {
-                    this.commandHistory.push(trimmedInput);
-                    if (this.commandHistory.length > 50) this.commandHistory.shift();
-                }
-                this.historyIndex = this.commandHistory.length;
-                this.cmdInput.value = "";
-                this.autocomplete.reset();
-
-                this.consoleOutput.textContent += `${this.promptText.textContent}${rawInput}\n`;
-                this.scrollToBottom();
-
-                if (trimmedInput) {
-                    const [cmdName, ...args] = parseArgs(trimmedInput);
-                    const commandFn = findCommand(cmdName);
-
-                    if (commandFn) {
-                        commandFn(args, {
-                            cwd: this.cwd,
-                            setCwd: (nextPath) => { this.cwd = nextPath; },
-                            print: (text) => this.print(text),
-                            clearScreen: () => this.clearScreen(),
-                            closeWindow: () => this.close()
-                        });
-                    } else {
-                        this.print(`'${cmdName}' is not recognized as an internal or external command,\noperable program or batch file.\n`);
+                    if (trimmedInput) {
+                        this.commandHistory.push(trimmedInput);
+                        if (this.commandHistory.length > 50) this.commandHistory.shift();
                     }
-                    await this.printQueue;
-                }
+                    this.historyIndex = this.commandHistory.length;
+                    this.cmdInput.value = "";
+                    this.autocomplete.reset();
 
-                this.updatePrompt();
-                this.isProcessing = false;
-                if (!this.winEl.classList.contains("unfocused")) {
-                    this.cmdInput.focus({ preventScroll: true });
+                    this.consoleOutput.textContent += `${this.promptText.textContent}${rawInput}\n`;
+                    this.scrollToBottom();
+
+                    if (trimmedInput) {
+                        const [cmdName, ...args] = parseArgs(trimmedInput);
+                        const commandFn = findCommand(cmdName);
+
+                        if (commandFn) {
+                            commandFn(args, {
+                                cwd: this.cwd,
+                                setCwd: (nextPath) => { this.cwd = nextPath; },
+                                print: (text) => this.print(text),
+                                clearScreen: () => this.clearScreen(),
+                                closeWindow: () => this.close()
+                            });
+                        } else {
+                            this.print(`'${cmdName}' is not recognized as an internal or external command,\noperable program or batch file.\n`);
+                        }
+                        await this.printQueue;
+                    }
+
+                    this.updatePrompt();
+                } finally {
+                    this.isProcessing = false;
+                    if (!this.winEl.classList.contains("unfocused")) {
+                        this.cmdInput.focus({ preventScroll: true });
+                    }
                 }
             }
         });

@@ -6,32 +6,27 @@ import { SOUNDS, playSound } from '../os/AudioMixer.js';
 // Shared XP window wrapper for local iframe programs
 export class IframeAppWindow extends XPWindow {
     constructor({ id, winEl, frameId, url, aboutKey = null, resizable = true, maximizable = true }) {
-        // Embedded programs draw their own status areas; a parent status bar
-        // would shrink their fixed-size content.
+        // Embedded programs render their own status bars
         super({ id, winEl, resizable, maximizable, statusBar: false });
         this.frameEl = document.getElementById(frameId);
         this.appUrl = url;
         this.aboutKey = aboutKey;
 
-        // Pointer events inside an iframe don't reach the parent document, so shell
-        // popups (like a window's menu bar) never see the "click outside".
+        // Forward iframe clicks so parent popups and menus dismiss
         this.onFramePointerDown = (event) => {
             const frameEl = this.frameEl;
             if (!frameEl) return;
             try { frameEl.contentWindow?.focus?.(); } catch { /* ignore */ }
-            try {
-                const rect = frameEl.getBoundingClientRect();
-                frameEl.dispatchEvent(new MouseEvent("pointerdown", {
-                    bubbles: true,
-                    cancelable: true,
-                    button: event.button,
-                    buttons: event.buttons,
-                    clientX: rect.left + event.clientX,
-                    clientY: rect.top + event.clientY
-                }));
-            } catch {
-                // Ignore cross-origin restrictions.
-            }
+            const rect = frameEl.getBoundingClientRect();
+            const EventCtor = typeof PointerEvent === "function" ? PointerEvent : MouseEvent;
+            frameEl.dispatchEvent(new EventCtor("pointerdown", {
+                bubbles: true,
+                cancelable: true,
+                button: event.button,
+                buttons: event.buttons,
+                clientX: rect.left + event.clientX,
+                clientY: rect.top + event.clientY
+            }));
         };
 
         this.frameEl?.addEventListener("load", () => this.handleFrameLoad());
@@ -54,15 +49,11 @@ export class IframeAppWindow extends XPWindow {
             if (this.aboutKey) {
                 cw.showAboutDialog = () => showShellAbout(this.aboutKey, this.id);
             }
-        } catch {
-            // Ignore cross-origin restrictions
-        }
-        try {
             cw.removeEventListener("pointerdown", this.onFramePointerDown, true);
             cw.addEventListener("pointerdown", this.onFramePointerDown, true);
             cw.focus();
         } catch {
-            // Ignore cross-origin restrictions
+            // Ignore cross-origin frame access
         }
         this.onFrameLoad(cw);
     }
@@ -85,7 +76,7 @@ export class IframeAppWindow extends XPWindow {
         try {
             this.frameEl?.contentWindow?.removeEventListener("pointerdown", this.onFramePointerDown, true);
         } catch {
-            // Ignore cross-origin restrictions
+            // Ignore cross-origin frame access
         }
         this.frameEl?.removeAttribute("src");
     }

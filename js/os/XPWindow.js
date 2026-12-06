@@ -56,8 +56,7 @@ export class XPWindow {
 
         this.winEl = element;
 
-        // Modal dialogs opt out by default; regular app windows get a shared
-        // XP-style status bar beneath the window body.
+        // Regular taskbar windows get a status bar unless opted out
         const shouldCreateStatusBar = statusBar === true ||
             (statusBar !== false && showInTaskbar !== false);
         if (shouldCreateStatusBar) {
@@ -120,9 +119,6 @@ export class XPWindow {
 
         this.statusBarEl = barEl;
         this.statusMessageEl = this.statusFields[0]?.textEl || null;
-        this.statusExtraEl = this.statusFields.length > 2
-            ? this.statusFields[1].textEl
-            : null;
         this.statusInfoEl = this.statusFields.length
             ? this.statusFields[this.statusFields.length - 1].textEl
             : null;
@@ -176,14 +172,6 @@ export class XPWindow {
 
     setStatusInfo(text, icon) {
         this.setStatusField((this.statusFields?.length || 0) - 1, text, icon);
-    }
-
-    getStatusText() {
-        return this.statusMessageEl?.textContent || "";
-    }
-
-    getStatusInfo() {
-        return this.statusInfoEl?.textContent || "";
     }
 
     isStatusBarVisible() {

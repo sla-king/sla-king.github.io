@@ -36,7 +36,7 @@ function resolveFileTarget(args, context) {
 
 function openTarget(pathString, context, notFoundMessage) {
     if (isWebUrl(pathString)) {
-        openWebExplorer();
+        openWebExplorer({ url: pathString });
         return;
     }
 
@@ -62,7 +62,7 @@ export const commands = {
         context.print("CLS       Clears the screen.");
         context.print("DIR       Displays a list of files and subdirectories in a directory.");
         context.print("EXIT      Quits the CMD.EXE program (command interpreter).");
-        context.print("START     Starts a separate window to run a specified program or command.")
+        context.print("START     Starts a separate window to run a specified program or command.");
         context.print("TYPE      Displays the contents of a text file.");
         context.print("");
     },
@@ -106,12 +106,11 @@ export const commands = {
         let fileCount = 0;
         let dirCount = 0;
         let currentDirBytes = 0;
-        const defaultTime = DEFAULT_FILE_DATE;
 
         if (targetPath.length > 1) {
-            const dotTime = getLatestDateInNode(node, defaultTime);
+            const dotTime = getLatestDateInNode(node, DEFAULT_FILE_DATE);
             const parentNode = getNode(targetPath.slice(0, -1));
-            const dotdotTime = parentNode ? getLatestDateInNode(parentNode, defaultTime) : defaultTime;
+            const dotdotTime = parentNode ? getLatestDateInNode(parentNode, DEFAULT_FILE_DATE) : DEFAULT_FILE_DATE;
 
             context.print(`${dotTime}    <DIR>          .`);
             context.print(`${dotdotTime}    <DIR>          ..`);
@@ -120,7 +119,7 @@ export const commands = {
 
         for (const [key, value] of Object.entries(node)) {
             if (isFolderNode(value)) {
-                const folderTime = getLatestDateInNode(value, defaultTime);
+                const folderTime = getLatestDateInNode(value, DEFAULT_FILE_DATE);
                 context.print(`${folderTime}    <DIR>          ${key}`);
                 dirCount++;
             } else {

@@ -2,7 +2,7 @@ import { XPWindow } from './XPWindow.js';
 import { getWindowIdForElement, registerDismissiblePopup } from './windowManager.js';
 import { SOUNDS, playSound } from './AudioMixer.js';
 
-export const EXTERNAL_LINKS = {
+const EXTERNAL_LINKS = {
     email: {
         name: "sla-king's Email",
         buttonText: "Open Email",
@@ -36,7 +36,7 @@ const SHELL_ABOUT_DEFAULTS = {
     licenseUrl: ""
 };
 
-export const SHELL_ABOUT_APPS = {
+const SHELL_ABOUT_APPS = {
     windows: {},
     notepad: {
         title: "About Notepad",
@@ -80,13 +80,12 @@ export const SHELL_ABOUT_APPS = {
 };
 
 // Handles modal dialogs and external link confirmation popups
-export class DialogManager {
+class DialogManager {
     constructor() {
         this.errorWin = null;
         this.linkWin = null;
         this.aboutIeWin = null;
         this.aboutWin = null;
-        this.errorTitle = null;
         this.errorMessage = null;
         this.errorOkBtn = null;
         this.errorCloseHandler = null;
@@ -95,7 +94,6 @@ export class DialogManager {
         this.linkMessage = null;
         this.linkVisitBtn = null;
         this.aboutIeOkBtn = null;
-        this.aboutWinTitle = null;
         this.aboutWinIcon = null;
         this.aboutWinProduct = null;
         this.aboutWinVersion = null;
@@ -147,7 +145,6 @@ export class DialogManager {
     }
 
     initErrorDialog() {
-        this.errorTitle = document.getElementById("xp-error-title");
         this.errorMessage = document.getElementById("xp-error-message");
         const { win, okBtn } = this.initModalDialog({
             winId: "xp-error",
@@ -257,7 +254,6 @@ export class DialogManager {
     }
 
     initShellAboutDialog() {
-        this.aboutWinTitle = document.getElementById("xp-about-win-title");
         this.aboutWinIcon = document.getElementById("xp-about-win-icon");
         this.aboutWinProduct = document.getElementById("xp-about-win-product");
         this.aboutWinVersion = document.getElementById("xp-about-win-version");
@@ -323,7 +319,6 @@ export class DialogManager {
 
         this.errorCloseHandler = onAfterClose;
         this.errorWin.setTitle(title);
-        if (this.errorTitle) this.errorTitle.textContent = title;
         this.errorMessage.textContent = message;
         this.errorWin.open({ ownerId });
         this.errorWin.center();
@@ -367,7 +362,6 @@ export class DialogManager {
     }
 
     showShellAbout(appKey, ownerId) {
-        
         this.init();
         const appCfg = SHELL_ABOUT_APPS[appKey];
         if (!appCfg || !this.aboutWin) return;
@@ -380,7 +374,6 @@ export class DialogManager {
         };
 
         this.aboutWin.setTitle(cfg.title || "");
-        setText(this.aboutWinTitle, cfg.title);
         setText(this.aboutWinProduct, cfg.product);
         setText(this.aboutWinVersion, cfg.version);
         setText(this.aboutWinCopyright, cfg.copyright);

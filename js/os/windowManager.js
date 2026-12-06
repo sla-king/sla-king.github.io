@@ -9,16 +9,27 @@ let dragState = null;
 let resizeState = null;
 let interactionHandler = null;
 
+const TASKBAR_HEIGHT = 30;
 const MIN_WIDTH = 360;
 const MIN_HEIGHT = 240;
 const RESIZE_DIRS = ["n", "s", "e", "w", "ne", "nw", "se", "sw"];
 
-// Runs a callback when clicking the taskbar or a blocked window (used to close menus)
+function showDragOutline(rect) {
+    Object.assign(outline.style, {
+        width: `${rect.width}px`,
+        height: `${rect.height}px`,
+        left: `${rect.left}px`,
+        top: `${rect.top}px`,
+        display: "block"
+    });
+}
+
+// Runs on taskbar or blocked-window clicks to dismiss shell menus
 export function setWindowInteractionHandler(fn) {
     interactionHandler = typeof fn === "function" ? fn : null;
 }
 
-// Closes a popup or dropdown menu when the user clicks outside of it
+// Dismisses a popup when clicking outside it
 export function registerDismissiblePopup({
     isOpen,
     containsTarget,
@@ -38,12 +49,13 @@ export function registerDismissiblePopup({
 function clampToScreen(winEl) {
     const rect = winEl.getBoundingClientRect();
     const maxX = Math.max(0, window.innerWidth - winEl.offsetWidth);
-    const maxY = Math.max(0, window.innerHeight - winEl.offsetHeight - 30);
+    const maxY = Math.max(0, window.innerHeight - winEl.offsetHeight - TASKBAR_HEIGHT);
     winEl.style.left = `${Math.max(0, Math.min(rect.left, maxX))}px`;
     winEl.style.top = `${Math.max(0, Math.min(rect.top, maxY))}px`;
 }
 
 function getTaskbarTransform(winEl, taskEl) {
+    if (!taskEl) return "none";
     const winRect = winEl.getBoundingClientRect();
     const taskRect = taskEl.getBoundingClientRect();
     const scale = taskRect.width / winRect.width;
@@ -62,7 +74,7 @@ function getDefaultRestoreRect(winEl) {
         width,
         height,
         left: Math.max(0, (window.innerWidth - width) / 2),
-        top: Math.max(0, (window.innerHeight - 30 - height) / 2)
+        top: Math.max(0, (window.innerHeight - TASKBAR_HEIGHT - height) / 2)
     };
 }
 
@@ -183,10 +195,6 @@ function focusModalChain(ownerId) {
     modal.onBlockedFocus?.();
 }
 
-export function isWindowBlocked(id) {
-    return Boolean(windows.get(id)?.blockedBy);
-}
-
 export function getWindowIdForElement(element) {
     if (!(element instanceof Element)) return null;
     for (const [id, app] of windows) {
@@ -239,7 +247,7 @@ export function centerWindow(id) {
     if (!app) return;
     const { winEl } = app;
     winEl.style.left = `${Math.max(0, (window.innerWidth - winEl.offsetWidth) / 2)}px`;
-    winEl.style.top = `${Math.max(0, (window.innerHeight - 30 - winEl.offsetHeight) / 2)}px`;
+    winEl.style.top = `${Math.max(0, (window.innerHeight - TASKBAR_HEIGHT - winEl.offsetHeight) / 2)}px`;
 }
 
 export function toggleMaximize(id) {
@@ -261,7 +269,7 @@ export function toggleMaximize(id) {
 
     const isMaximizing = !winEl.classList.contains("maximized");
     winEl.classList.toggle("maximized", isMaximizing);
-    btnMax?.setAttribute("aria-label", isMaximizing ? "Restore" : "Maximize");
+    btnMax.setAttribute("aria-label", isMaximizing ? "Restore" : "Maximize");
     if (!isMaximizing) {
         playSound(SOUNDS.RESTORE);
     }
@@ -279,7 +287,7 @@ export function toggleMaximize(id) {
             left: "0px",
             top: "0px",
             width: "100vw",
-            height: "calc(100dvh - 30px)"
+            height: `calc(100dvh - ${TASKBAR_HEIGHT}px)`
         });
     } else {
         const target = app.savedRect || getDefaultRestoreRect(winEl);
@@ -300,11 +308,9 @@ export function toggleMaximize(id) {
 
 export function minimizeWindow(id) {
     const app = windows.get(id);
-    if (!app || app.blockedBy) return;
+    if (!app || app.blockedBy || app.winEl.style.display === "none") return;
     const { winEl, taskEl } = app;
-    if (winEl.style.display !== "none") {
-        playSound(SOUNDS.MINIMIZE);
-    }
+    playSound(SOUNDS.MINIMIZE);
     clearTimeout(app.animTimer);
 
     winEl.style.transformOrigin = "center center";
@@ -317,12 +323,14 @@ export function minimizeWindow(id) {
         winEl.style.transform = "none";
         winEl.style.opacity = "1";
         winEl.style.transition = "none";
+        winEl.classList.add("unfocused");
         taskEl?.classList.remove("active");
     }, 250);
 }
 
 export function restoreWindow(id) {
     const app = windows.get(id);
+    if (!app) return;
     const { winEl, taskEl } = app;
     playSound(SOUNDS.RESTORE);
     clearTimeout(app.animTimer);
@@ -461,7 +469,6 @@ export function registerWindow({
     const btnMax = winEl.querySelector('[aria-label="Maximize"], [aria-label="Restore"]');
     const btnClose = winEl.querySelector('[aria-label="Close"]');
     const canMaximize = maximizable && Boolean(btnMax);
-    const canResize = resizable;
 
     if (btnMax) {
         btnMax.setAttribute("aria-label", winEl.classList.contains("maximized") ? "Restore" : "Maximize");
@@ -523,17 +530,11 @@ export function registerWindow({
             initialY: rect.top
         };
 
-        Object.assign(outline.style, {
-            width: `${rect.width}px`,
-            height: `${rect.height}px`,
-            left: `${rect.left}px`,
-            top: `${rect.top}px`,
-            display: "block"
-        });
+        showDragOutline(rect);
         e.preventDefault();
     });
 
-    if (canResize) {
+    if (resizable) {
         for (const dir of RESIZE_DIRS) {
             const handle = document.createElement("div");
             handle.className = `resize-handle resize-${dir}`;
@@ -553,13 +554,7 @@ export function registerWindow({
                     startRect: rect
                 };
 
-                Object.assign(outline.style, {
-                    width: `${rect.width}px`,
-                    height: `${rect.height}px`,
-                    left: `${rect.left}px`,
-                    top: `${rect.top}px`,
-                    display: "block"
-                });
+                showDragOutline(rect);
             });
             winEl.appendChild(handle);
         }
@@ -597,7 +592,7 @@ document.addEventListener("pointermove", (e) => {
         const { dir, startX, startY, startRect } = resizeState;
         const dx = e.clientX - startX;
         const dy = e.clientY - startY;
-        const maxBottom = window.innerHeight - 30;
+        const maxBottom = window.innerHeight - TASKBAR_HEIGHT;
 
         let left = startRect.left;
         let top = startRect.top;
@@ -630,7 +625,10 @@ document.addEventListener("pointermove", (e) => {
 
 function endPointerInteraction() {
     if (dragState) {
+        const app = windows.get(dragState.id);
         outline.style.display = "none";
+        dragState.winEl.classList.remove("maximized");
+        app?.btnMax?.setAttribute("aria-label", "Maximize");
         dragState.winEl.style.transition = "none";
         dragState.winEl.style.left = outline.style.left;
         dragState.winEl.style.top = outline.style.top;

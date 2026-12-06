@@ -86,7 +86,7 @@ function downloadTextFile(name, text) {
 }
 
 // Notepad window for viewing and editing text files
-export class NotepadWindow extends XPWindow {
+class NotepadWindow extends XPWindow {
     constructor() {
         super({
             prefix: "notepad",
@@ -100,7 +100,6 @@ export class NotepadWindow extends XPWindow {
         this.textarea = this.winEl.querySelector(".notepad-textarea");
         this.filePath = null;
         this.fileName = "Untitled.txt";
-        this.lastFindQuery = "";
         this.menuBar = new MenuBar({
             containerEl: this.bodyEl,
             insertBeforeEl: this.textarea,
@@ -131,7 +130,6 @@ export class NotepadWindow extends XPWindow {
                         },
                         {
                             label: "Save As...",
-                            onShortcut: () => this.saveFileAs(),
                             onClick: () => this.saveFileAs()
                         },
                         { type: "divider" },
@@ -190,30 +188,22 @@ export class NotepadWindow extends XPWindow {
                         {
                             label: "Find...",
                             shortcut: "Ctrl+F",
-                            disabled: true,
-                            onShortcut: () => this.findText(true),
-                            onClick: () => this.findText(true)
+                            disabled: true
                         },
                         {
                             label: "Find Next",
                             shortcut: "F3",
-                            disabled: true,
-                            onShortcut: () => this.findText(false),
-                            onClick: () => this.findText(false)
+                            disabled: true
                         },
                         {
                             label: "Replace...",
                             shortcut: "Ctrl+H",
-                            disabled: true,
-                            onShortcut: () => this.replaceText(),
-                            onClick: () => this.replaceText()
+                            disabled: true
                         },
                         {
                             label: "Go To...",
                             shortcut: "Ctrl+G",
-                            disabled: true,
-                            onShortcut: () => this.goToLine(),
-                            onClick: () => this.goToLine()
+                            disabled: true
                         },
                         { type: "divider" },
                         {
@@ -429,7 +419,7 @@ export class NotepadWindow extends XPWindow {
         const cleanup = () => {
             if (cleanupTimer) clearTimeout(cleanupTimer);
             frame.remove();
-            try { this.textarea?.focus?.(); } catch (_error) { /* ignore */ }
+            try { this.textarea?.focus?.(); } catch { /* ignore */ }
         };
         cleanupTimer = setTimeout(cleanup, 30000);
         printWindow.addEventListener("afterprint", cleanup, { once: true });
@@ -437,7 +427,7 @@ export class NotepadWindow extends XPWindow {
         try {
             printWindow.focus();
             printWindow.print();
-        } catch (error) {
+        } catch {
             cleanup();
             showErrorDialog({
                 title: "Notepad",
@@ -447,68 +437,11 @@ export class NotepadWindow extends XPWindow {
         }
     }
 
-    selectMatch(start, end) {
-        if (!this.textarea) return;
-        this.textarea.focus();
-        this.textarea.setSelectionRange(start, end);
-    }
-
-    findText(promptForQuery = true) {
-        if (!this.textarea) return;
-        let query = this.lastFindQuery;
-        if (promptForQuery || !query) {
-            query = window.prompt("Find what:", query || "");
-            if (query == null) return;
-            this.lastFindQuery = query;
-        }
-        if (!query) return;
-
-        const haystack = this.textarea.value.toLowerCase();
-        const needle = query.toLowerCase();
-        let index = haystack.indexOf(needle, this.textarea.selectionEnd);
-        if (index === -1) index = haystack.indexOf(needle);
-        if (index === -1) {
-            showErrorDialog({
-                title: "Notepad",
-                message: `Cannot find "${query}"`,
-                ownerId: this.id
-            });
-            return;
-        }
-        this.selectMatch(index, index + query.length);
-    }
-
-    replaceText() {
-        if (!this.textarea) return;
-        const query = window.prompt("Find what:", this.lastFindQuery || "");
-        if (query == null || !query) return;
-        const replacement = window.prompt("Replace with:", "");
-        if (replacement == null) return;
-
-        const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        this.textarea.value = this.textarea.value.replace(new RegExp(escaped, "gi"), replacement);
-        this.lastFindQuery = query;
-        this.textarea.focus();
-    }
-
-    goToLine() {
-        if (!this.textarea) return;
-        const answer = window.prompt("Line number:", "1");
-        if (answer == null) return;
-        const line = Number(answer);
-        if (!Number.isInteger(line) || line < 1) return;
-
-        const lines = this.textarea.value.split("\n");
-        const index = lines.slice(0, line - 1).reduce((offset, text) => offset + text.length + 1, 0);
-        const position = Math.min(index, this.textarea.value.length);
-        this.selectMatch(position, position);
-    }
-
     async openFile() {
         let file;
         try {
             file = await pickTextFileForOpen();
-        } catch (error) {
+        } catch {
             showErrorDialog({
                 title: "Notepad",
                 message: "Cannot open the selected file.",
@@ -521,7 +454,7 @@ export class NotepadWindow extends XPWindow {
         let content;
         try {
             content = await file.text();
-        } catch (error) {
+        } catch {
             showErrorDialog({
                 title: "Notepad",
                 message: `Cannot read "${file.name}".`,
@@ -538,7 +471,6 @@ export class NotepadWindow extends XPWindow {
         this.textarea.value = content || "";
         this.fileName = name;
         this.filePath = filePath;
-        this.lastFindQuery = "";
         this.updateStatusBar();
         this.setTitle(`${name.replace(/\.[^/.]+$/, "")} - Notepad`);
     }
@@ -657,8 +589,8 @@ export function openBlankNotepad() {
 }
 
 export function openNotepad(filename, content, filePath = filename) {
-    recordRecentDocument(filename, content, filePath);
     const canonicalPath = getPathString(resolvePath(filePath, MY_DOCUMENTS_PATH));
+    recordRecentDocument(filename, content, canonicalPath);
     return open("notepad", {
         filename,
         content: content || "",

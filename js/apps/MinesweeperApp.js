@@ -5,7 +5,7 @@ const MINESWEEPER_ID = "minesweeper";
 const MINESWEEPER_URL = "programs/minesweeper/index.html";
 
 // Fixed-size Minesweeper window that auto-resizes to match selected difficulty
-export class MinesweeperApp extends IframeAppWindow {
+class MinesweeperApp extends IframeAppWindow {
     constructor() {
         super({
             id: MINESWEEPER_ID,
@@ -51,19 +51,7 @@ export class MinesweeperApp extends IframeAppWindow {
         if (!this.frameEl || !Number.isFinite(contentWidth) || !Number.isFinite(contentHeight)) {
             return;
         }
-        let menuHeight = 0;
-        try {
-            const innerMenuEl = this.frameEl.contentDocument?.querySelector(".menus");
-            if (innerMenuEl?.offsetHeight) {
-                menuHeight = innerMenuEl.offsetHeight;
-            } else if (!this.winEl.querySelector(".xp-menubar")) {
-                menuHeight = 20;
-            }
-        } catch {
-            if (!this.winEl.querySelector(".xp-menubar")) {
-                menuHeight = 20;
-            }
-        }
+        const menuHeight = this.winEl.querySelector(".xp-menubar") ? 0 : 20;
 
         const chromeW = Math.max(6, this.winEl.offsetWidth - this.frameEl.clientWidth);
         const chromeH = Math.max(26, this.winEl.offsetHeight - this.frameEl.clientHeight);

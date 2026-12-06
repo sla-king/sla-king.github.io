@@ -195,7 +195,6 @@ export function getLatestDateInNode(node, defaultDate) {
     return maxDateStr;
 }
 
-// Returns matching files inside a folder along with their paths
 export function listFilesInFolder(folderPath, predicate = () => true) {
     const folderNode = getNode(folderPath);
     if (!isFolderNode(folderNode)) return [];

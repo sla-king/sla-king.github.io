@@ -78,12 +78,11 @@ function normalizeMenuOptions(options) {
             containerEl: null,
             menus: [],
             insertBeforeEl: undefined,
-            brandLogo: null,
-            isLegacy: false
+            brandLogo: null
         };
     }
     if (Array.isArray(options.menus) || "containerEl" in options) {
-        return { ...options, isLegacy: false };
+        return options;
     }
     const menus = Object.entries(options).map(([label, items]) => ({
         label: stripMnemonic(label),
@@ -93,8 +92,7 @@ function normalizeMenuOptions(options) {
         containerEl: null,
         menus,
         insertBeforeEl: undefined,
-        brandLogo: null,
-        isLegacy: true
+        brandLogo: null
     };
 }
 
@@ -108,11 +106,9 @@ export class MenuBar {
             brandLogo = null,
             focusElement = config.focusElement || null,
             handleShortcuts = config.handleShortcuts || false,
-            handleShortcutsInEditable = config.handleShortcutsInEditable || false,
-            isLegacy = false
+            handleShortcutsInEditable = config.handleShortcutsInEditable || false
         } = normalizeMenuOptions(options);
 
-        this.isLegacy = isLegacy;
         this.openIndex = -1;
         this.menuRecords = [];
         this.focusElement = focusElement;
@@ -203,7 +199,7 @@ export class MenuBar {
         });
 
         this.onWindowBlur = () => this.close();
-        window.addEventListener?.("blur", this.onWindowBlur);
+        window.addEventListener("blur", this.onWindowBlur);
 
         if (handleShortcuts) {
             this.onShortcutKeydown = (event) => this.handleShortcutKeydown(event);
@@ -394,10 +390,6 @@ export class MenuBar {
         this.openIndex = -1;
     }
 
-    closeMenus() {
-        this.close();
-    }
-
     getAllItemSpecs() {
         const specs = [];
         const walk = (records) => {
@@ -415,6 +407,11 @@ export class MenuBar {
     handleShortcutKeydown(event) {
         if (event.defaultPrevented || event.repeat) return;
 
+        const ownerWindow = this.el.closest(".window");
+        if (ownerWindow && (ownerWindow.style.display === "none" || ownerWindow.classList.contains("unfocused"))) {
+            return;
+        }
+
         const target = event.target;
         const isEditable = target instanceof HTMLElement &&
             (target.isContentEditable || /^(?:input|textarea|select)$/i.test(target.tagName));
@@ -422,7 +419,7 @@ export class MenuBar {
 
         for (const itemSpec of this.getAllItemSpecs()) {
             if (typeof itemSpec.onShortcut !== "function") continue;
-            const shortcut = itemSpec.shortcut || itemSpec.shortcutLabel;
+            const shortcut = itemSpec.shortcut;
             if (!shortcut || this.isItemDisabled(itemSpec)) continue;
             if (!shortcutMatchesEvent(shortcut, event)) continue;
 
@@ -434,12 +431,11 @@ export class MenuBar {
         }
     }
 
-    // Menus rendered in the parent frame must hand focus back to the app
-    // before running actions that need it (notably the async Clipboard API).
+    // Return focus to the app before running actions (e.g. Clipboard API)
     focusActionTarget() {
         if (!this.focusElement) return;
-        try { this.focusElement.contentWindow?.focus?.(); } catch (_error) { /* ignore */ }
-        try { this.focusElement.focus?.(); } catch (_error) { /* ignore */ }
+        try { this.focusElement.contentWindow?.focus?.(); } catch { /* ignore */ }
+        try { this.focusElement.focus?.(); } catch { /* ignore */ }
     }
 
     destroy() {
@@ -447,7 +443,7 @@ export class MenuBar {
         this.unregisterDismiss?.();
         this.unregisterDismiss = null;
         if (this.onWindowBlur) {
-            window.removeEventListener?.("blur", this.onWindowBlur);
+            window.removeEventListener("blur", this.onWindowBlur);
             this.onWindowBlur = null;
         }
         if (this.onShortcutKeydown) {

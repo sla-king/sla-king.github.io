@@ -1,11 +1,7 @@
 // Tracks Tab and Arrow key autocomplete suggestions for Explorer and Terminal
 export class Autocomplete {
     constructor() {
-        this.matches = [];
-        this.index = -1;
-        this.prefix = "";
-        this.context = null;
-        this.hasInlineSuggestion = false;
+        this.reset();
     }
 
     hasMatches() {

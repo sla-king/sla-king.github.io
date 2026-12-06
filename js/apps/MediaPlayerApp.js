@@ -61,7 +61,7 @@ function resolveTrackTarget(trackPath) {
 }
 
 // Windows Media Player window (plays YouTube tracks from My Music)
-export class MediaPlayerApp extends XPWindow {
+class MediaPlayerApp extends XPWindow {
     constructor() {
         const winEl = document.getElementById("media-player-window");
         super({
@@ -114,6 +114,8 @@ export class MediaPlayerApp extends XPWindow {
 
     onClose() {
         this.currentTrack = null;
+        this.shuffleOrder = [];
+        this.shuffleIndex = -1;
         this.destroyPlayer();
         this.setStoppedScreen(true);
     }
@@ -536,7 +538,10 @@ export class MediaPlayerApp extends XPWindow {
             };
             const script = document.createElement("script");
             script.src = "https://www.youtube.com/iframe_api";
-            script.onerror = () => reject(new Error("Failed to load YouTube IFrame API"));
+            script.onerror = () => {
+                this.ytApiPromise = null;
+                reject(new Error("Failed to load YouTube IFrame API"));
+            };
             document.head.appendChild(script);
         });
         return this.ytApiPromise;
@@ -572,7 +577,6 @@ export class MediaPlayerApp extends XPWindow {
         this.shuffleIndex = -1;
         this.recentPlays = [];
         this.setStoppedScreen(true);
-        this.updatePlayButtonUI(false);
         this.updateStatusUI("Ready", "&#9632;");
         if (this.trackTimeEl) {
             this.trackTimeEl.textContent = "0:00";
@@ -618,18 +622,25 @@ export class MediaPlayerApp extends XPWindow {
         }
     }
 
+    getTrackLabel() {
+        return this.currentTrack ? this.currentTrack.name.replace(/\.[^.]+$/, "") : "Ready";
+    }
+
+    loadOrCueVideo(videoId, autoplay) {
+        if (autoplay) {
+            this.ytPlayer.loadVideoById(videoId);
+        } else {
+            this.ytPlayer.cueVideoById(videoId);
+        }
+    }
+
     playVideoWithPlayer(videoId, autoplay) {
         if (!this.hostEl) return;
         this.setStoppedScreen(false);
-        const trackLabel = this.currentTrack ? this.currentTrack.name.replace(/\.[^.]+$/, "") : "Ready";
-        this.updateStatusUI(trackLabel, "&#9654;");
+        this.updateStatusUI(this.getTrackLabel(), "&#9654;");
 
         if (this.ytPlayer && this.ytReady) {
-            if (autoplay) {
-                this.ytPlayer.loadVideoById(videoId);
-            } else {
-                this.ytPlayer.cueVideoById(videoId);
-            }
+            this.loadOrCueVideo(videoId, autoplay);
             return;
         }
 
@@ -639,7 +650,7 @@ export class MediaPlayerApp extends XPWindow {
         }
 
         this.loadYouTubeApi().then((YT) => {
-            if (this.isStopped || !this.pendingLoad) return;
+            if (this.isStopped || !this.pendingLoad || this.ytPlayer) return;
             const targetLoad = this.pendingLoad;
             this.pendingLoad = null;
 
@@ -666,18 +677,14 @@ export class MediaPlayerApp extends XPWindow {
                         if (this.pendingLoad) {
                             const next = this.pendingLoad;
                             this.pendingLoad = null;
-                            if (next.autoplay) {
-                                this.ytPlayer.loadVideoById(next.videoId);
-                            } else {
-                                this.ytPlayer.cueVideoById(next.videoId);
-                            }
+                            this.loadOrCueVideo(next.videoId, next.autoplay);
                         } else if (targetLoad.autoplay) {
                             this.ytPlayer.playVideo?.();
                         }
                         this.syncProgress();
                     },
                     onStateChange: (event) => {
-                        const label = this.currentTrack ? this.currentTrack.name.replace(/\.[^.]+$/, "") : "Ready";
+                        const label = this.getTrackLabel();
                         if (event.data === YT.PlayerState.PLAYING) {
                             this.updatePlayButtonUI(true);
                             this.updateStatusUI(label, "&#9654;");
@@ -765,7 +772,6 @@ export function resetMediaPlayerSession() {
     instances("media-player")[0]?.resetSession();
 }
 
-// Opens Media Player and loads the requested track
 export function openMediaPlayer({ trackPath = null, autoplay = Boolean(trackPath) } = {}) {
     const track = trackPath ? resolveTrackTarget(trackPath) : null;
     if (trackPath && !track) return null;

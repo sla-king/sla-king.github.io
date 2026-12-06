@@ -33,19 +33,17 @@ initNotepad();
 initExplorer();
 
 let startMenu = null;
-let trayVolume = null;
-let powerSession = null;
 
 const dismissShellOverlays = () => {
     startMenu?.close();
-    trayVolume?.close();
+    trayVolume.close();
 };
 
-trayVolume = new TrayVolume({
+const trayVolume = new TrayVolume({
     onBeforeOpen: () => startMenu?.close()
 });
 
-powerSession = new PowerSessionManager({
+const powerSession = new PowerSessionManager({
     onDismissOverlays: dismissShellOverlays
 });
 

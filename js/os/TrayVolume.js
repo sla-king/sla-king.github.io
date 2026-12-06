@@ -28,8 +28,7 @@ export class TrayVolume {
         this.popup?.addEventListener("pointerdown", (e) => e.stopPropagation());
 
         this.slider?.addEventListener("input", () => {
-            const volume = Math.max(0, Math.min(1, Number(this.slider.value) || 0));
-            audioMixer.setState({ volume });
+            audioMixer.setState({ volume: Number(this.slider.value) || 0 });
         });
 
         this.slider?.addEventListener("change", () => {
@@ -41,7 +40,7 @@ export class TrayVolume {
         });
 
         registerDismissiblePopup({
-            isOpen: () => Boolean(this.popup && !this.popup.hidden),
+            isOpen: () => this.isOpen(),
             containsTarget: (target) => this.containsTarget(target),
             onClose: () => this.close(),
             capture: true
@@ -76,7 +75,6 @@ export class TrayVolume {
     open() {
         if (!this.popup || !this.trayBtn) return;
         this.onBeforeOpen?.();
-        this.syncUI(audioMixer.getState());
         this.popup.hidden = false;
         this.trayBtn.classList.add("active");
         this.trayBtn.setAttribute("aria-expanded", "true");

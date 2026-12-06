@@ -5,7 +5,7 @@ const SOLITAIRE_ID = "solitaire";
 const SOLITAIRE_URL = "programs/js-solitaire/index.html";
 
 // Solitaire card game window
-export class SolitaireApp extends IframeAppWindow {
+class SolitaireApp extends IframeAppWindow {
     constructor() {
         super({
             id: SOLITAIRE_ID,
