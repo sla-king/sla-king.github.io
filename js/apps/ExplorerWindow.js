@@ -3,32 +3,61 @@ import { MenuBar } from '../os/MenuBar.js';
 import { Autocomplete } from '../os/Autocomplete.js';
 import { define, open } from '../os/AppHost.js';
 import { bridgeIframePointerDown, registerDismissiblePopup } from '../os/windowManager.js';
-import {
-    HOME_PATH,
-    getNode,
-    getPathString,
-    isFileNode,
-    isFolderNode,
-    resolvePath
-} from '../filesystem.js';
-import { isHiddenExplorerItem } from './explorerPresentation.js';
 import { getExplorerMenus } from './explorerMenus.js';
+import { DEFAULT_FOLDER_PATH, ExplorerSession } from './explorerSession.js';
+import { HOME_PAGE_SRC, HOME_URL, resolveWebTarget } from '../webRoutes.js';
 import {
-    EXPLORER_STATUS_BAR_FIELDS,
-    renderComputerView,
-    renderFolderView,
-    renderWebView,
-    updateExplorerStatusBar
-} from './explorerViews.js';
-import {
-    HOME_PAGE_SRC,
-    HOME_URL,
-    resolveWebTarget
-} from '../webRoutes.js';
-import { registerLinkFrame, showAddressError } from '../os/DialogManager.js';
+    registerLinkFrame,
+    showAboutInternetExplorer,
+    showAddressError,
+    showShellAbout
+} from '../os/DialogManager.js';
 import { SOUNDS, playSound } from '../os/AudioMixer.js';
 
-const DEFAULT_FOLDER_PATH = [...HOME_PATH, "My Documents"];
+const EXPLORER_STATUS_BAR_FIELDS = [
+    {
+        key: "message",
+        className: "xp-status-message",
+        icon: "assets/file_internet_doc_16.png",
+        text: ""
+    },
+    {
+        key: "bytes",
+        className: "xp-status-pane xp-status-pane-bytes xp-status-extra",
+        keepEmpty: true
+    },
+    ...Array.from({ length: 4 }, (_unused, index) => ({
+        key: `web-pane-${index}`,
+        group: "web-pane",
+        className: "xp-status-pane",
+        keepEmpty: true
+    })),
+    {
+        key: "info",
+        className: "xp-status-info xp-status-my-computer",
+        icon: "assets/nav_internet_16.png",
+        text: "Internet"
+    }
+];
+
+function createExplorerItem(label, iconSrc, tooltip, onDoubleClick) {
+    const item = document.createElement("div");
+    item.className = "explorer-item";
+    item.title = tooltip;
+
+    const icon = document.createElement("img");
+    icon.className = "explorer-icon";
+    icon.src = iconSrc;
+    icon.alt = "";
+    icon.draggable = false;
+
+    const text = document.createElement("div");
+    text.textContent = label;
+
+    item.append(icon, text);
+    item.addEventListener("dblclick", onDoubleClick);
+    return item;
+}
 
 // File Explorer and Internet Explorer window
 class ExplorerWindow extends XPWindow {
@@ -62,13 +91,7 @@ class ExplorerWindow extends XPWindow {
         this.goBtn = this.winEl.querySelector(".explorer-go-btn");
 
         this.onOpenFile = onOpenFile;
-        this.mode = "folder";
-        this.webUrl = HOME_URL;
-        this.webFrameSrc = HOME_PAGE_SRC;
-        this.isWebError = false;
-        this.path = [...DEFAULT_FOLDER_PATH];
-        this.history = [];
-        this.historyIndex = -1;
+        this.session = new ExplorerSession();
         this.justFocused = false;
         this.autocomplete = new Autocomplete();
         this.frameBridge = bridgeIframePointerDown(this.explorerFrame);
@@ -94,7 +117,23 @@ class ExplorerWindow extends XPWindow {
             containerEl: this.bodyEl,
             insertBeforeEl: this.toolbarEl,
             brandLogo: "assets/start_xp_logo.png",
-            menus: getExplorerMenus(this)
+            menus: getExplorerMenus({
+                getSnapshot: () => this.session.getSnapshot(),
+                getFavorites: () => this.session.getFavorites(),
+                isStatusBarVisible: () => this.isStatusBarVisible(),
+                onGoBack: () => this.applyResult(this.session.goBack()),
+                onGoForward: () => this.applyResult(this.session.goForward()),
+                onGoUp: () => this.applyResult(this.session.goUp()),
+                onHome: () => this.applyResult(this.session.goHome()),
+                onClose: () => this.close(),
+                onToggleStatusBar: () => this.toggleStatusBar(),
+                onStop: () => this.applyResult(this.session.stopWeb()),
+                onRefresh: () => this.applyResult(this.session.refresh()),
+                onOpenWebUrl: (url) => this.applyResult(this.session.openWebUrl(url)),
+                onOpenFile: (path, node) => this.openFile(path, node, { autoplay: true }),
+                onShowAboutIe: () => showAboutInternetExplorer(this.id),
+                onShowWindowsAbout: () => showShellAbout("windows", this.id)
+            })
         });
 
         this.explorerFrame?.addEventListener("load", () => this.frameBridge.attach());
@@ -122,64 +161,8 @@ class ExplorerWindow extends XPWindow {
         return this.onOpenFile?.(targetPath, node, options) ?? false;
     }
 
-    goBack() {
-        if (this.historyIndex > 0) {
-            this.applyHistoryEntry(this.history[--this.historyIndex]);
-        }
-    }
-
-    goForward() {
-        if (this.historyIndex < this.history.length - 1) {
-            this.applyHistoryEntry(this.history[++this.historyIndex]);
-        }
-    }
-
-    stopWeb() {
-        if (this.mode !== "web") return;
-        try {
-            this.explorerFrame.contentWindow?.stop?.();
-        } catch {
-            // Ignore errors when stopping external pages
-        }
-    }
-
-    refreshWeb() {
-        if (this.mode !== "web") return;
-        if (this.isWebError) {
-            this.showWebView({ url: this.webUrl, isError: true, recordHistory: false });
-            return;
-        }
-        this.reloadWebFrame();
-    }
-
-    goUp() {
-        if (this.mode !== "folder") return;
-        if (this.path.length > 1) {
-            playSound(SOUNDS.START_NAVIGATION);
-            this.renderFolder(this.path.slice(0, -1));
-        } else if (this.path.length === 1) {
-            playSound(SOUNDS.START_NAVIGATION);
-            this.renderComputer();
-        }
-    }
-
     focusAddressInput() {
         this.addressInput?.focus();
-    }
-
-    isSameEntry(a, b) {
-        if (!a || !b || a.mode !== b.mode) return false;
-        if (a.mode === "computer") return true;
-        if (a.mode === "web") return a.url === b.url && Boolean(a.isError) === Boolean(b.isError);
-        return getPathString(a.path).toLowerCase() === getPathString(b.path).toLowerCase();
-    }
-
-    getEntryLabel(entry) {
-        if (!entry) return "";
-        if (entry.mode === "computer") return "My Computer";
-        if (entry.mode === "web") return entry.isError ? "Cannot find server" : entry.url;
-        if (entry.path.length === 1) return `Local Disk (${entry.path[0]})`;
-        return entry.path[entry.path.length - 1] || "Explorer";
     }
 
     closeHistoryMenus() {
@@ -195,31 +178,22 @@ class ExplorerWindow extends XPWindow {
         const toggleBtn = isBack ? this.backMenuBtn : this.forwardMenuBtn;
         if (!menuEl || !toggleBtn) return;
 
-        const indices = [];
-        if (isBack) {
-            for (let i = this.historyIndex - 1; i >= 0; i--) indices.push(i);
-        } else {
-            for (let i = this.historyIndex + 1; i < this.history.length; i++) indices.push(i);
-        }
-        if (indices.length === 0) return;
+        const items = this.session.getHistoryItems(direction);
+        if (items.length === 0) return;
 
         this.closeAutoComplete();
         this.closeHistoryMenus();
         menuEl.innerHTML = "";
 
-        for (const idx of indices) {
-            const entry = this.history[idx];
+        for (const entry of items) {
             const item = document.createElement("div");
             item.className = "explorer-history-item";
-            item.textContent = this.getEntryLabel(entry);
-            item.title = entry.mode === "computer"
-                ? "My Computer"
-                : entry.mode === "web" ? entry.url : getPathString(entry.path);
+            item.textContent = entry.label;
+            item.title = entry.title;
             item.addEventListener("pointerdown", (e) => e.preventDefault());
             item.addEventListener("click", () => {
                 this.closeHistoryMenus();
-                this.historyIndex = idx;
-                this.applyHistoryEntry(this.history[idx]);
+                this.applyResult(this.session.jumpToHistory(entry.index));
             });
             menuEl.appendChild(item);
         }
@@ -228,73 +202,148 @@ class ExplorerWindow extends XPWindow {
         toggleBtn.setAttribute("aria-expanded", "true");
     }
 
-    updateNavButtons() {
-        const isWeb = this.mode === "web";
-        const canGoBack = this.historyIndex > 0;
-        const canGoForward = this.historyIndex < this.history.length - 1;
-
+    renderNavButtons(nav) {
         if (this.backBtn) {
-            this.backBtn.disabled = !canGoBack;
-            this.backBtn.title = canGoBack ? `Back to ${this.getEntryLabel(this.history[this.historyIndex - 1])}` : "Back";
+            this.backBtn.disabled = !nav.canGoBack;
+            this.backBtn.title = nav.backLabel;
         }
         if (this.backMenuBtn) {
-            this.backMenuBtn.disabled = !canGoBack;
+            this.backMenuBtn.disabled = !nav.canGoBack;
         }
         if (this.forwardBtn) {
-            this.forwardBtn.disabled = !canGoForward;
-            this.forwardBtn.title = canGoForward ? `Forward to ${this.getEntryLabel(this.history[this.historyIndex + 1])}` : "Forward";
+            this.forwardBtn.disabled = !nav.canGoForward;
+            this.forwardBtn.title = nav.forwardLabel;
         }
         if (this.forwardMenuBtn) {
-            this.forwardMenuBtn.disabled = !canGoForward;
+            this.forwardMenuBtn.disabled = !nav.canGoForward;
         }
-        if (this.stopBtn) this.stopBtn.hidden = !isWeb;
-        if (this.refreshBtn) this.refreshBtn.hidden = !isWeb;
-        if (this.homeBtn) this.homeBtn.hidden = !isWeb;
+        if (this.stopBtn) this.stopBtn.hidden = !nav.isWeb;
+        if (this.refreshBtn) this.refreshBtn.hidden = !nav.isWeb;
+        if (this.homeBtn) this.homeBtn.hidden = !nav.isWeb;
         if (this.upBtn) {
-            this.upBtn.hidden = isWeb;
-            this.upBtn.disabled = isWeb || this.mode === "computer";
+            this.upBtn.hidden = nav.isWeb;
+            this.upBtn.disabled = !nav.canGoUp;
         }
     }
 
-    getCurrentAddressValue() {
-        if (this.mode === "web") return this.webUrl;
-        if (this.mode === "computer") return "My Computer";
-        return getPathString(this.path);
+    renderStatusBar(status) {
+        this.statusBarEl?.classList.toggle("xp-status-bar-web", status.isWeb);
+        this.statusBarEl?.classList.toggle("xp-status-bar-folder", !status.isWeb);
+        this.setStatusGroupVisible("web-pane", status.isWeb);
+        this.setStatusText(status.text, status.icon);
+        this.setStatusField("bytes", status.bytesText);
+        this.setStatusInfo(status.infoText, status.infoIcon);
     }
 
-    pushHistory(entry) {
-        if (this.isSameEntry(this.history[this.historyIndex], entry)) {
-            this.updateNavButtons();
-            return;
-        }
-        this.history = this.history.slice(0, this.historyIndex + 1);
-        this.history.push(entry);
-        this.historyIndex = this.history.length - 1;
-        this.updateNavButtons();
+    renderItemsSurface(isComputer) {
+        this.explorerFrame.hidden = true;
+        if (this.webErrorEl) this.webErrorEl.hidden = true;
+        this.explItems.hidden = false;
+        this.explItems.classList.toggle("explorer-computer-view", isComputer);
+        this.explItems.innerHTML = "";
     }
 
-    getAutoCompleteMatches(rawInput) {
-        if (!rawInput || this.mode !== "folder") return [];
+    renderSnapshot(snapshot) {
+        this.addressIcon?.setAttribute("src", snapshot.addressIcon);
+        this.addressInput.value = snapshot.addressValue;
+        this.setTitle(snapshot.title, snapshot.windowIcon);
 
-        const lastSlashIdx = Math.max(rawInput.lastIndexOf("/"), rawInput.lastIndexOf("\\"));
-        if (lastSlashIdx === -1 && rawInput.toLowerCase() === "c:") {
-            return ["C:\\"];
+        if (snapshot.mode === "web") {
+            const { frameSrc, isError } = snapshot.web;
+            this.explItems.hidden = true;
+            this.explorerFrame.hidden = isError;
+            if (this.webErrorEl) this.webErrorEl.hidden = !isError;
+            if (!isError && this.explorerFrame.getAttribute("src") !== frameSrc) {
+                this.explorerFrame.setAttribute("src", frameSrc);
+            }
+        } else if (snapshot.mode === "computer") {
+            this.renderItemsSurface(true);
+            for (const sectionCfg of snapshot.computerSections) {
+                const section = document.createElement("div");
+                section.className = "explorer-section";
+
+                const header = document.createElement("div");
+                header.className = "explorer-section-header";
+                header.textContent = sectionCfg.heading;
+
+                const grid = document.createElement("div");
+                grid.className = "explorer-section-items";
+                for (const item of sectionCfg.items) {
+                    grid.appendChild(
+                        createExplorerItem(item.label, item.icon, item.tooltip, () => {
+                            this.applyResult(this.session.openFolder(item.path, { notify: true }));
+                        })
+                    );
+                }
+
+                section.append(header, grid);
+                this.explItems.appendChild(section);
+            }
+        } else {
+            this.renderItemsSurface(false);
+            for (const item of snapshot.folderItems) {
+                this.explItems.appendChild(
+                    createExplorerItem(item.label, item.icon, item.tooltip, () => {
+                        if (item.kind === "folder") {
+                            this.applyResult(this.session.openFolder(item.path, { notify: true }));
+                        } else {
+                            this.openFile(item.path, item.node, { autoplay: true });
+                        }
+                    })
+                );
+            }
         }
 
-        const dirPart = lastSlashIdx !== -1 ? rawInput.slice(0, lastSlashIdx + 1) : "";
-        const prefix = lastSlashIdx !== -1 ? rawInput.slice(lastSlashIdx + 1) : rawInput;
-        if (prefix === "." || prefix === "..") return [];
+        this.renderNavButtons(snapshot.nav);
+        this.renderStatusBar(snapshot.statusBar);
+    }
 
-        const targetDirPath = dirPart ? resolvePath(dirPart.replace(/"/g, ""), this.path) : this.path;
-        const dirNode = getNode(targetDirPath);
-        if (!isFolderNode(dirNode)) return [];
+    reloadWebFrame() {
+        try {
+            if (this.explorerFrame.contentWindow?.location) {
+                this.explorerFrame.contentWindow.location.reload();
+                return;
+            }
+        } catch {
+            // Reset the iframe src if reload is blocked
+        }
+        this.explorerFrame.src = this.session.webFrameSrc || HOME_PAGE_SRC;
+    }
 
-        const lowerPrefix = prefix.replace(/"/g, "").toLowerCase();
-        return Object.keys(dirNode)
-            .filter((key) => !isHiddenExplorerItem(targetDirPath, key, dirNode[key]) &&
-                key.toLowerCase().startsWith(lowerPrefix))
-            .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }))
-            .map((key) => `${dirPart}${key}`);
+    applyResult(result) {
+        if (!result) return;
+        if (result.sound === "error") {
+            playSound(SOUNDS.ERROR);
+        } else if (result.sound === "navigate") {
+            playSound(SOUNDS.START_NAVIGATION);
+        }
+        if (result.changed) {
+            this.closeAutoComplete();
+            this.closeHistoryMenus();
+            this.renderSnapshot(result.snapshot);
+        }
+        const effect = result.effect;
+        if (!effect) return;
+        if (effect.type === "reload-frame") {
+            this.addressInput.value = this.session.getAddressValue();
+            this.reloadWebFrame();
+        } else if (effect.type === "stop-web") {
+            try {
+                this.explorerFrame.contentWindow?.stop?.();
+            } catch {
+                // Ignore errors when stopping external pages
+            }
+        } else if (effect.type === "open-file") {
+            this.openFile(effect.path, effect.node, { autoplay: true });
+            this.addressInput.value = this.session.getAddressValue();
+        } else if (effect.type === "address-error") {
+            showAddressError(effect.target, this.id, () => requestAnimationFrame(() => this.focusAddressInput()));
+        }
+    }
+
+    navigateFromAddressBar() {
+        this.closeAutoComplete();
+        this.applyResult(this.session.navigateFromAddress(this.addressInput.value));
     }
 
     updateAutoCompleteHighlight() {
@@ -341,166 +390,6 @@ class ExplorerWindow extends XPWindow {
         this.addressMenu.hidden = false;
     }
 
-    finishNavigation(historyEntry, recordHistory) {
-        if (recordHistory) {
-            this.pushHistory(historyEntry);
-        } else {
-            this.updateNavButtons();
-        }
-        updateExplorerStatusBar(this);
-    }
-
-    showWebView({ url = HOME_URL, frameSrc = null, isError = false, recordHistory = true } = {}) {
-        const target = resolveWebTarget(url);
-        const resolvedUrl = target ? target.url : url;
-        const resolvedSrc = frameSrc || target?.frameSrc || resolvedUrl;
-
-        this.mode = "web";
-        this.webUrl = resolvedUrl;
-        this.webFrameSrc = resolvedSrc;
-        this.isWebError = isError;
-        this.closeAutoComplete();
-        this.closeHistoryMenus();
-        renderWebView(this, { resolvedUrl, resolvedSrc, isError });
-        this.finishNavigation({ mode: "web", url: resolvedUrl, frameSrc: resolvedSrc, isError }, recordHistory);
-        if (isError) {
-            playSound(SOUNDS.ERROR);
-        }
-    }
-
-    reloadWebFrame() {
-        try {
-            if (this.explorerFrame.contentWindow?.location) {
-                this.explorerFrame.contentWindow.location.reload();
-                return;
-            }
-        } catch {
-            // Reset the iframe src if reload is blocked
-        }
-        this.explorerFrame.src = this.webFrameSrc || HOME_PAGE_SRC;
-    }
-
-    renderWeb({ recordHistory = true } = {}) {
-        this.showWebView({ url: HOME_URL, isError: false, recordHistory });
-    }
-
-    renderComputer({ recordHistory = true } = {}) {
-        this.mode = "computer";
-        this.isWebError = false;
-        this.closeAutoComplete();
-        this.closeHistoryMenus();
-        renderComputerView(this, DEFAULT_FOLDER_PATH);
-        this.finishNavigation({ mode: "computer" }, recordHistory);
-    }
-
-    renderFolder(path, { recordHistory = true } = {}) {
-        const node = getNode(path);
-        if (!isFolderNode(node)) return false;
-
-        this.onOpenFile = onOpenFile;
-        this.mode = "folder";
-        this.isWebError = false;
-        this.path = path;
-        this.closeAutoComplete();
-        this.closeHistoryMenus();
-        renderFolderView(this, path, node);
-        this.finishNavigation({ mode: "folder", path: [...path] }, recordHistory);
-        return true;
-    }
-
-    applyHistoryEntry(entry) {
-        if (!entry) return;
-        if (entry.mode === "computer") {
-            playSound(SOUNDS.START_NAVIGATION);
-            this.renderComputer({ recordHistory: false });
-        } else if (entry.mode === "web") {
-            if (!entry.isError) {
-                playSound(SOUNDS.START_NAVIGATION);
-            }
-            this.showWebView({
-                url: entry.url,
-                frameSrc: entry.frameSrc,
-                isError: Boolean(entry.isError),
-                recordHistory: false
-            });
-        } else {
-            playSound(SOUNDS.START_NAVIGATION);
-            this.renderFolder([...entry.path], { recordHistory: false });
-        }
-    }
-
-    refreshCurrentView() {
-        if (this.mode === "web") {
-            this.refreshWeb();
-        } else if (this.mode === "computer") {
-            this.renderComputer({ recordHistory: false });
-        } else {
-            this.renderFolder([...this.path], { recordHistory: false });
-        }
-    }
-
-    openWebUrl(rawUrl) {
-        const webTarget = resolveWebTarget(rawUrl);
-        if (webTarget) {
-            playSound(SOUNDS.START_NAVIGATION);
-            if (this.mode === "web" && !this.isWebError && this.webUrl === webTarget.url) {
-                this.addressInput.value = webTarget.url;
-                this.reloadWebFrame();
-            } else {
-                this.showWebView({ url: webTarget.url, frameSrc: webTarget.frameSrc });
-            }
-            return true;
-        }
-        if (/^https?:\/\//i.test(rawUrl)) {
-            this.showWebView({ url: rawUrl, isError: true });
-            return true;
-        }
-        return false;
-    }
-
-    navigateFromAddressBar() {
-        this.closeAutoComplete();
-        const rawValue = this.addressInput.value.trim();
-        if (!rawValue) {
-            if (this.mode !== "web") {
-                showAddressError("", this.id, () => requestAnimationFrame(() => this.focusAddressInput()));
-            }
-            return;
-        }
-
-        if (rawValue.toLowerCase() === "my computer") {
-            playSound(SOUNDS.START_NAVIGATION);
-            this.renderComputer();
-            return;
-        }
-
-        if (resolveWebTarget(rawValue)) {
-            this.openWebUrl(rawValue);
-            return;
-        }
-
-        const candidatePath = resolvePath(rawValue, this.path);
-        const targetNode = getNode(candidatePath);
-
-        if (!targetNode) {
-            if (this.mode === "web" || /^https?:\/\//i.test(rawValue)) {
-                this.showWebView({ url: rawValue, isError: true });
-            } else {
-                showAddressError(rawValue, this.id, () => requestAnimationFrame(() => this.focusAddressInput()));
-            }
-            return;
-        }
-
-        if (isFileNode(targetNode)) {
-            this.openFile(candidatePath, targetNode, { autoplay: true });
-            this.addressInput.value = this.getCurrentAddressValue();
-            return;
-        }
-
-        playSound(SOUNDS.START_NAVIGATION);
-        this.renderFolder(candidatePath);
-    }
-
     applyCycleValue(val) {
         this.addressInput.value = val;
         this.addressInput.setSelectionRange(val.length, val.length);
@@ -519,7 +408,7 @@ class ExplorerWindow extends XPWindow {
             }
         }
 
-        const matches = this.getAutoCompleteMatches(this.addressInput.value);
+        const matches = this.session.getAutoCompleteMatches(this.addressInput.value);
         if (matches.length === 0) return false;
 
         this.renderAutoCompleteMenu(matches);
@@ -548,7 +437,7 @@ class ExplorerWindow extends XPWindow {
             this.closeAutoComplete();
 
             const rawValue = this.addressInput.value;
-            const matches = this.getAutoCompleteMatches(rawValue);
+            const matches = this.session.getAutoCompleteMatches(rawValue);
             this.renderAutoCompleteMenu(matches);
             if (matches.length === 0) return;
 
@@ -581,7 +470,7 @@ class ExplorerWindow extends XPWindow {
         });
 
         this.addressInput?.addEventListener("keydown", (e) => {
-            if (e.key === "Tab" && this.mode === "folder") {
+            if (e.key === "Tab" && this.session.mode === "folder") {
                 e.preventDefault();
                 this.stepCycle(e.shiftKey ? -1 : 1);
                 return;
@@ -615,13 +504,13 @@ class ExplorerWindow extends XPWindow {
                     this.closeAutoComplete();
                 } else {
                     this.closeAutoComplete();
-                    this.addressInput.value = this.getCurrentAddressValue();
+                    this.addressInput.value = this.session.getAddressValue();
                     this.addressInput.select();
                 }
             }
         });
 
-        this.backBtn?.addEventListener("click", () => this.goBack());
+        this.backBtn?.addEventListener("click", () => this.applyResult(this.session.goBack()));
 
         this.backMenuBtn?.addEventListener("click", (e) => {
             e.stopPropagation();
@@ -632,7 +521,7 @@ class ExplorerWindow extends XPWindow {
             }
         });
 
-        this.forwardBtn?.addEventListener("click", () => this.goForward());
+        this.forwardBtn?.addEventListener("click", () => this.applyResult(this.session.goForward()));
 
         this.forwardMenuBtn?.addEventListener("click", (e) => {
             e.stopPropagation();
@@ -643,33 +532,12 @@ class ExplorerWindow extends XPWindow {
             }
         });
 
-        this.stopBtn?.addEventListener("click", () => this.stopWeb());
-
-        this.refreshBtn?.addEventListener("click", () => this.refreshWeb());
-
-        this.homeBtn?.addEventListener("click", () => {
-            playSound(SOUNDS.START_NAVIGATION);
-            this.renderWeb();
-        });
-
-        this.upBtn?.addEventListener("click", () => this.goUp());
-
+        this.stopBtn?.addEventListener("click", () => this.applyResult(this.session.stopWeb()));
+        this.refreshBtn?.addEventListener("click", () => this.applyResult(this.session.refresh()));
+        this.homeBtn?.addEventListener("click", () => this.applyResult(this.session.goHome()));
+        this.upBtn?.addEventListener("click", () => this.applyResult(this.session.goUp()));
         this.goBtn?.addEventListener("click", () => this.navigateFromAddressBar());
     }
-}
-
-function explorerMatch(input, instance) {
-    if (input.mode === "web") {
-        if (instance.mode !== "web") return 0;
-        // Prefer the matching URL; otherwise reuse any live web window
-        return instance.webUrl === input.url && !instance.isWebError ? 2 : 1;
-    }
-    if (input.mode === "computer") {
-        return instance.mode === "computer" ? 1 : 0;
-    }
-    if (instance.mode !== "folder") return 0;
-    const path = input.path || DEFAULT_FOLDER_PATH;
-    return getPathString(instance.path).toLowerCase() === getPathString(path).toLowerCase() ? 1 : 0;
 }
 
 function activateExplorer(instance, input = {}, { isNew = false } = {}) {
@@ -679,39 +547,16 @@ function activateExplorer(instance, input = {}, { isNew = false } = {}) {
             instance.setMaximizedAppearance(true);
         }
     }
-
-    if (input.mode === "web") {
-        if (isNew) {
-            // Seed history with Home so Back works after a direct launch
-            instance.renderWeb();
-            if (input.url === HOME_URL && !input.isError) return;
-        } else if (
-            instance.webUrl === input.url &&
-            Boolean(instance.isWebError) === Boolean(input.isError)
-        ) {
-            return;
-        }
-        instance.showWebView({
-            url: input.url,
-            frameSrc: input.frameSrc,
-            isError: input.isError,
-            recordHistory: true
-        });
-        return;
+    for (const result of instance.session.activate(input, { isNew })) {
+        instance.applyResult(result);
     }
-    if (!isNew) return;
-    if (input.mode === "computer") {
-        instance.renderComputer();
-        return;
-    }
-    instance.renderFolder(input.path || DEFAULT_FOLDER_PATH);
 }
 
 export function defineExplorer({ onOpenFile = null } = {}) {
     define({
         id: "explorer",
         create: () => new ExplorerWindow({ onOpenFile }),
-        match: explorerMatch,
+        match: (input, instance) => instance.session.match(input),
         activate: activateExplorer,
         closeBehavior: "destroy"
     });

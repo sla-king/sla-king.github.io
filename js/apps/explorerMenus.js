@@ -1,32 +1,15 @@
-import {
-    HOME_PATH,
-    getNode,
-    isFolderNode,
-    isUrlFile,
-    parseUrlFileContent
-} from '../filesystem.js';
-import { isHiddenExplorerItem } from './explorerPresentation.js';
-import { showAboutInternetExplorer, showShellAbout } from '../os/DialogManager.js';
-import { SOUNDS, playSound } from '../os/AudioMixer.js';
-
-function getGoToMenuItems(explorer) {
+function getGoToMenuItems(ctx) {
     return [
-        { label: "Back", disabled: () => explorer.historyIndex <= 0, onClick: () => explorer.goBack() },
-        { label: "Forward", disabled: () => explorer.historyIndex >= explorer.history.length - 1, onClick: () => explorer.goForward() },
-        { label: "Up One Level", disabled: () => explorer.mode !== "folder", onClick: () => explorer.goUp() },
+        { label: "Back", disabled: () => !ctx.getSnapshot().nav.canGoBack, onClick: ctx.onGoBack },
+        { label: "Forward", disabled: () => !ctx.getSnapshot().nav.canGoForward, onClick: ctx.onGoForward },
+        { label: "Up One Level", disabled: () => !ctx.getSnapshot().nav.canGoUp, onClick: ctx.onGoUp },
         { type: "divider" },
-        {
-            label: "Home Page",
-            onClick: () => {
-                playSound(SOUNDS.START_NAVIGATION);
-                explorer.renderWeb();
-            }
-        }
+        { label: "Home Page", onClick: ctx.onHome }
     ];
 }
 
-function getFileMenuItems(explorer) {
-    if (explorer.mode === "web") {
+function getFileMenuItems(ctx) {
+    if (ctx.getSnapshot().mode === "web") {
         return [
             { label: "New", hasSubmenu: true, disabled: true },
             { label: "Open...", shortcut: "Ctrl+O", disabled: true },
@@ -43,7 +26,7 @@ function getFileMenuItems(explorer) {
             { type: "divider" },
             { label: "Properties", disabled: true },
             { label: "Work Offline", disabled: true },
-            { label: "Close", onClick: () => explorer.close() }
+            { label: "Close", onClick: ctx.onClose }
         ];
     }
     return [
@@ -55,12 +38,12 @@ function getFileMenuItems(explorer) {
         { label: "Properties", disabled: true },
         { type: "divider" },
         { label: "Work Offline", disabled: true },
-        { label: "Close", onClick: () => explorer.close() }
+        { label: "Close", onClick: ctx.onClose }
     ];
 }
 
-function getEditMenuItems(explorer) {
-    if (explorer.mode === "web") {
+function getEditMenuItems(ctx) {
+    if (ctx.getSnapshot().mode === "web") {
         return [
             { label: "Cut", shortcut: "Ctrl+X", disabled: true },
             { label: "Copy", shortcut: "Ctrl+C", disabled: true },
@@ -84,23 +67,23 @@ function getEditMenuItems(explorer) {
     ];
 }
 
-function getViewMenuItems(explorer) {
-    const goToItem = { label: "Go To", submenu: getGoToMenuItems(explorer) };
+function getViewMenuItems(ctx) {
+    const goToItem = { label: "Go To", submenu: getGoToMenuItems(ctx) };
     const statusBarItem = {
         label: "Status Bar",
-        checked: () => explorer.isStatusBarVisible(),
-        onClick: () => explorer.toggleStatusBar()
+        checked: ctx.isStatusBarVisible,
+        onClick: ctx.onToggleStatusBar
     };
 
-    if (explorer.mode === "web") {
+    if (ctx.getSnapshot().mode === "web") {
         return [
             { label: "Toolbars", hasSubmenu: true, disabled: true },
             statusBarItem,
             { label: "Explorer Bar", hasSubmenu: true, disabled: true },
             { type: "divider" },
             goToItem,
-            { label: "Stop", shortcut: "Esc", onClick: () => explorer.stopWeb() },
-            { label: "Refresh", shortcut: "F5", onClick: () => explorer.refreshWeb() },
+            { label: "Stop", shortcut: "Esc", onClick: ctx.onStop },
+            { label: "Refresh", shortcut: "F5", onClick: ctx.onRefresh },
             { type: "divider" },
             { label: "Text Size", hasSubmenu: true, disabled: true },
             { label: "Encoding", hasSubmenu: true, disabled: true },
@@ -125,48 +108,34 @@ function getViewMenuItems(explorer) {
         { type: "divider" },
         { label: "Choose Details...", disabled: true },
         goToItem,
-        { label: "Refresh", onClick: () => explorer.refreshCurrentView() }
+        { label: "Refresh", onClick: ctx.onRefresh }
     ];
 }
 
-function buildFavoritesItems(explorer, folderPath = [...HOME_PATH, "Favorites"]) {
-    const folderNode = getNode(folderPath);
-    if (!isFolderNode(folderNode)) return [];
-
-    const entries = Object.entries(folderNode)
-        .filter(([name, value]) => !isHiddenExplorerItem(folderPath, name, value))
-        .sort(([nameA, nodeA], [nameB, nodeB]) => {
-            const aIsFolder = isFolderNode(nodeA);
-            const bIsFolder = isFolderNode(nodeB);
-            if (aIsFolder !== bIsFolder) return aIsFolder ? -1 : 1;
-            return nameA.localeCompare(nameB, undefined, { sensitivity: "base" });
-        });
-
-    return entries.map(([name, value]) => {
-        const entryPath = [...folderPath, name];
-        if (isFolderNode(value)) {
+function mapFavoriteEntries(entries, ctx) {
+    return entries.map((entry) => {
+        if (entry.kind === "folder") {
             return {
-                label: name,
-                submenu: buildFavoritesItems(explorer, entryPath)
+                label: entry.label,
+                submenu: mapFavoriteEntries(entry.children, ctx)
             };
         }
-        if (isUrlFile(name)) {
-            const url = parseUrlFileContent(value.content);
+        if (entry.kind === "url") {
             return {
-                label: name.replace(/\.url$/i, ""),
-                disabled: !url,
-                onClick: () => explorer.openWebUrl(url)
+                label: entry.label,
+                disabled: !entry.url,
+                onClick: () => ctx.onOpenWebUrl(entry.url)
             };
         }
         return {
-            label: name,
-            onClick: () => explorer.openFile(entryPath, value, { autoplay: true })
+            label: entry.label,
+            onClick: () => ctx.onOpenFile(entry.path, entry.node)
         };
     });
 }
 
-function getFavoritesMenuItems(explorer) {
-    const favoriteItems = buildFavoritesItems(explorer);
+function getFavoritesMenuItems(ctx) {
+    const favoriteItems = mapFavoriteEntries(ctx.getFavorites(), ctx);
     return [
         { label: "Add to Favorites...", disabled: true },
         { label: "Organize Favorites...", disabled: true },
@@ -174,8 +143,8 @@ function getFavoritesMenuItems(explorer) {
     ];
 }
 
-function getToolsMenuItems(explorer) {
-    if (explorer.mode === "web") {
+function getToolsMenuItems(ctx) {
+    if (ctx.getSnapshot().mode === "web") {
         return [
             { label: "Mail and News", hasSubmenu: true, disabled: true },
             { label: "Pop-up Blocker", hasSubmenu: true, disabled: true },
@@ -198,8 +167,8 @@ function getToolsMenuItems(explorer) {
     ];
 }
 
-function getHelpMenuItems(explorer) {
-    if (explorer.mode === "web") {
+function getHelpMenuItems(ctx) {
+    if (ctx.getSnapshot().mode === "web") {
         return [
             { label: "Contents and Index", disabled: true },
             { label: "Tip of the Day", disabled: true },
@@ -207,24 +176,24 @@ function getHelpMenuItems(explorer) {
             { label: "Online Support", disabled: true },
             { label: "Send Feedback", disabled: true },
             { type: "divider" },
-            { label: "About Internet Explorer", onClick: () => showAboutInternetExplorer(explorer.id) }
+            { label: "About Internet Explorer", onClick: ctx.onShowAboutIe }
         ];
     }
     return [
         { label: "Help and Support Center", disabled: true },
         { type: "divider" },
         { label: "Is this copy of Windows legal?", disabled: true },
-        { label: "About Windows", onClick: () => showShellAbout("windows", explorer.id) }
+        { label: "About Windows", onClick: ctx.onShowWindowsAbout }
     ];
 }
 
-export function getExplorerMenus(explorer) {
+export function getExplorerMenus(ctx) {
     return [
-        { label: "File", items: () => getFileMenuItems(explorer) },
-        { label: "Edit", items: () => getEditMenuItems(explorer) },
-        { label: "View", items: () => getViewMenuItems(explorer) },
-        { label: "Favorites", items: () => getFavoritesMenuItems(explorer) },
-        { label: "Tools", items: () => getToolsMenuItems(explorer) },
-        { label: "Help", items: () => getHelpMenuItems(explorer) }
+        { label: "File", items: () => getFileMenuItems(ctx) },
+        { label: "Edit", items: () => getEditMenuItems(ctx) },
+        { label: "View", items: () => getViewMenuItems(ctx) },
+        { label: "Favorites", items: () => getFavoritesMenuItems(ctx) },
+        { label: "Tools", items: () => getToolsMenuItems(ctx) },
+        { label: "Help", items: () => getHelpMenuItems(ctx) }
     ];
 }
