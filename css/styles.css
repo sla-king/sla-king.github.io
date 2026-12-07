@@ -173,12 +173,29 @@ button.xp-reset-btn:not(:disabled) {
 }
 
 .explorer-window .xp-status-bar-web {
+    --xp-web-right-w: 370px;
+    position: relative;
     justify-content: flex-end;
+    gap: 0;
     overflow: hidden;
 }
 
 .explorer-window .xp-status-bar-web .xp-status-message {
-    flex: 1 0 auto;
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    z-index: 0;
+    box-sizing: border-box;
+    width: calc(100% - var(--xp-web-right-w));
+    min-width: max-content;
+}
+
+.explorer-window .xp-status-bar-web .xp-status-field:not(.xp-status-message) {
+    position: relative;
+    z-index: 1;
+    background-color: #ece9d8;
+    border-left: 2px solid #ece9d8;
 }
 
 .explorer-window .xp-status-bar-web .xp-status-pane {
