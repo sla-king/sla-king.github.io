@@ -1,4 +1,4 @@
-import { blurAllWindows, initWindowManager, isClickInsideAnyWindow } from './os/windowManager.js';
+import { blurAllWindows, getSafeViewportBounds, initWindowManager, isClickInsideAnyWindow } from './os/windowManager.js';
 import { SOUNDS, audioMixer, playSound } from './os/AudioMixer.js';
 import { initDialogs, openLinkDialog } from './os/DialogManager.js';
 import { PowerSessionManager } from './os/PowerSessionManager.js';
@@ -101,7 +101,9 @@ document.addEventListener("pointerdown", (e) => {
     const clickedVolume = trayVolume.containsTarget(e.target);
     const clickedTaskbar = Boolean(taskbar?.contains(e.target));
 
-    if (!clickedWindow) blurAllWindows();
+    if (!clickedWindow && !clickedTaskbar && !clickedMenu && !clickedVolume) {
+        blurAllWindows();
+    }
 
     if (e.button === 0 && !clickedWindow && !clickedMenu && !clickedVolume && !clickedTaskbar && selectionBox) {
         selectState = { startX: e.clientX, startY: e.clientY };
@@ -118,8 +120,9 @@ document.addEventListener("pointerdown", (e) => {
 document.addEventListener("pointermove", (e) => {
     if (!selectState || !selectionBox) return;
 
-    const currentX = Math.max(0, Math.min(e.clientX, window.innerWidth));
-    const currentY = Math.max(0, Math.min(e.clientY, window.innerHeight - 30));
+    const bounds = getSafeViewportBounds();
+    const currentX = Math.max(bounds.left, Math.min(e.clientX, bounds.right));
+    const currentY = Math.max(bounds.top, Math.min(e.clientY, bounds.bottom));
 
     const left = Math.min(selectState.startX, currentX);
     const top = Math.min(selectState.startY, currentY);

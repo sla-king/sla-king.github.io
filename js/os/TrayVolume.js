@@ -1,5 +1,5 @@
 import { SOUNDS, audioMixer, playSound } from './AudioMixer.js';
-import { blurAllWindows, registerDismissiblePopup } from './windowManager.js';
+import { blurAllWindows, getSafeViewportBounds, registerDismissiblePopup } from './windowManager.js';
 
 // Handles the taskbar volume icon and popup slider
 export class TrayVolume {
@@ -14,10 +14,10 @@ export class TrayVolume {
     init() {
         audioMixer.subscribe((state) => this.syncUI(state));
 
-        this.trayBtn?.addEventListener("pointerdown", (e) => {
+        this.trayBtn?.addEventListener("click", (e) => {
             e.stopPropagation();
-            blurAllWindows();
             if (this.popup?.hidden) {
+                blurAllWindows();
                 this.open();
             } else {
                 this.close();
@@ -78,10 +78,11 @@ export class TrayVolume {
         this.trayBtn.setAttribute("aria-expanded", "true");
 
         const btnRect = this.trayBtn.getBoundingClientRect();
+        const bounds = getSafeViewportBounds();
         const popupWidth = this.popup.offsetWidth || 92;
         const left = Math.max(
-            4,
-            Math.min(btnRect.left + (btnRect.width - popupWidth) / 2, window.innerWidth - popupWidth - 4)
+            bounds.left + 4,
+            Math.min(btnRect.left + (btnRect.width - popupWidth) / 2, bounds.right - popupWidth - 4)
         );
         this.popup.style.left = `${Math.round(left)}px`;
         this.popup.style.right = "auto";

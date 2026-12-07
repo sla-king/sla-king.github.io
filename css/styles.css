@@ -2,6 +2,12 @@
 
 :root {
     color-scheme: light;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --taskbar-h: 30px;
+    --safe-desktop-h: calc(100dvh - var(--safe-top) - var(--safe-bottom) - var(--taskbar-h));
 }
 
 /* === Desktop & Windows === */
@@ -15,6 +21,8 @@ html {
 body {
     background: #245edb url('../assets/bliss.jpg') center center / cover no-repeat fixed;
     margin: 0;
+    padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+    box-sizing: border-box;
     min-height: 100vh;
     min-height: 100dvh;
     overflow: hidden;
@@ -51,13 +59,14 @@ button.xp-reset-btn:not(:disabled) {
 
 /* Window Frame */
 .window {
-    --w: min(var(--win-w, 680px), 95vw);
-    --h: min(var(--win-h, 390px), calc(100dvh - 60px));
+    --safe-w: calc(100% - var(--safe-left) - var(--safe-right));
+    --w: min(var(--win-w, 680px), calc(var(--safe-w) * 0.95));
+    --h: min(var(--win-h, 390px), calc(var(--safe-desktop-h) - 16px));
     width: var(--w);
     height: var(--h);
     position: absolute;
-    top: calc(50vh - (var(--h) / 2) - 15px);
-    left: calc(50vw - (var(--w) / 2));
+    top: calc(var(--safe-top) + ((var(--safe-desktop-h) - var(--h)) / 2));
+    left: calc(var(--safe-left) + ((var(--safe-w) - var(--w)) / 2));
     display: flex;
     flex-direction: column;
     background-color: #0831d9;
@@ -65,10 +74,10 @@ button.xp-reset-btn:not(:disabled) {
 }
 
 .window.maximized {
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: calc(100dvh - 30px);
+    top: var(--safe-top);
+    left: var(--safe-left);
+    width: var(--safe-w);
+    height: var(--safe-desktop-h);
     border-radius: 0;
 }
 
@@ -339,14 +348,16 @@ button.xp-reset-btn:not(:disabled) {
 .start-menu {
     display: none;
     position: fixed;
-    bottom: 30px;
-    left: 0;
-    width: min(410px, 95vw);
+    bottom: calc(var(--taskbar-h) + var(--safe-bottom));
+    left: var(--safe-left);
+    width: min(410px, calc(100% - var(--safe-left) - var(--safe-right)));
+    max-height: var(--safe-desktop-h);
     background-color: #ffffff;
     border: 2px solid #0831d9;
     border-bottom: none;
     border-radius: 8px 8px 0 0;
     box-shadow: 2px -2px 10px rgba(0, 0, 0, 0.4);
+    box-sizing: border-box;
     z-index: 999;
     font-family: 'Tahoma', sans-serif;
     user-select: none;
@@ -358,6 +369,7 @@ button.xp-reset-btn:not(:disabled) {
 }
 
 .start-menu-header {
+    flex-shrink: 0;
     background: linear-gradient(to bottom, #0058ee 0%, #3f8cf3 9%, #0058ee 18%, #0058ee 92%, #002ea3 100%);
     padding: 6px 8px;
     display: flex;
@@ -382,8 +394,11 @@ button.xp-reset-btn:not(:disabled) {
 
 .start-menu-body {
     display: flex;
-    background-color: #ffffff;
+    flex: 1 1 auto;
     min-height: min(280px, 60vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: linear-gradient(to right, #ffffff 0 50%, #d3e5fa 50% 100%);
 }
 
 .start-menu-left,
@@ -412,6 +427,7 @@ button.xp-reset-btn:not(:disabled) {
     display: flex;
     align-items: center;
     white-space: nowrap;
+    touch-action: manipulation;
 }
 
 .start-menu-left .menu-icon {
@@ -488,11 +504,15 @@ button.xp-reset-btn:not(:disabled) {
 
 .start-submenu {
     display: none;
-    position: absolute;
-    left: 100%;
-    top: -1px;
+    position: fixed;
+    left: 0;
+    top: 0;
     min-width: 140px;
-    max-width: 240px;
+    max-width: min(240px, calc(100% - var(--safe-left) - var(--safe-right) - 8px));
+    max-height: calc(var(--safe-desktop-h) - 8px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    box-sizing: border-box;
     background-color: #ffffff;
     color: #000000;
     font-weight: normal;
@@ -504,8 +524,8 @@ button.xp-reset-btn:not(:disabled) {
 }
 
 .start-submenu-bottom {
-    top: auto;
-    bottom: 0;
+    top: 0;
+    bottom: auto;
 }
 
 .start-all-programs-divider {
@@ -544,6 +564,7 @@ button.xp-reset-btn:not(:disabled) {
 .start-submenu-item {
     color: #000000;
     cursor: pointer;
+    touch-action: manipulation;
 }
 
 .start-submenu-item span {
@@ -576,6 +597,7 @@ button.xp-reset-btn:not(:disabled) {
 }
 
 .start-menu-footer {
+    flex-shrink: 0;
     height: 38px;
     padding: 0 10px;
     background: linear-gradient(to bottom, #3f8cf3 0%, #245edb 100%);
@@ -595,6 +617,7 @@ button.xp-reset-btn:not(:disabled) {
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    touch-action: manipulation;
 }
 
 .start-menu-footer .start-footer-btn:hover,
@@ -620,6 +643,43 @@ button.xp-reset-btn:not(:disabled) {
     object-fit: contain;
     display: block;
     filter: drop-shadow(1px 1px 1px rgba(0, 0, 0, 0.35));
+}
+
+@media (max-height: 460px) {
+    .start-menu-header {
+        padding: 4px 8px;
+        font-size: 13px;
+    }
+
+    .user-avatar {
+        width: 32px;
+        height: 32px;
+        margin-right: 8px;
+    }
+
+    .start-menu-body {
+        min-height: 0;
+    }
+
+    .menu-item,
+    .right-item {
+        padding: 4px 8px;
+    }
+
+    .start-menu-left .menu-icon {
+        width: 24px;
+        height: 24px;
+    }
+
+    .start-menu-right .menu-icon {
+        width: 20px;
+        height: 20px;
+        margin-right: 6px;
+    }
+
+    .start-menu-footer {
+        height: 32px;
+    }
 }
 
 /* === Power Dialogs & System Screens === */
@@ -1209,7 +1269,9 @@ body.xp-wallpaper-only .window {
     bottom: 0;
     left: 0;
     width: 100%;
-    height: 30px;
+    height: calc(var(--taskbar-h) + var(--safe-bottom));
+    padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
+    box-sizing: border-box;
     background: linear-gradient(to bottom, #245edb 0%, #3f8cf3 9%, #245edb 18%, #245edb 92%, #1941a5 100%);
     display: flex;
     align-items: center;
@@ -1233,6 +1295,7 @@ body.xp-wallpaper-only .window {
     cursor: pointer;
     box-shadow: inset -1px 0 1px rgba(255, 255, 255, 0.4);
     user-select: none;
+    touch-action: manipulation;
     flex-shrink: 0;
 }
 
@@ -1249,6 +1312,7 @@ body.xp-wallpaper-only .window {
     flex: 1;
     min-width: 0;
     overflow-x: auto;
+    touch-action: pan-x;
     -ms-overflow-style: none;
     scrollbar-width: none;
 }
@@ -1274,6 +1338,7 @@ body.xp-wallpaper-only .window {
     box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.3);
     outline: none;
     user-select: none;
+    touch-action: manipulation;
 }
 
 .taskbar-item span:last-child {
@@ -1342,8 +1407,8 @@ body.xp-wallpaper-only .window {
 /* Taskbar Volume Slider */
 .xp-volume-popup {
     position: fixed;
-    bottom: 32px;
-    right: 24px;
+    bottom: calc(var(--taskbar-h) + var(--safe-bottom) + 2px);
+    right: calc(var(--safe-right) + 24px);
     width: 92px;
     padding: 10px 10px 12px 10px;
     background-color: #ece9d8;

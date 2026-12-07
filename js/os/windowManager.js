@@ -83,12 +83,31 @@ export function bridgeIframePointerDown(frameEl) {
     return { attach, detach };
 }
 
+export function getSafeViewportBounds() {
+    const styles = getComputedStyle(document.body);
+    const left = parseFloat(styles.paddingLeft) || 0;
+    const rightInset = parseFloat(styles.paddingRight) || 0;
+    const top = parseFloat(styles.paddingTop) || 0;
+    const bottomInset = parseFloat(styles.paddingBottom) || 0;
+    const right = Math.max(left, window.innerWidth - rightInset);
+    const bottom = Math.max(top, window.innerHeight - bottomInset - TASKBAR_HEIGHT);
+    return {
+        left,
+        top,
+        right,
+        bottom,
+        width: Math.max(0, right - left),
+        height: Math.max(0, bottom - top)
+    };
+}
+
 function clampToScreen(winEl) {
     const rect = winEl.getBoundingClientRect();
-    const maxX = Math.max(0, window.innerWidth - winEl.offsetWidth);
-    const maxY = Math.max(0, window.innerHeight - winEl.offsetHeight - TASKBAR_HEIGHT);
-    winEl.style.left = `${Math.max(0, Math.min(rect.left, maxX))}px`;
-    winEl.style.top = `${Math.max(0, Math.min(rect.top, maxY))}px`;
+    const bounds = getSafeViewportBounds();
+    const maxX = Math.max(bounds.left, bounds.right - winEl.offsetWidth);
+    const maxY = Math.max(bounds.top, bounds.bottom - winEl.offsetHeight);
+    winEl.style.left = `${Math.max(bounds.left, Math.min(rect.left, maxX))}px`;
+    winEl.style.top = `${Math.max(bounds.top, Math.min(rect.top, maxY))}px`;
 }
 
 function getTaskbarTransform(winEl, taskEl) {
@@ -103,15 +122,16 @@ function getTaskbarTransform(winEl, taskEl) {
 
 function getDefaultRestoreRect(winEl) {
     const styles = getComputedStyle(winEl);
+    const bounds = getSafeViewportBounds();
     const cssW = parseInt(styles.getPropertyValue("--win-w")) || 680;
     const cssH = parseInt(styles.getPropertyValue("--win-h")) || 390;
-    const width = Math.min(cssW, window.innerWidth * 0.95);
-    const height = Math.min(cssH, window.innerHeight - 60);
+    const width = Math.min(cssW, bounds.width * 0.95);
+    const height = Math.min(cssH, Math.max(0, bounds.height - 16));
     return {
         width,
         height,
-        left: Math.max(0, (window.innerWidth - width) / 2),
-        top: Math.max(0, (window.innerHeight - TASKBAR_HEIGHT - height) / 2)
+        left: Math.max(bounds.left, bounds.left + (bounds.width - width) / 2),
+        top: Math.max(bounds.top, bounds.top + (bounds.height - height) / 2)
     };
 }
 
@@ -283,8 +303,9 @@ export function centerWindow(id) {
     const app = windows.get(id);
     if (!app) return;
     const { winEl } = app;
-    winEl.style.left = `${Math.max(0, (window.innerWidth - winEl.offsetWidth) / 2)}px`;
-    winEl.style.top = `${Math.max(0, (window.innerHeight - TASKBAR_HEIGHT - winEl.offsetHeight) / 2)}px`;
+    const bounds = getSafeViewportBounds();
+    winEl.style.left = `${Math.max(bounds.left, bounds.left + (bounds.width - winEl.offsetWidth) / 2)}px`;
+    winEl.style.top = `${Math.max(bounds.top, bounds.top + (bounds.height - winEl.offsetHeight) / 2)}px`;
 }
 
 export function toggleMaximize(id) {
@@ -321,10 +342,10 @@ export function toggleMaximize(id) {
             height: currentRect.height
         };
         Object.assign(winEl.style, {
-            left: "0px",
-            top: "0px",
-            width: "100vw",
-            height: `calc(100dvh - ${TASKBAR_HEIGHT}px)`
+            left: "",
+            top: "",
+            width: "",
+            height: ""
         });
     } else {
         const target = app.savedRect || getDefaultRestoreRect(winEl);
@@ -598,7 +619,7 @@ export function registerWindow({
     }
 
     if (taskEl) {
-        taskEl.addEventListener("pointerdown", (e) => {
+        taskEl.addEventListener("click", (e) => {
             e.stopPropagation();
             if (appEntry.blockedBy) {
                 e.preventDefault();
@@ -636,7 +657,9 @@ export function initWindowManager() {
             const { dir, startX, startY, startRect } = resizeState;
             const dx = e.clientX - startX;
             const dy = e.clientY - startY;
-            const maxBottom = window.innerHeight - TASKBAR_HEIGHT;
+            const bounds = getSafeViewportBounds();
+            const minWidth = Math.min(MIN_WIDTH, bounds.width);
+            const minHeight = Math.min(MIN_HEIGHT, bounds.height);
 
             let left = startRect.left;
             let top = startRect.top;
@@ -644,17 +667,17 @@ export function initWindowManager() {
             let height = startRect.height;
 
             if (dir.includes("e")) {
-                width = Math.max(MIN_WIDTH, Math.min(startRect.width + dx, window.innerWidth - left));
+                width = Math.max(minWidth, Math.min(startRect.width + dx, bounds.right - left));
             }
             if (dir.includes("s")) {
-                height = Math.max(MIN_HEIGHT, Math.min(startRect.height + dy, maxBottom - top));
+                height = Math.max(minHeight, Math.min(startRect.height + dy, bounds.bottom - top));
             }
             if (dir.includes("w")) {
-                left = Math.max(0, Math.min(startRect.left + dx, startRect.right - MIN_WIDTH));
+                left = Math.max(bounds.left, Math.min(startRect.left + dx, startRect.right - minWidth));
                 width = startRect.right - left;
             }
             if (dir.includes("n")) {
-                top = Math.max(0, Math.min(startRect.top + dy, startRect.bottom - MIN_HEIGHT));
+                top = Math.max(bounds.top, Math.min(startRect.top + dy, startRect.bottom - minHeight));
                 height = startRect.bottom - top;
             }
 
@@ -696,4 +719,11 @@ export function initWindowManager() {
 
     document.addEventListener("pointerup", endPointerInteraction);
     document.addEventListener("pointercancel", endPointerInteraction);
+    window.addEventListener("resize", () => {
+        for (const { winEl } of windows.values()) {
+            if (winEl.style.display !== "none" && !winEl.classList.contains("maximized")) {
+                clampToScreen(winEl);
+            }
+        }
+    });
 }
