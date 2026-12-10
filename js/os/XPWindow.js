@@ -25,7 +25,8 @@ export class XPWindow {
         statusBarFields = null,
         statusBarMessage = "Ready",
         statusBarInfo = "",
-        ownerId = null
+        ownerId = null,
+        modal = true
     } = {}) {
         let element = winEl;
 
@@ -71,6 +72,7 @@ export class XPWindow {
             id: this.id,
             winEl: this.winEl,
             ownerId,
+            modal,
             resizable,
             maximizable,
             showInTaskbar,

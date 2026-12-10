@@ -1564,7 +1564,9 @@ body.xp-wallpaper-only .window {
 }
 
 #xp-error-window {
-    --win-w: 420px;
+    width: fit-content;
+    min-width: 175px;
+    max-width: min(420px, calc(var(--safe-w) * 0.95));
     height: auto;
 }
 
@@ -2042,12 +2044,8 @@ body.xp-wallpaper-only .window {
 
 .xp-error-content {
     display: flex;
-    align-items: flex-start;
-    gap: 14px;
-}
-
-.xp-link-content {
     align-items: center;
+    gap: 14px;
 }
 
 .xp-error-icon {
@@ -2059,17 +2057,17 @@ body.xp-wallpaper-only .window {
     user-select: none;
 }
 
+.xp-error-icon[hidden] {
+    display: none;
+}
+
 #xp-error-message,
 #xp-link-message {
-    margin: 2px 0 0 0;
+    margin: 0;
     line-height: 1.4;
     color: #000000;
     user-select: text;
     word-break: break-word;
-}
-
-#xp-link-message {
-    margin-top: 0;
 }
 
 .xp-error-actions {
@@ -2629,6 +2627,191 @@ body.xp-wallpaper-only .window {
 .notepad-textarea::-webkit-scrollbar-corner,
 .notepad-textarea::-webkit-resizer {
     cursor: default;
+}
+
+.notepad-find-dialog {
+    --win-w: 368px;
+    height: auto;
+}
+
+.notepad-replace-dialog {
+    --win-w: 376px;
+    height: auto;
+}
+
+.notepad-goto-dialog {
+    --win-w: 256px;
+    height: auto;
+}
+
+.notepad-dialog-body {
+    height: auto;
+    background-color: #ece9d8;
+    color: #000000;
+    padding: 11px 11px 12px;
+    font-family: 'Tahoma', sans-serif;
+    font-size: 11px;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.notepad-dialog-main {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.notepad-dialog-fields {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.notepad-dialog-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.notepad-find-dialog .notepad-dialog-label {
+    width: 56px;
+    flex-shrink: 0;
+}
+
+.notepad-replace-dialog .notepad-dialog-label {
+    width: 72px;
+    flex-shrink: 0;
+}
+
+.notepad-dialog input[type="text"] {
+    flex: 1;
+    min-width: 0;
+    height: 21px;
+    padding: 2px 4px;
+    box-sizing: border-box;
+    font-family: 'Tahoma', sans-serif;
+    font-size: 11px;
+}
+
+.notepad-find-options {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 2px;
+}
+
+.notepad-replace-options {
+    margin-top: 10px;
+}
+
+.notepad-checkbox-wrap,
+.notepad-radio-wrap {
+    display: inline-flex;
+    align-items: center;
+}
+
+.notepad-direction-box {
+    margin: 0;
+    padding: 4px 10px 7px;
+    border-radius: 3px;
+    background: transparent;
+}
+
+.notepad-direction-box legend {
+    color: #0046d5;
+    font-size: 11px;
+}
+
+.notepad-direction-radios {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.notepad-dialog-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.notepad-dialog-buttons button,
+.notepad-goto-actions button {
+    min-width: 75px;
+    min-height: 23px;
+    font-family: 'Tahoma', sans-serif;
+    font-size: 11px;
+}
+
+.notepad-dialog-buttons button:not(:disabled),
+.notepad-goto-actions button:not(:disabled) {
+    color: #000000;
+}
+
+.notepad-dialog-buttons button:disabled,
+.notepad-goto-actions button:disabled {
+    color: #a0a099;
+    cursor: default;
+}
+
+.notepad-goto-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.notepad-goto-row span {
+    flex-shrink: 0;
+}
+
+.notepad-goto-actions {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    margin-top: 12px;
+}
+
+.notepad-dialog.is-help-mode,
+.notepad-dialog.is-help-mode * {
+    cursor: help !important;
+}
+
+.notepad-help-tooltip {
+    position: fixed;
+    z-index: 10000;
+    max-width: 320px;
+    padding: 5px 8px;
+    background-color: #ffffe1;
+    border: 1px solid #000000;
+    box-shadow: 2px 2px 3px rgba(0, 0, 0, 0.25);
+    font-family: 'Tahoma', sans-serif;
+    font-size: 11px;
+    line-height: 1.35;
+    color: #000000;
+    pointer-events: none;
+    user-select: none;
+}
+
+.notepad-number-balloon {
+    padding: 8px 11px;
+}
+
+.notepad-number-balloon .xp-power-balloon-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 5px;
+}
+
+.notepad-number-balloon-icon {
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+    display: block;
+    flex-shrink: 0;
 }
 
 /* Internet Explorer Web Page */

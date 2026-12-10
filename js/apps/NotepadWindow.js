@@ -2,6 +2,7 @@ import { XPWindow } from '../os/XPWindow.js';
 import { MenuBar } from '../os/MenuBar.js';
 import { define, open } from '../os/AppHost.js';
 import { showErrorDialog, showShellAbout } from '../os/DialogManager.js';
+import { NotepadDialogs } from './notepadDialogs.js';
 import {
     HOME_PATH,
     getPathString,
@@ -95,6 +96,7 @@ class NotepadWindow extends XPWindow {
         this.textarea = this.winEl.querySelector(".notepad-textarea");
         this.filePath = null;
         this.fileName = "Untitled.txt";
+        this.dialogs = new NotepadDialogs(this);
         this.menuBar = new MenuBar({
             containerEl: this.bodyEl,
             insertBeforeEl: this.textarea,
@@ -183,22 +185,30 @@ class NotepadWindow extends XPWindow {
                         {
                             label: "Find...",
                             shortcut: "Ctrl+F",
-                            disabled: true
+                            disabled: () => !this.textarea,
+                            onShortcut: () => this.dialogs.openFind(),
+                            onClick: () => this.dialogs.openFind()
                         },
                         {
                             label: "Find Next",
                             shortcut: "F3",
-                            disabled: true
+                            disabled: () => !this.textarea,
+                            onShortcut: () => this.dialogs.findNext(),
+                            onClick: () => this.dialogs.findNext()
                         },
                         {
                             label: "Replace...",
                             shortcut: "Ctrl+H",
-                            disabled: true
+                            disabled: () => !this.textarea,
+                            onShortcut: () => this.dialogs.openReplace(),
+                            onClick: () => this.dialogs.openReplace()
                         },
                         {
                             label: "Go To...",
                             shortcut: "Ctrl+G",
-                            disabled: true
+                            disabled: () => !this.textarea,
+                            onShortcut: () => this.dialogs.openGoto(),
+                            onClick: () => this.dialogs.openGoto()
                         },
                         { type: "divider" },
                         {
@@ -312,6 +322,7 @@ class NotepadWindow extends XPWindow {
     }
 
     onClose() {
+        this.dialogs?.destroy();
         this.menuBar?.destroy();
         if (this.handleStatusPointerUp) {
             document.removeEventListener("pointermove", this.handleStatusPointerMove);

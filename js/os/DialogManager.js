@@ -65,6 +65,7 @@ class DialogManager {
         this.linkWin = null;
         this.aboutIeWin = null;
         this.aboutWin = null;
+        this.errorIcon = null;
         this.errorMessage = null;
         this.errorOkBtn = null;
         this.errorCloseHandler = null;
@@ -130,6 +131,7 @@ class DialogManager {
     }
 
     initErrorDialog() {
+        this.errorIcon = document.querySelector("#xp-error-window .xp-error-icon");
         this.errorMessage = document.getElementById("xp-error-message");
         const { win, okBtn } = this.initModalDialog({
             winId: "xp-error",
@@ -308,16 +310,27 @@ class DialogManager {
         };
     }
 
-    showError({ title = "Address Bar", message, ownerId, onAfterClose = null }) {
+    showError({
+        title = "Address Bar",
+        message,
+        ownerId,
+        onAfterClose = null,
+        icon = "assets/nav_error.png",
+        sound = SOUNDS.CRITICAL_STOP
+    }) {
         this.init();
         if (!this.errorWin || !this.errorMessage) return;
 
         this.errorCloseHandler = onAfterClose;
         this.errorWin.setTitle(title);
+        if (this.errorIcon) {
+            this.errorIcon.hidden = !icon;
+            if (icon) this.errorIcon.src = icon;
+        }
         this.errorMessage.textContent = message;
         this.errorWin.open({ ownerId });
         this.errorWin.center();
-        playSound(SOUNDS.CRITICAL_STOP);
+        if (sound) playSound(sound);
         requestAnimationFrame(() => this.errorOkBtn?.focus());
     }
 
@@ -442,6 +455,23 @@ export function showAddressError(target, ownerId, onAfterClose) {
 
 export function showErrorDialog(options) {
     dialogManager.showError(options);
+}
+
+export function showInfoDialog({
+    title = "Information",
+    icon = "assets/notepad_info.png",
+    sound = SOUNDS.ERROR,
+    ...rest
+}) {
+    dialogManager.showError({ title, icon, sound, ...rest });
+}
+
+export function showMessageDialog({
+    title = "Notepad",
+    sound = SOUNDS.DING,
+    ...rest
+}) {
+    dialogManager.showError({ title, icon: null, sound, ...rest });
 }
 
 export function showAboutInternetExplorer(ownerId) {

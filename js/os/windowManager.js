@@ -310,6 +310,14 @@ export function getWindowIdForElement(element) {
     return null;
 }
 
+function raiseOwnedWindows(ownerId) {
+    for (const [childId, child] of windows) {
+        if (child.activeOwnerId !== ownerId || child.winEl.style.display === "none") continue;
+        child.winEl.style.zIndex = ++zIndexCounter;
+        raiseOwnedWindows(childId);
+    }
+}
+
 export function bringToFront(id) {
     const targetApp = windows.get(id);
     if (!targetApp) return;
@@ -322,16 +330,22 @@ export function bringToFront(id) {
         return;
     }
 
+    const activeTaskId = targetApp.activeOwnerId && !targetApp.activeModal
+        ? targetApp.activeOwnerId
+        : id;
+
     windows.forEach((app, appId) => {
         const isTarget = appId === id;
         app.winEl.classList.toggle("unfocused", !isTarget);
-        app.taskEl?.classList.toggle("active", isTarget);
+        app.taskEl?.classList.toggle("active", appId === activeTaskId);
         if (isTarget) {
             app.winEl.style.zIndex = ++zIndexCounter;
         } else {
             app.onBlur?.();
         }
     });
+
+    raiseOwnedWindows(id);
 }
 
 export function blurAllWindows() {
@@ -414,10 +428,30 @@ export function toggleMaximize(id) {
     bringToFront(id);
 }
 
+function setOwnedWindowsHidden(ownerId, hide) {
+    for (const [childId, child] of windows) {
+        if (child.activeOwnerId !== ownerId) continue;
+        if (hide) {
+            if (child.winEl.style.display === "none") continue;
+            clearTimeout(child.animTimer);
+            child.winEl.style.display = "none";
+            child.winEl.classList.add("unfocused");
+            child.hiddenByOwner = true;
+            setOwnedWindowsHidden(childId, true);
+        } else if (child.hiddenByOwner) {
+            child.hiddenByOwner = false;
+            child.winEl.style.display = "flex";
+            clampToScreen(child.winEl);
+            setOwnedWindowsHidden(childId, false);
+        }
+    }
+}
+
 export function minimizeWindow(id) {
     const app = windows.get(id);
     if (!app || app.blockedBy || app.winEl.style.display === "none") return;
     const { winEl, taskEl } = app;
+    setOwnedWindowsHidden(id, true);
     playSound(SOUNDS.MINIMIZE);
     clearTimeout(app.animTimer);
 
@@ -440,6 +474,7 @@ export function restoreWindow(id) {
     const app = windows.get(id);
     if (!app) return;
     const { winEl, taskEl } = app;
+    setOwnedWindowsHidden(id, false);
     playSound(SOUNDS.RESTORE);
     clearTimeout(app.animTimer);
 
@@ -497,11 +532,14 @@ export function openWindow(id, options = {}) {
     }
 
     const effectiveOwnerId = options.ownerId ?? app.ownerId ?? null;
-    if (app.activeOwnerId && app.activeOwnerId !== effectiveOwnerId) {
+    const isModal = Boolean(options.modal ?? app.modal);
+    app.hiddenByOwner = false;
+    if (app.activeOwnerId && app.activeModal && (app.activeOwnerId !== effectiveOwnerId || !isModal)) {
         setOwnerBlocked(app.activeOwnerId, null);
     }
     app.activeOwnerId = effectiveOwnerId;
-    if (effectiveOwnerId) {
+    app.activeModal = isModal;
+    if (effectiveOwnerId && isModal) {
         setOwnerBlocked(effectiveOwnerId, id);
     }
 
@@ -512,7 +550,7 @@ export function unregisterWindow(id) {
     const app = windows.get(id);
     if (!app) return;
     clearTimeout(app.animTimer);
-    if (app.activeOwnerId) {
+    if (app.activeOwnerId && app.activeModal) {
         setOwnerBlocked(app.activeOwnerId, null);
     }
     app.taskEl?.remove();
@@ -523,6 +561,12 @@ export function unregisterWindow(id) {
 export function closeWindow(id) {
     const app = windows.get(id);
     if (!app || app.blockedBy) return;
+    app.closing = true;
+    for (const [childId, child] of Array.from(windows.entries())) {
+        if (child.activeOwnerId !== id) continue;
+        child.blockedBy = null;
+        closeWindow(childId);
+    }
     clearTimeout(app.animTimer);
     app.winEl.style.display = "none";
     app.winEl.classList.remove("modal-flash");
@@ -531,10 +575,19 @@ export function closeWindow(id) {
         app.taskEl.classList.remove("active");
     }
     const ownerId = app.activeOwnerId;
+    const wasModal = app.activeModal;
     app.activeOwnerId = null;
+    app.activeModal = false;
+    app.hiddenByOwner = false;
+    app.closing = false;
     if (ownerId) {
-        setOwnerBlocked(ownerId, null);
-        bringToFront(ownerId);
+        if (wasModal) {
+            setOwnerBlocked(ownerId, null);
+        }
+        const owner = windows.get(ownerId);
+        if (owner && !owner.closing && owner.winEl.style.display !== "none") {
+            bringToFront(ownerId);
+        }
     }
     app.onClose?.(ownerId);
 }
@@ -557,6 +610,7 @@ export function registerWindow({
     onBlur,
     onBlockedFocus,
     ownerId = null,
+    modal = true,
     resizable = true,
     maximizable = true,
     showInTaskbar = true
@@ -590,7 +644,11 @@ export function registerWindow({
         btnMax,
         maximizable: canMaximize,
         ownerId,
+        modal: Boolean(modal),
         activeOwnerId: null,
+        activeModal: false,
+        hiddenByOwner: false,
+        closing: false,
         blockedBy: null,
         onClose,
         onBlur,
