@@ -222,7 +222,11 @@ class NotepadWindow extends XPWindow {
                 {
                     label: "Format",
                     items: [
-                        { label: "Word Wrap", disabled: true },
+                        {
+                            label: "Word Wrap",
+                            checked: () => this.textarea?.wrap !== "off",
+                            onClick: () => this.toggleWordWrap()
+                        },
                         { label: "Font...", disabled: true }
                     ]
                 },
@@ -319,6 +323,11 @@ class NotepadWindow extends XPWindow {
 
     focusEditor() {
         requestAnimationFrame(() => this.textarea?.focus());
+    }
+
+    toggleWordWrap() {
+        if (!this.textarea) return;
+        this.textarea.wrap = this.textarea.wrap === "off" ? "soft" : "off";
     }
 
     hasSelection() {

@@ -2604,6 +2604,16 @@ body.xp-wallpaper-only .window {
     box-sizing: border-box;
     background-color: #ffffff;
     color: #000000;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+.notepad-textarea[wrap="off"] {
+    white-space: pre;
+    overflow-wrap: normal;
+    overflow-x: auto;
 }
 
 /* Keep normal pointer over the scrollbar */
