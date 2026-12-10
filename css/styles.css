@@ -81,6 +81,10 @@ button.xp-reset-btn:not(:disabled) {
     border-radius: 0;
 }
 
+.window.maximized .resize-handle {
+    display: none;
+}
+
 .window .window-body {
     flex: 1;
     min-height: 0;

@@ -6,13 +6,63 @@ let initialized = false;
 
 const windows = new Map();
 let zIndexCounter = 10;
-let dragState = null;
-let resizeState = null;
+let pointerInteraction = null;
 
 const TASKBAR_HEIGHT = 30;
 const MIN_WIDTH = 360;
 const MIN_HEIGHT = 240;
+const DRAG_THRESHOLD_PX = 4;
 const RESIZE_DIRS = ["n", "s", "e", "w", "ne", "nw", "se", "sw"];
+
+function getTitleBarDragRect(winEl, appEntry, pointerX) {
+    const rect = winEl.getBoundingClientRect();
+    if (!winEl.classList.contains("maximized")) {
+        return { rect, geometryKeys: ["left", "top"] };
+    }
+    const restoreRect = appEntry.savedRect || getDefaultRestoreRect(winEl);
+    const ratioX = rect.width > 0
+        ? Math.max(0, Math.min(1, (pointerX - rect.left) / rect.width))
+        : 0.5;
+    return {
+        rect: {
+            left: pointerX - ratioX * restoreRect.width,
+            top: rect.top,
+            width: restoreRect.width,
+            height: restoreRect.height
+        },
+        geometryKeys: ["left", "top", "width", "height"]
+    };
+}
+
+function updateResizeOutline(dir, startRect, dx, dy) {
+    if (!outline) return;
+    const bounds = getSafeViewportBounds();
+    const minWidth = Math.min(MIN_WIDTH, bounds.width);
+    const minHeight = Math.min(MIN_HEIGHT, bounds.height);
+
+    let { left, top, width, height } = startRect;
+    if (dir.includes("e")) {
+        width = Math.max(minWidth, Math.min(startRect.width + dx, bounds.right - left));
+    }
+    if (dir.includes("s")) {
+        height = Math.max(minHeight, Math.min(startRect.height + dy, bounds.bottom - top));
+    }
+    if (dir.includes("w")) {
+        left = Math.max(bounds.left, Math.min(startRect.left + dx, startRect.right - minWidth));
+        width = startRect.right - left;
+    }
+    if (dir.includes("n")) {
+        top = Math.max(bounds.top, Math.min(startRect.top + dy, startRect.bottom - minHeight));
+        height = startRect.bottom - top;
+    }
+
+    Object.assign(outline.style, {
+        left: `${left}px`,
+        top: `${top}px`,
+        width: `${width}px`,
+        height: `${height}px`
+    });
+}
 
 function showDragOutline(rect) {
     if (!outline) return;
@@ -573,23 +623,34 @@ export function registerWindow({
         toggleMaximize(id);
     });
 
-    titleBar.addEventListener("pointerdown", (e) => {
-        if (e.target.closest(".title-bar-controls")) return;
+    const beginOutlineInteraction = (targetEl, e, { rect, geometryKeys, onMove }) => {
         bringToFront(id);
-        titleBar.setPointerCapture(e.pointerId);
-
-        const rect = winEl.getBoundingClientRect();
-        dragState = {
+        targetEl.setPointerCapture(e.pointerId);
+        pointerInteraction = {
             id,
             winEl,
+            active: false,
             startX: e.clientX,
             startY: e.clientY,
-            initialX: rect.left,
-            initialY: rect.top
+            initialRect: rect,
+            geometryKeys,
+            onMove
         };
+    };
 
-        showDragOutline(rect);
+    titleBar.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0 || e.target.closest(".title-bar-controls")) return;
         e.preventDefault();
+        const { rect, geometryKeys } = getTitleBarDragRect(winEl, appEntry, e.clientX);
+        beginOutlineInteraction(titleBar, e, {
+            rect,
+            geometryKeys,
+            onMove: (dx, dy) => {
+                if (!outline) return;
+                outline.style.left = `${rect.left + dx}px`;
+                outline.style.top = `${rect.top + dy}px`;
+            }
+        });
     });
 
     if (resizable) {
@@ -597,22 +658,15 @@ export function registerWindow({
             const handle = document.createElement("div");
             handle.className = `resize-handle resize-${dir}`;
             handle.addEventListener("pointerdown", (e) => {
+                if (e.button !== 0 || winEl.classList.contains("maximized")) return;
                 e.stopPropagation();
                 e.preventDefault();
-                bringToFront(id);
-                handle.setPointerCapture(e.pointerId);
-
                 const rect = winEl.getBoundingClientRect();
-                resizeState = {
-                    id,
-                    winEl,
-                    dir,
-                    startX: e.clientX,
-                    startY: e.clientY,
-                    startRect: rect
-                };
-
-                showDragOutline(rect);
+                beginOutlineInteraction(handle, e, {
+                    rect,
+                    geometryKeys: ["left", "top", "width", "height"],
+                    onMove: (dx, dy) => updateResizeOutline(dir, rect, dx, dy)
+                });
             });
             winEl.appendChild(handle);
         }
@@ -645,80 +699,42 @@ export function initWindowManager() {
     taskbarApps = document.getElementById("taskbar-apps");
 
     document.addEventListener("pointermove", (e) => {
-        if (dragState) {
-            if (outline) {
-                outline.style.left = `${dragState.initialX + (e.clientX - dragState.startX)}px`;
-                outline.style.top = `${dragState.initialY + (e.clientY - dragState.startY)}px`;
-            }
-            return;
+        if (!pointerInteraction) return;
+        const dx = e.clientX - pointerInteraction.startX;
+        const dy = e.clientY - pointerInteraction.startY;
+        if (!pointerInteraction.active) {
+            if (Math.hypot(dx, dy) <= DRAG_THRESHOLD_PX) return;
+            pointerInteraction.active = true;
+            showDragOutline(pointerInteraction.initialRect);
         }
-
-        if (resizeState) {
-            const { dir, startX, startY, startRect } = resizeState;
-            const dx = e.clientX - startX;
-            const dy = e.clientY - startY;
-            const bounds = getSafeViewportBounds();
-            const minWidth = Math.min(MIN_WIDTH, bounds.width);
-            const minHeight = Math.min(MIN_HEIGHT, bounds.height);
-
-            let left = startRect.left;
-            let top = startRect.top;
-            let width = startRect.width;
-            let height = startRect.height;
-
-            if (dir.includes("e")) {
-                width = Math.max(minWidth, Math.min(startRect.width + dx, bounds.right - left));
-            }
-            if (dir.includes("s")) {
-                height = Math.max(minHeight, Math.min(startRect.height + dy, bounds.bottom - top));
-            }
-            if (dir.includes("w")) {
-                left = Math.max(bounds.left, Math.min(startRect.left + dx, startRect.right - minWidth));
-                width = startRect.right - left;
-            }
-            if (dir.includes("n")) {
-                top = Math.max(bounds.top, Math.min(startRect.top + dy, startRect.bottom - minHeight));
-                height = startRect.bottom - top;
-            }
-
-            if (outline) {
-                Object.assign(outline.style, {
-                    left: `${left}px`,
-                    top: `${top}px`,
-                    width: `${width}px`,
-                    height: `${height}px`
-                });
-            }
-        }
+        pointerInteraction.onMove(dx, dy);
     });
 
-    const finishOutlineInteraction = (state, geometryKeys) => {
+    const endPointerInteraction = (commit) => {
+        const state = pointerInteraction;
+        pointerInteraction = null;
+        if (!state?.active) return;
+
+        if (outline) {
+            outline.style.display = "none";
+        }
+        if (!commit) return;
+
         const app = windows.get(state.id);
+        clearTimeout(app?.animTimer);
         state.winEl.classList.remove("maximized");
         app?.btnMax?.setAttribute("aria-label", "Maximize");
         state.winEl.style.transition = "none";
         state.winEl.style.transform = "none";
         if (outline) {
-            outline.style.display = "none";
-            for (const key of geometryKeys) {
+            for (const key of state.geometryKeys) {
                 state.winEl.style[key] = outline.style[key];
             }
         }
     };
 
-    const endPointerInteraction = () => {
-        if (dragState) {
-            finishOutlineInteraction(dragState, ["left", "top"]);
-            dragState = null;
-        }
-        if (resizeState) {
-            finishOutlineInteraction(resizeState, ["left", "top", "width", "height"]);
-            resizeState = null;
-        }
-    };
-
-    document.addEventListener("pointerup", endPointerInteraction);
-    document.addEventListener("pointercancel", endPointerInteraction);
+    document.addEventListener("pointerup", () => endPointerInteraction(true));
+    document.addEventListener("pointercancel", () => endPointerInteraction(false));
     window.addEventListener("resize", () => {
         for (const { winEl } of windows.values()) {
             if (winEl.style.display !== "none" && !winEl.classList.contains("maximized")) {
