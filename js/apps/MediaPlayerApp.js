@@ -67,7 +67,7 @@ class MediaPlayerApp extends XPWindow {
         super({
             id: "media-player",
             winEl,
-            resizable: true,
+            resizable: [{ el: winEl.querySelector(".corona-grippy"), dir: "se" }],
             maximizable: true,
             statusBar: false
         });

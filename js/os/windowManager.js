@@ -653,21 +653,30 @@ export function registerWindow({
         });
     });
 
-    if (resizable) {
+    const bindResizeHandle = (handle, dir) => {
+        if (!handle) return;
+        handle.addEventListener("pointerdown", (e) => {
+            if (e.button !== 0 || winEl.classList.contains("maximized")) return;
+            e.stopPropagation();
+            e.preventDefault();
+            const rect = winEl.getBoundingClientRect();
+            beginOutlineInteraction(handle, e, {
+                rect,
+                geometryKeys: ["left", "top", "width", "height"],
+                onMove: (dx, dy) => updateResizeOutline(dir, rect, dx, dy)
+            });
+        });
+    };
+
+    if (Array.isArray(resizable)) {
+        for (const { el, dir } of resizable) {
+            bindResizeHandle(el, dir);
+        }
+    } else if (resizable) {
         for (const dir of RESIZE_DIRS) {
             const handle = document.createElement("div");
             handle.className = `resize-handle resize-${dir}`;
-            handle.addEventListener("pointerdown", (e) => {
-                if (e.button !== 0 || winEl.classList.contains("maximized")) return;
-                e.stopPropagation();
-                e.preventDefault();
-                const rect = winEl.getBoundingClientRect();
-                beginOutlineInteraction(handle, e, {
-                    rect,
-                    geometryKeys: ["left", "top", "width", "height"],
-                    onMove: (dx, dy) => updateResizeOutline(dir, rect, dx, dy)
-                });
-            });
+            bindResizeHandle(handle, dir);
             winEl.appendChild(handle);
         }
     }

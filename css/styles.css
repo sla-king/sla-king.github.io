@@ -3569,17 +3569,19 @@ body.xp-wallpaper-only .window {
 }
 
 .corona-grippy {
+    position: relative;
     width: 12px;
     height: 12px;
+    cursor: nwse-resize;
+    touch-action: none;
+}
+
+.corona-grippy::before {
+    content: "";
+    position: absolute;
+    inset: 0;
     pointer-events: none;
     background-image: radial-gradient(rgba(255, 255, 255, 0.72) 1px, transparent 1.2px);
     background-size: 4px 4px;
     clip-path: polygon(100% 0, 100% 100%, 0 100%);
-}
-
-#media-player-window .resize-se {
-    bottom: 20px;
-    right: 0;
-    width: 18px;
-    height: 18px;
 }
