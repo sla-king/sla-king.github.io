@@ -2750,26 +2750,24 @@ body.xp-wallpaper-only .window {
     min-height: 0;
     padding: 16px;
     display: flex;
-    align-items: center;
-    justify-content: center;
     overflow: auto;
     box-sizing: border-box;
 }
 
 .picviewer-img {
-    max-width: 100%;
-    max-height: 100%;
+    width: 100%;
+    height: 100%;
     object-fit: contain;
+    margin: auto;
     display: block;
-    transform-origin: center center;
-    transition: transform 0.14s ease;
+    flex: none;
     user-select: none;
     -webkit-user-drag: none;
 }
 
-.picviewer-img.actual-size {
-    max-width: none;
-    max-height: none;
+.picviewer-img.is-custom-size {
+    width: auto;
+    height: auto;
 }
 
 .picviewer-toolbar {

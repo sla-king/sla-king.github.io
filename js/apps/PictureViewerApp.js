@@ -23,6 +23,7 @@ class PictureViewerApp extends XPWindow {
         const winEl = document.getElementById("picture-viewer-window");
         super({ id: VIEWER_ID, winEl, statusBar: false });
 
+        this.stageEl = winEl.querySelector(".picviewer-stage");
         this.imgEl = document.getElementById("picviewer-img");
         this.prevBtn = document.getElementById("picviewer-prev");
         this.nextBtn = document.getElementById("picviewer-next");
@@ -44,63 +45,113 @@ class PictureViewerApp extends XPWindow {
     }
 
     onClose() {
-        this.zoom = 1;
-        this.actualSize = false;
-        if (this.imgEl) {
-            this.imgEl.removeAttribute("src");
-            this.imgEl.style.transform = "";
-        }
+        this.imgEl?.removeAttribute("src");
+        this.setFitMode(false);
     }
 
     bindEvents() {
+        this.imgEl?.addEventListener("load", () => this.updateImageView());
+        if (this.stageEl && typeof ResizeObserver === "function") {
+            new ResizeObserver(() => {
+                if (!this.actualSize && this.zoom !== 1) this.updateImageView();
+            }).observe(this.stageEl);
+        }
+        this.winEl.querySelector(".picviewer-toolbar")?.addEventListener("click", (e) => {
+            if (e.detail > 0 && e.target.closest("button")) {
+                this.winEl.focus({ preventScroll: true });
+            }
+        });
+
         this.prevBtn?.addEventListener("click", () => this.stepImage(-1));
         this.nextBtn?.addEventListener("click", () => this.stepImage(1));
-
-        this.fitBtn?.addEventListener("click", () => {
-            this.zoom = 1;
-            this.actualSize = false;
-            this.updateImageTransform();
-        });
-
-        this.actualBtn?.addEventListener("click", () => {
-            this.zoom = 1;
-            this.actualSize = true;
-            this.updateImageTransform();
-        });
-
-        this.zoomInBtn?.addEventListener("click", () => {
-            this.zoom = Math.min(MAX_ZOOM, Number((this.zoom + ZOOM_STEP).toFixed(2)));
-            this.updateImageTransform();
-        });
-
-        this.zoomOutBtn?.addEventListener("click", () => {
-            this.zoom = Math.max(MIN_ZOOM, Number((this.zoom - ZOOM_STEP).toFixed(2)));
-            this.updateImageTransform();
-        });
+        this.fitBtn?.addEventListener("click", () => this.setFitMode(false));
+        this.actualBtn?.addEventListener("click", () => this.setFitMode(true));
+        this.zoomInBtn?.addEventListener("click", () => this.stepZoom(ZOOM_STEP));
+        this.zoomOutBtn?.addEventListener("click", () => this.stepZoom(-ZOOM_STEP));
 
         this.winEl.addEventListener("keydown", (e) => {
-            if (e.key === "ArrowLeft") {
-                e.preventDefault();
-                this.stepImage(-1);
-            } else if (e.key === "ArrowRight") {
-                e.preventDefault();
-                this.stepImage(1);
-            } else if (e.key === "+" || e.key === "=") {
-                e.preventDefault();
-                this.zoomInBtn?.click();
-            } else if (e.key === "-") {
-                e.preventDefault();
-                this.zoomOutBtn?.click();
-            }
+            const action = this.getShortcutAction(e);
+            if (!action) return;
+            e.preventDefault();
+            action();
         });
     }
 
-    updateImageTransform() {
+    getShortcutAction(e) {
+        if (e.altKey) return null;
+        if (e.key === "+" || e.key === "=" || e.code === "NumpadAdd") return () => this.stepZoom(ZOOM_STEP);
+        if (e.key === "-" || e.key === "_" || e.code === "NumpadSubtract") return () => this.stepZoom(-ZOOM_STEP);
+
+        if (e.ctrlKey || e.metaKey) {
+            if (e.shiftKey) return null;
+            const key = e.key.toLowerCase();
+            if (key === "b") return () => this.setFitMode(false);
+            if (key === "a") return () => this.setFitMode(true);
+            return null;
+        }
+
+        if (e.key === "ArrowLeft" || e.key === "ArrowUp" || e.key === "PageUp" || e.key === "Backspace") {
+            return () => this.stepImage(-1);
+        }
+        if (
+            e.key === "ArrowRight" ||
+            e.key === "ArrowDown" ||
+            e.key === "PageDown" ||
+            (e.key === " " && !(e.target instanceof HTMLButtonElement))
+        ) {
+            return () => this.stepImage(1);
+        }
+        return null;
+    }
+
+    setFitMode(actualSize) {
+        this.actualSize = actualSize;
+        this.zoom = 1;
+        this.updateImageView();
+    }
+
+    stepZoom(delta) {
+        const nextZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Number((this.zoom + delta).toFixed(2))));
+        if (nextZoom === this.zoom) return;
+        this.zoom = nextZoom;
+        this.updateImageView();
+    }
+
+    getStageInnerSize() {
+        if (!this.stageEl) return { width: 0, height: 0 };
+        const styles = getComputedStyle(this.stageEl);
+        return {
+            width: Math.max(0, this.stageEl.clientWidth - (parseFloat(styles.paddingLeft) || 0) - (parseFloat(styles.paddingRight) || 0)),
+            height: Math.max(0, this.stageEl.clientHeight - (parseFloat(styles.paddingTop) || 0) - (parseFloat(styles.paddingBottom) || 0))
+        };
+    }
+
+    updateImageView() {
         if (!this.imgEl) return;
-        this.imgEl.classList.toggle("actual-size", this.actualSize);
-        this.imgEl.style.transform = `scale(${this.zoom})`;
-        this.fitBtn?.classList.toggle("active", !this.actualSize && this.zoom === 1);
-        this.actualBtn?.classList.toggle("active", this.actualSize);
+
+        const isBestFit = !this.actualSize && this.zoom === 1;
+        this.imgEl.classList.toggle("is-custom-size", !isBestFit);
+
+        if (this.zoom === 1) {
+            this.imgEl.style.width = "";
+            this.imgEl.style.height = "";
+        } else if (this.imgEl.naturalWidth > 0 && this.imgEl.naturalHeight > 0) {
+            let baseW = this.imgEl.naturalWidth;
+            let baseH = this.imgEl.naturalHeight;
+            if (!this.actualSize) {
+                const stage = this.getStageInnerSize();
+                const fitScale = Math.min(stage.width / baseW, stage.height / baseH);
+                if (fitScale > 0) {
+                    baseW *= fitScale;
+                    baseH *= fitScale;
+                }
+            }
+            this.imgEl.style.width = `${Math.max(1, Math.round(baseW * this.zoom))}px`;
+            this.imgEl.style.height = `${Math.max(1, Math.round(baseH * this.zoom))}px`;
+        }
+
+        this.fitBtn?.classList.toggle("active", isBestFit);
+        this.actualBtn?.classList.toggle("active", this.actualSize && this.zoom === 1);
         if (this.zoomInBtn) this.zoomInBtn.disabled = this.zoom >= MAX_ZOOM;
         if (this.zoomOutBtn) this.zoomOutBtn.disabled = this.zoom <= MIN_ZOOM;
     }
@@ -109,11 +160,9 @@ class PictureViewerApp extends XPWindow {
         const entry = this.folderImages[this.currentIndex];
         if (!entry || !this.imgEl) return;
 
-        this.zoom = 1;
-        this.actualSize = false;
         this.imgEl.src = entry.src;
         this.imgEl.alt = entry.name;
-        this.updateImageTransform();
+        this.setFitMode(false);
 
         const displayName = entry.name.replace(/\.[^/.]+$/, "");
         this.setTitle(`${displayName} - Windows Picture and Fax Viewer`, VIEWER_ICON);
