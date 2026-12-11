@@ -478,6 +478,10 @@ class ExplorerWindow extends XPWindow {
         this.setStatusGroupVisible("web-pane", status.isWeb);
         this.setStatusText(status.text, status.icon);
         this.setStatusField("bytes", status.bytesText);
+        const bytesField = this.statusFields?.find((entry) => entry.key === "bytes");
+        if (bytesField) {
+            bytesField.fieldEl.hidden = status.showBytes === false;
+        }
         this.setStatusInfo(status.infoText, status.infoIcon);
     }
 

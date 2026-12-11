@@ -61,7 +61,13 @@ test('Launcher routes app actions, link dialogs, and sound notifications', () =>
 
 test('Launcher dispatches files by type and resets recent documents per session', () => {
     const { calls, apps } = createFakeApps();
-    const launcher = createLauncher({ apps });
+    const linkCalls = [];
+    let sounds = 0;
+    const launcher = createLauncher({
+        openLink: (key) => linkCalls.push(key),
+        playMenuSound: () => { sounds++; },
+        apps
+    });
 
     assert.deepEqual(
         launcher.getRecentDocuments().map((d) => d.filename),
@@ -94,6 +100,18 @@ test('Launcher dispatches files by type and resets recent documents per session'
         args: [{ url: 'https://sla-king.github.io/home.html' }]
     });
 
+    assert.equal(launcher.openFileNode(['C:', 'Program Files', 'Internet Explorer', 'iexplore.exe']), true);
+    assert.equal(calls.at(-1).name, 'openWebExplorer');
+    assert.equal(launcher.openFileNode(['C:', 'Program Files', 'Windows Media Player', 'wmplayer.exe']), true);
+    assert.equal(calls.at(-1).name, 'openMediaPlayer');
+    assert.equal(launcher.openFileNode(['C:', 'WINDOWS', 'explorer.exe']), true);
+    assert.equal(calls.at(-1).name, 'openExplorer');
+    assert.equal(launcher.openFileNode(['C:', 'WINDOWS', 'system32', 'winmine.exe']), true);
+    assert.equal(calls.at(-1).name, 'openMinesweeper');
+    assert.equal(launcher.openFileNode(['C:', 'Program Files', 'Outlook Express', 'msimn.exe']), true);
+    assert.deepEqual(linkCalls, ['email']);
+    assert.equal(sounds, 0);
+
     const prevDocsCount = calls.length;
     launcher.openRecentDocument(launcher.getRecentDocuments().at(-1));
     assert.equal(calls.length, prevDocsCount + 1);
@@ -115,7 +133,13 @@ test('Launcher dispatches files by type and resets recent documents per session'
 
 test('CommandInterpreter executes VFS commands, launch adapters, and completions', () => {
     const { calls, apps } = createFakeApps();
-    const launcher = createLauncher({ apps });
+    const linkCalls = [];
+    let sounds = 0;
+    const launcher = createLauncher({
+        openLink: (key) => linkCalls.push(key),
+        playMenuSound: () => { sounds++; },
+        apps
+    });
     const interpreter = createCommandInterpreter({
         openExplorer: apps.openExplorer,
         openWebExplorer: apps.openWebExplorer,

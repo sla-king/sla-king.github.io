@@ -2,6 +2,7 @@ import {
     HOME_PATH,
     getNode,
     getPathString,
+    isExecutableFile,
     isFileNode,
     isFolderNode,
     isUrlFile,
@@ -124,18 +125,20 @@ function resolveMyDocumentsShortcut(rawInput) {
     return sub ? resolvePath(sub, DEFAULT_FOLDER_PATH) : [...DEFAULT_FOLDER_PATH];
 }
 
+function compareExplorerEntries([nameA, nodeA], [nameB, nodeB]) {
+    const aIsFolder = isFolderNode(nodeA);
+    const bIsFolder = isFolderNode(nodeB);
+    if (aIsFolder !== bIsFolder) return aIsFolder ? -1 : 1;
+    return nameA.localeCompare(nameB, undefined, { sensitivity: "base" });
+}
+
 function buildFavoritesTree(folderPath = FAVORITES_PATH) {
     const folderNode = getNode(folderPath);
     if (!isFolderNode(folderNode)) return [];
 
     const entries = Object.entries(folderNode)
         .filter(([name, value]) => !isHiddenExplorerItem(folderPath, name, value))
-        .sort(([nameA, nodeA], [nameB, nodeB]) => {
-            const aIsFolder = isFolderNode(nodeA);
-            const bIsFolder = isFolderNode(nodeB);
-            if (aIsFolder !== bIsFolder) return aIsFolder ? -1 : 1;
-            return nameA.localeCompare(nameB, undefined, { sensitivity: "base" });
-        });
+        .sort(compareExplorerEntries);
 
     return entries.map(([name, value]) => {
         const entryPath = [...folderPath, name];
@@ -225,17 +228,22 @@ export class ExplorerSession {
         const items = [];
         let bytes = 0;
 
-        for (const [key, value] of Object.entries(node)) {
-            if (isHiddenExplorerItem(targetPath, key, value)) continue;
+        const entries = Object.entries(node)
+            .filter(([key, value]) => !isHiddenExplorerItem(targetPath, key, value))
+            .sort(compareExplorerEntries);
+
+        for (const [key, value] of entries) {
             if (isFileNode(value)) {
                 bytes += value.size;
             }
             const itemPath = [...targetPath, key];
+            const isFolder = isFolderNode(value);
+            const label = !isFolder && isExecutableFile(key) ? key.replace(/\.exe$/i, "") : key;
             items.push({
-                label: key,
+                label,
                 icon: getNodeIcon(itemPath, key, value),
                 tooltip: truncateTooltipLines(getItemTooltip(itemPath, key, value)),
-                kind: isFolderNode(value) ? "folder" : "file",
+                kind: isFolder ? "folder" : "file",
                 path: itemPath,
                 node: value
             });
@@ -261,8 +269,8 @@ export class ExplorerSession {
                 kind: "computer"
             }
         ];
-        const { items, bytes } = this.buildFolderItems(DESKTOP_PATH);
-        return { items: [...systemItems, ...items], bytes };
+        const { items } = this.buildFolderItems(DESKTOP_PATH);
+        return [...systemItems, ...items];
     }
 
     getSnapshot() {
@@ -305,7 +313,7 @@ export class ExplorerSession {
         }
 
         if (this.mode === "desktop") {
-            const { items: folderItems, bytes } = this.buildDesktopItems();
+            const folderItems = this.buildDesktopItems();
             return {
                 mode: "desktop",
                 title: "Desktop",
@@ -316,11 +324,12 @@ export class ExplorerSession {
                 nav,
                 statusBar: {
                     isWeb: false,
+                    showBytes: false,
                     text: `${folderItems.length} object${folderItems.length === 1 ? "" : "s"}`,
                     icon: "",
-                    bytesText: bytes > 0 ? `${bytes.toLocaleString("en-US")} bytes` : "",
-                    infoText: "My Computer",
-                    infoIcon: "assets/app_my_computer_16.png"
+                    bytesText: "",
+                    infoText: "",
+                    infoIcon: ""
                 }
             };
         }

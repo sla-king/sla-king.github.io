@@ -71,6 +71,10 @@ export function isUrlFile(filename) {
     return /\.url$/i.test(filename);
 }
 
+export function isExecutableFile(filename) {
+    return /\.exe$/i.test(filename);
+}
+
 export function parseUrlFileContent(content) {
     const raw = String(content || "").trim();
     const iniMatch = raw.match(/^URL=(.+)$/im);
@@ -79,8 +83,8 @@ export function parseUrlFileContent(content) {
 
 const fs = {
     "C:": {
-        "AUTOEXEC.BAT": file("", "11/01/2026  11:39 PM"),
-        "CONFIG.SYS": file("", "11/01/2026  11:39 PM"),
+        "AUTOEXEC.BAT": file("", DEFAULT_FILE_DATE),
+        "CONFIG.SYS": file("", DEFAULT_FILE_DATE),
         "Documents and Settings": {
             "All Users": {
                 "Documents": {}
@@ -113,6 +117,58 @@ const fs = {
                     "experience.txt": file(experienceTxt, "11/15/2026  04:22 PM"),
                 }
             }
+        },
+        "Program Files": {
+            // "Common Files": {},
+            // "ComPlus Applications": {},
+            "Internet Explorer": {
+                "IEXPLORE.EXE": file("", DEFAULT_FILE_DATE, 93184),
+            },
+            // "Messenger": {},
+            // "Movie Maker": {},
+            // "MSN": {},
+            // "MSN Gaming Zone": {},
+            // "NetMeeting": {},
+            // "Online Services": {},
+            "Outlook Express": {
+                "msimn.exe": file("", DEFAULT_FILE_DATE, 57344),
+            },
+            "Windows Media Player": {
+                "wmplayer.exe": file("", DEFAULT_FILE_DATE, 77824),
+            },
+            // "Windows NT": {},
+        },
+        "WINDOWS": {
+            // "addins": {},
+            // "Config": {},
+            // "Cursors": {},
+            // "Debug": {},
+            // "Downloaded Program Files": {},
+            "explorer.exe": file("", DEFAULT_FILE_DATE, 1033728),
+            // "Fonts": {},
+            // "Help": {},
+            // "inf": {},
+            // "Media": {},
+            "NOTEPAD.EXE": file("", DEFAULT_FILE_DATE, 69120),
+            // "Offline Web Pages": {},
+            // "Prefetch": {},
+            // "repair": {},
+            // "Resources": {},
+            // "security": {},
+            // "system": {},
+            "system32": {
+                "cmd.exe": file("", DEFAULT_FILE_DATE, 389120),
+                "mspaint.exe": file("", DEFAULT_FILE_DATE, 343040),
+                "notepad.exe": file("", DEFAULT_FILE_DATE, 69120),
+                "sol.exe": file("", DEFAULT_FILE_DATE, 56832),
+                "winmine.exe": file("", DEFAULT_FILE_DATE, 119808),
+            },
+            "Temp": {},
+            "Web": {
+                "Wallpaper": {
+                    "Bliss.jpg": file("assets/bliss.jpg", DEFAULT_FILE_DATE, 652877),
+                },
+            },
         }
     }
 };

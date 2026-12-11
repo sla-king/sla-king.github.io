@@ -3,6 +3,7 @@ import {
     getNode,
     getPathString,
     isAudioFile,
+    isExecutableFile,
     isFileNode,
     isImageFile,
     isUrlFile,
@@ -120,6 +121,17 @@ export const APP_CATALOG = {
     }
 };
 
+const EXECUTABLE_ACTIONS = {
+    "iexplore.exe": "explorer-web",
+    "msimn.exe": "email",
+    "wmplayer.exe": "media-player",
+    "cmd.exe": "cmd",
+    "notepad.exe": "notepad",
+    "mspaint.exe": "paint",
+    "winmine.exe": "minesweeper",
+    "sol.exe": "solitaire"
+};
+
 export const ALL_PROGRAMS_SECTIONS = [
     ["cmd", "explorer-web", "notepad", "media-player"],
     ["email", "linkedin", "github"],
@@ -129,16 +141,30 @@ export const ALL_PROGRAMS_SECTIONS = [
 export function createLauncher({ openLink, apps = {}, playMenuSound } = {}) {
     const recentDocuments = [];
 
-    function launchAppAction(action) {
+    function dispatchCatalogAction(action, { withMenuSound = false } = {}) {
         const entry = APP_CATALOG[action];
         if (!entry) return false;
         if (entry.isLinkDialog) {
             openLink?.(action);
             return true;
         }
-        playMenuSound?.();
+        if (withMenuSound) playMenuSound?.();
         entry.open?.(apps);
         return true;
+    }
+
+    function launchAppAction(action) {
+        return dispatchCatalogAction(action, { withMenuSound: true });
+    }
+
+    function openExecutable(fileName) {
+        const key = String(fileName || "").toLowerCase();
+        if (key === "explorer.exe") {
+            apps.openExplorer?.();
+            return true;
+        }
+        const action = EXECUTABLE_ACTIONS[key];
+        return action ? dispatchCatalogAction(action) : false;
     }
 
     function recordRecentDocument(filename, content, filePath) {
@@ -178,6 +204,8 @@ export function createLauncher({ openLink, apps = {}, playMenuSound } = {}) {
         } else if (isUrlFile(fileName)) {
             const url = parseUrlFileContent(node.content);
             if (url) apps.openWebExplorer?.({ url });
+        } else if (isExecutableFile(fileName)) {
+            return openExecutable(fileName);
         } else {
             openTextDocument(fileName, node.content, fullPath);
         }

@@ -4,6 +4,7 @@ import {
     getDriveFreeBytes,
     getNodeSize,
     isAudioFile,
+    isExecutableFile,
     isFileNode,
     isFolderNode,
     isImageFile,
@@ -49,7 +50,20 @@ const FILE_TYPE_LABELS = {
     jpeg: "JPEG Image",
     gif: "GIF Image",
     bmp: "Bitmap Image",
-    url: "Internet Shortcut"
+    url: "Internet Shortcut",
+    exe: "Application"
+};
+
+const EXECUTABLE_ICONS = {
+    "iexplore.exe": "assets/app_explorer.png",
+    "msimn.exe": "assets/app_outlook.png",
+    "wmplayer.exe": "assets/app_media_player.png",
+    "explorer.exe": "assets/app_my_computer.png",
+    "cmd.exe": "assets/app_command_prompt.png",
+    "notepad.exe": "assets/app_notepad.png",
+    "mspaint.exe": "assets/app_mspaint.png",
+    "winmine.exe": "assets/app_minesweeper.png",
+    "sol.exe": "assets/app_solitaire.png"
 };
 
 const HIDDEN_ROOT_FILES = new Set(["autoexec.bat", "config.sys"]);
@@ -92,6 +106,7 @@ export function getNodeIcon(itemPath, name, value) {
     if (isAudioFile(name)) return "assets/file_sound.png";
     if (isImageFile(name)) return "assets/file_image.png";
     if (isUrlFile(name)) return "assets/file_internet_doc.png";
+    if (isExecutableFile(name)) return EXECUTABLE_ICONS[name.toLowerCase()] || "assets/file_text_doc.png";
     return "assets/file_text_doc.png";
 }
 

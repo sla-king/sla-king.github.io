@@ -31,6 +31,15 @@ test('ExplorerSession builds folder, computer, and web snapshots with status bar
     assert.equal(desktopRes.snapshot.title, 'Desktop');
     assert.equal(desktopRes.snapshot.nav.canGoUp, false);
     assert.deepEqual(desktopRes.snapshot.folderItems.map((item) => item.label), ['My Documents', 'My Computer']);
+    assert.deepEqual(desktopRes.snapshot.statusBar, {
+        isWeb: false,
+        showBytes: false,
+        text: '2 objects',
+        icon: '',
+        bytesText: '',
+        infoText: '',
+        infoIcon: ''
+    });
     assert.equal(session.goUp().changed, false);
 
     const cDrive = session.openFolder(['C:']);
@@ -39,6 +48,22 @@ test('ExplorerSession builds folder, computer, and web snapshots with status bar
     assert.ok(!visibleNames.includes('AUTOEXEC.BAT'));
     assert.ok(!visibleNames.includes('CONFIG.SYS'));
     assert.ok(visibleNames.includes('Documents and Settings'));
+    assert.ok(visibleNames.includes('Program Files'));
+    assert.ok(visibleNames.includes('WINDOWS'));
+
+    const sys32 = session.openFolder(['C:', 'WINDOWS', 'system32']);
+    assert.deepEqual(
+        sys32.snapshot.folderItems.map((item) => item.label),
+        ['config', 'drivers', 'en-US', 'LogFiles', 'Restore', 'spool', 'cmd', 'mspaint', 'notepad', 'sol', 'winmine']
+    );
+    const notepadExe = sys32.snapshot.folderItems.find((item) => item.label === 'notepad');
+    assert.deepEqual(notepadExe.path, ['C:', 'WINDOWS', 'system32', 'notepad.exe']);
+    assert.equal(notepadExe.icon, 'assets/app_notepad.png');
+    assert.match(notepadExe.tooltip, /^Type: Application/);
+
+    const wallpaper = session.openFolder(['C:', 'WINDOWS', 'Web', 'Wallpaper']);
+    assert.equal(wallpaper.snapshot.folderItems[0].label, 'Bliss.jpg');
+    assert.equal(wallpaper.snapshot.folderItems[0].icon, 'assets/file_image.png');
 });
 
 test('ExplorerSession tracks history, up navigation, jumpToHistory, and Favorites', () => {
@@ -117,8 +142,13 @@ test('ExplorerSession tracks history, up navigation, jumpToHistory, and Favorite
     assert.equal(myComputer.children[2].icon, 'assets/folder_base_16.png');
 
     const cDrive = myComputer.children[0];
-    assert.ok(cDrive.children.some((node) => node.label === 'Documents and Settings'));
+    assert.deepEqual(
+        cDrive.children.map((node) => node.label),
+        ['Documents and Settings', 'Program Files', 'WINDOWS']
+    );
     assert.ok(!cDrive.children.some((node) => node.label === 'AUTOEXEC.BAT'));
+    const windowsNode = cDrive.children[2];
+    assert.ok(windowsNode.children.some((node) => node.label === 'system32'));
 });
 
 test('ExplorerSession resolves address bar inputs, web URLs, files, errors, and autocomplete', () => {
