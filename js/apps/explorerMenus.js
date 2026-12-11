@@ -45,13 +45,13 @@ function getFileMenuItems(ctx) {
 function getEditMenuItems(ctx) {
     if (ctx.getSnapshot().mode === "web") {
         return [
-            { label: "Cut", shortcut: "Ctrl+X", disabled: true },
-            { label: "Copy", shortcut: "Ctrl+C", disabled: true },
-            { label: "Paste", shortcut: "Ctrl+V", disabled: true },
+            { label: "Cut", shortcut: "Ctrl+X", disabled: () => !ctx.canCut(), onClick: () => ctx.onCut() },
+            { label: "Copy", shortcut: "Ctrl+C", disabled: () => !ctx.canCopy(), onClick: () => ctx.onCopy() },
+            { label: "Paste", shortcut: "Ctrl+V", disabled: () => !ctx.canPaste(), onClick: () => ctx.onPaste() },
             { type: "divider" },
-            { label: "Select All", shortcut: "Ctrl+A", disabled: true },
+            { label: "Select All", shortcut: "Ctrl+A", onClick: () => ctx.onSelectAll() },
             { type: "divider" },
-            { label: "Find (on This Page)...", shortcut: "Ctrl+F", disabled: true }
+            { label: "Find (on This Page)...", shortcut: "Ctrl+F", onClick: () => ctx.onFind() }
         ];
     }
     return [

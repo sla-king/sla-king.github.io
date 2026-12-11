@@ -4,6 +4,7 @@ import { Autocomplete } from '../os/Autocomplete.js';
 import { define, open } from '../os/AppHost.js';
 import { bridgeIframePointerDown, registerDismissiblePopup } from '../os/windowManager.js';
 import { getExplorerMenus } from './explorerMenus.js';
+import { ExplorerFindDialog } from './explorerFind.js';
 import { DEFAULT_FOLDER_PATH, ExplorerSession } from './explorerSession.js';
 import { HOME_PAGE_SRC, HOME_URL, resolveWebTarget } from '../webRoutes.js';
 import {
@@ -13,6 +14,25 @@ import {
     showShellAbout
 } from '../os/DialogManager.js';
 import { SOUNDS, playSound } from '../os/AudioMixer.js';
+
+const NON_TEXT_INPUT_TYPES = new Set([
+    "button",
+    "submit",
+    "reset",
+    "checkbox",
+    "radio",
+    "file",
+    "image",
+    "range",
+    "color",
+    "hidden"
+]);
+
+function execClipboardCommand(doc, command, fallbackText) {
+    if (doc.execCommand(command, false)) return true;
+    navigator.clipboard?.writeText?.(fallbackText).catch(() => {});
+    return false;
+}
 
 const EXPLORER_STATUS_BAR_FIELDS = [
     {
@@ -96,6 +116,9 @@ class ExplorerWindow extends XPWindow {
         this.autocomplete = new Autocomplete();
         this.frameBridge = bridgeIframePointerDown(this.explorerFrame);
         this.unregisterLinkFrame = registerLinkFrame(this.explorerFrame);
+        this.findDialog = new ExplorerFindDialog(this);
+        this.lastEditTarget = "page";
+        this.cleanupFrameListeners = null;
 
         this.unregisterPopups = [
             registerDismissiblePopup({
@@ -132,11 +155,19 @@ class ExplorerWindow extends XPWindow {
                 onOpenWebUrl: (url) => this.applyResult(this.session.openWebUrl(url)),
                 onOpenFile: (path, node) => this.openFile(path, node, { autoplay: true }),
                 onShowAboutIe: () => showAboutInternetExplorer(this.id),
-                onShowWindowsAbout: () => showShellAbout("windows", this.id)
+                onShowWindowsAbout: () => showShellAbout("windows", this.id),
+                canCut: () => this.canCut(),
+                canCopy: () => this.canCopy(),
+                canPaste: () => this.canPaste(),
+                onCut: () => this.cutSelection(),
+                onCopy: () => this.copySelection(),
+                onPaste: () => this.pasteText(),
+                onSelectAll: () => this.selectAll(),
+                onFind: () => this.findDialog.open()
             })
         });
 
-        this.explorerFrame?.addEventListener("load", () => this.frameBridge.attach());
+        this.explorerFrame?.addEventListener("load", () => this.attachWebFrame());
         this.bindEvents();
     }
 
@@ -147,7 +178,10 @@ class ExplorerWindow extends XPWindow {
     }
 
     onClose() {
+        this.findDialog?.destroy();
         this.menuBar?.destroy();
+        this.cleanupFrameListeners?.();
+        this.cleanupFrameListeners = null;
         this.frameBridge.detach();
         this.unregisterLinkFrame();
         this.closeAutoComplete();
@@ -155,6 +189,178 @@ class ExplorerWindow extends XPWindow {
         for (const unreg of this.unregisterPopups) {
             unreg();
         }
+    }
+
+    attachWebFrame() {
+        this.cleanupFrameListeners?.();
+        this.cleanupFrameListeners = null;
+        this.frameBridge.attach();
+
+        let doc = null;
+        try {
+            doc = this.explorerFrame?.contentDocument || null;
+        } catch {
+            return;
+        }
+        if (!doc) return;
+
+        const markPageTarget = () => {
+            this.lastEditTarget = "page";
+        };
+        const onKeyDown = (e) => this.handleFindShortcut(e);
+
+        doc.addEventListener("pointerdown", markPageTarget);
+        doc.addEventListener("focusin", markPageTarget);
+        doc.addEventListener("keydown", onKeyDown);
+
+        this.cleanupFrameListeners = () => {
+            doc.removeEventListener("pointerdown", markPageTarget);
+            doc.removeEventListener("focusin", markPageTarget);
+            doc.removeEventListener("keydown", onKeyDown);
+        };
+    }
+
+    handleFindShortcut(e) {
+        if (this.session.mode !== "web") return;
+        if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "f") {
+            e.preventDefault();
+            e.stopPropagation();
+            this.findDialog.open();
+        }
+    }
+
+    getWebSearchTarget() {
+        if (this.session.mode !== "web") return null;
+        if (this.webErrorEl && !this.webErrorEl.hidden) {
+            return this.webErrorEl;
+        }
+        if (this.explorerFrame && !this.explorerFrame.hidden) {
+            try {
+                return this.explorerFrame.contentDocument?.body || null;
+            } catch {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    getActiveEditableField() {
+        if (this.lastEditTarget === "address" && this.addressInput) {
+            return this.addressInput;
+        }
+        const active = this.getWebSearchTarget()?.ownerDocument?.activeElement;
+        const win = active?.ownerDocument?.defaultView;
+        if (!active || !win || active.readOnly || active.disabled) return null;
+        if (active instanceof win.HTMLTextAreaElement) return active;
+        if (active instanceof win.HTMLInputElement) {
+            return NON_TEXT_INPUT_TYPES.has(active.type) ? null : active;
+        }
+        return null;
+    }
+
+    getPageSelection() {
+        const root = this.getWebSearchTarget();
+        if (!root) return null;
+        const sel = root.ownerDocument.defaultView?.getSelection();
+        if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return null;
+        const range = sel.getRangeAt(0);
+        return root.contains(range.commonAncestorContainer) ? sel : null;
+    }
+
+    hasEditableSelection(field) {
+        return Boolean(field && (field.selectionEnd ?? 0) > (field.selectionStart ?? 0));
+    }
+
+    canCut() {
+        const field = this.getActiveEditableField();
+        return this.hasEditableSelection(field);
+    }
+
+    canCopy() {
+        const field = this.getActiveEditableField();
+        if (field) return this.hasEditableSelection(field);
+        return Boolean(this.getPageSelection()?.toString());
+    }
+
+    canPaste() {
+        return Boolean(this.getActiveEditableField());
+    }
+
+    replaceFieldSelection(field, text) {
+        const doc = field.ownerDocument;
+        const start = field.selectionStart ?? field.value.length;
+        const end = field.selectionEnd ?? start;
+        field.focus();
+        field.setSelectionRange(start, end);
+        if (!doc.execCommand("insertText", false, text)) {
+            field.setRangeText(text, start, end, "end");
+            field.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+    }
+
+    runFieldClipboardCommand(field, command) {
+        if (!this.hasEditableSelection(field)) return false;
+        const start = field.selectionStart ?? 0;
+        const end = field.selectionEnd ?? start;
+        const selected = field.value.slice(start, end);
+        field.focus();
+        field.setSelectionRange(start, end);
+        return execClipboardCommand(field.ownerDocument, command, selected);
+    }
+
+    cutSelection() {
+        const field = this.getActiveEditableField();
+        if (!this.hasEditableSelection(field)) return;
+        if (!this.runFieldClipboardCommand(field, "cut")) {
+            this.replaceFieldSelection(field, "");
+        }
+    }
+
+    copySelection() {
+        const field = this.getActiveEditableField();
+        if (field) {
+            this.runFieldClipboardCommand(field, "copy");
+            return;
+        }
+
+        const sel = this.getPageSelection();
+        const root = this.getWebSearchTarget();
+        const text = sel?.toString();
+        if (!root || !text) return;
+        root.ownerDocument.defaultView?.focus?.();
+        execClipboardCommand(root.ownerDocument, "copy", text);
+    }
+
+    async pasteText() {
+        const field = this.getActiveEditableField();
+        if (!field) return;
+        const doc = field.ownerDocument;
+        field.focus();
+        try {
+            this.replaceFieldSelection(field, await navigator.clipboard.readText());
+        } catch {
+            doc.execCommand("paste", false);
+        }
+    }
+
+    selectAll() {
+        const field = this.getActiveEditableField();
+        if (field) {
+            field.focus();
+            field.select();
+            return;
+        }
+
+        const root = this.getWebSearchTarget();
+        if (!root) return;
+        const doc = root.ownerDocument;
+        const sel = doc.defaultView?.getSelection();
+        if (!sel) return;
+        const range = doc.createRange();
+        range.selectNodeContents(root);
+        sel.removeAllRanges();
+        sel.addRange(range);
+        doc.defaultView?.focus?.();
     }
 
     openFile(targetPath, node, options = { autoplay: true }) {
@@ -257,6 +463,7 @@ class ExplorerWindow extends XPWindow {
                 this.explorerFrame.setAttribute("src", frameSrc);
             }
         } else if (snapshot.mode === "computer") {
+            this.findDialog?.dialog?.win.close();
             this.renderItemsSurface(true);
             for (const sectionCfg of snapshot.computerSections) {
                 const section = document.createElement("div");
@@ -280,6 +487,7 @@ class ExplorerWindow extends XPWindow {
                 this.explItems.appendChild(section);
             }
         } else {
+            this.findDialog?.dialog?.win.close();
             this.renderItemsSurface(false);
             for (const item of snapshot.folderItems) {
                 this.explItems.appendChild(
@@ -421,7 +629,18 @@ class ExplorerWindow extends XPWindow {
     }
 
     bindEvents() {
+        this.winEl.addEventListener("keydown", (e) => this.handleFindShortcut(e));
+
+        const markPageTarget = () => {
+            this.lastEditTarget = "page";
+        };
+        this.webErrorEl?.addEventListener("pointerdown", markPageTarget);
+        this.webErrorEl?.addEventListener("focusin", markPageTarget);
+        this.explorerFrame?.addEventListener("pointerdown", markPageTarget);
+        this.explorerFrame?.addEventListener("focusin", markPageTarget);
+
         this.addressInput?.addEventListener("focus", () => {
+            this.lastEditTarget = "address";
             this.justFocused = true;
         });
 

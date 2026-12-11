@@ -459,7 +459,7 @@ export function showErrorDialog(options) {
 
 export function showInfoDialog({
     title = "Information",
-    icon = "assets/notepad_info.png",
+    icon = "assets/find_info.png",
     sound = SOUNDS.ERROR,
     ...rest
 }) {

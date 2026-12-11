@@ -2675,9 +2675,21 @@ body.xp-wallpaper-only .window {
     gap: 6px;
 }
 
-.notepad-find-dialog .notepad-dialog-label {
+.notepad-find-dialog .notepad-dialog-label,
+.ie-find-dialog .notepad-dialog-label {
     width: 56px;
     flex-shrink: 0;
+}
+
+.ie-find-dialog {
+    --win-w: 392px;
+    height: auto;
+}
+
+.ie-find-checks {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
 }
 
 .notepad-replace-dialog .notepad-dialog-label {

@@ -507,6 +507,60 @@
         </div>
     </template>
 
+    <template id="explorer-find-template">
+        <div class="window notepad-dialog ie-find-dialog" role="dialog" aria-label="Find" style="display: none;">
+            <div class="title-bar">
+                <div class="title-bar-text">
+                    <img src="assets/file_internet_doc_16.png" class="window-icon" alt="">
+                    Find
+                </div>
+                <div class="title-bar-controls">
+                    <button type="button" aria-label="Help"></button>
+                    <button type="button" aria-label="Close"></button>
+                </div>
+            </div>
+            <div class="window-body notepad-dialog-body">
+                <div class="notepad-dialog-main">
+                    <div class="notepad-dialog-fields">
+                        <label class="notepad-dialog-row">
+                            <span class="notepad-dialog-label">Find what:</span>
+                            <input type="text" class="notepad-find-input">
+                        </label>
+                        <div class="notepad-find-options">
+                            <div class="ie-find-checks">
+                                <div class="notepad-checkbox-wrap">
+                                    <input type="checkbox" class="ie-match-whole-word">
+                                    <label>Match whole word only</label>
+                                </div>
+                                <div class="notepad-checkbox-wrap">
+                                    <input type="checkbox" class="notepad-match-case">
+                                    <label>Match case</label>
+                                </div>
+                            </div>
+                            <fieldset class="notepad-direction-box">
+                                <legend>Direction</legend>
+                                <div class="notepad-direction-radios">
+                                    <span class="notepad-radio-wrap">
+                                        <input type="radio" class="notepad-dir-up" value="up">
+                                        <label>Up</label>
+                                    </span>
+                                    <span class="notepad-radio-wrap">
+                                        <input type="radio" class="notepad-dir-down" value="down" checked>
+                                        <label>Down</label>
+                                    </span>
+                                </div>
+                            </fieldset>
+                        </div>
+                    </div>
+                    <div class="notepad-dialog-buttons">
+                        <button type="button" class="notepad-btn-find-next" disabled>Find Next</button>
+                        <button type="button" class="notepad-btn-cancel">Cancel</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+
     <div class="window picviewer-window" id="picture-viewer-window" tabindex="-1" style="display: none;">
         <div class="title-bar">
             <div class="title-bar-text">

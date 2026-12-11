@@ -1,6 +1,14 @@
-import { XPWindow } from '../os/XPWindow.js';
 import { showInfoDialog, showMessageDialog } from '../os/DialogManager.js';
 import { SOUNDS, playSound } from '../os/AudioMixer.js';
+import {
+    DialogHelpController,
+    bindDialogKeys,
+    createOwnedDialogWindow,
+    findTextMatch,
+    listenGlobalExit,
+    wireControlLabel,
+    wireDirectionRadios
+} from '../os/dialogTools.js';
 
 const MAX_FIND_ERROR_CHARS = 40;
 
@@ -17,59 +25,10 @@ const HELP_ENTRIES = [
     [".notepad-btn-cancel", "Closes the dialog box without saving any changes you have made."]
 ];
 
-function findHelpTextAtPoint(winEl, x, y) {
-    for (const [selector, text] of HELP_ENTRIES) {
-        const el = winEl.querySelector(selector);
-        if (!el) continue;
-        const box = el.closest(".notepad-dialog-row, .notepad-goto-row") || el;
-        const rect = box.getBoundingClientRect();
-        if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
-            return text;
-        }
-    }
-    return null;
-}
-
-function renderTooltipContent(el, text) {
-    el.textContent = "";
-    for (const part of text.split(/(\*\*[^*]+\*\*)/g)) {
-        if (!part) continue;
-        if (part.startsWith("**") && part.endsWith("**")) {
-            const strong = document.createElement("strong");
-            strong.textContent = part.slice(2, -2);
-            el.appendChild(strong);
-        } else {
-            el.appendChild(document.createTextNode(part));
-        }
-    }
-}
-
 function formatFindErrorQuery(query) {
     return query.length > MAX_FIND_ERROR_CHARS
         ? `${query.slice(0, MAX_FIND_ERROR_CHARS)}...`
         : query;
-}
-
-function wireControlLabel(inputEl, id, name = null) {
-    if (!inputEl) return;
-    inputEl.id = id;
-    if (name) inputEl.name = name;
-    const labelEl = inputEl.nextElementSibling;
-    if (labelEl?.tagName === "LABEL") {
-        labelEl.setAttribute("for", id);
-    }
-}
-
-function findMatchIndex(text, query, { selStart, selEnd, matchCase, direction }) {
-    if (!query) return -1;
-    const haystack = matchCase ? text : text.toLowerCase();
-    const needle = matchCase ? query : query.toLowerCase();
-    const hasSelection = selStart < selEnd;
-    if (direction === "up") {
-        const maxIndex = hasSelection ? selStart - 1 : selStart - needle.length;
-        return maxIndex < 0 ? -1 : haystack.lastIndexOf(needle, maxIndex);
-    }
-    return haystack.indexOf(needle, hasSelection ? selStart + 1 : selStart);
 }
 
 function replaceAllOccurrences(text, query, replacement, matchCase) {
@@ -93,70 +52,6 @@ function replaceAllOccurrences(text, query, replacement, matchCase) {
     return { text: result, count };
 }
 
-function listenGlobalExit({ onPointerDown = null, onKeyDown = null, onBlur = null }) {
-    if (onPointerDown) document.addEventListener("pointerdown", onPointerDown, true);
-    if (onKeyDown) document.addEventListener("keydown", onKeyDown, true);
-    if (onBlur) window.addEventListener("blur", onBlur);
-    return () => {
-        if (onPointerDown) document.removeEventListener("pointerdown", onPointerDown, true);
-        if (onKeyDown) document.removeEventListener("keydown", onKeyDown, true);
-        if (onBlur) window.removeEventListener("blur", onBlur);
-    };
-}
-
-function swallowNextClick() {
-    const onClick = (ev) => {
-        ev.preventDefault();
-        ev.stopPropagation();
-    };
-    const detach = () => {
-        setTimeout(() => document.removeEventListener("click", onClick, true), 0);
-        document.removeEventListener("pointerup", detach, true);
-        document.removeEventListener("pointercancel", detach, true);
-    };
-    document.addEventListener("click", onClick, true);
-    document.addEventListener("pointerup", detach, true);
-    document.addEventListener("pointercancel", detach, true);
-}
-
-function createDialogWindow(notepadId, prefix, templateId, modal, dialogs, onClose = null) {
-    const win = new XPWindow({
-        prefix,
-        templateId,
-        ownerId: notepadId,
-        modal,
-        resizable: false,
-        maximizable: false,
-        showInTaskbar: false,
-        statusBar: false
-    });
-    win.onClose = () => {
-        dialogs.exitHelpMode();
-        dialogs.hideHelpTooltip();
-        dialogs.hideNumberBalloon();
-        onClose?.();
-    };
-    const helpBtn = win.winEl.querySelector('[aria-label="Help"]');
-    helpBtn?.addEventListener("click", () => dialogs.enterHelpMode(win, helpBtn));
-    return win;
-}
-
-function bindDialogKeys(win, { cancelBtn, onConfirm, onFindNext = null }) {
-    cancelBtn?.addEventListener("click", () => win.close());
-    win.winEl.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") {
-            e.preventDefault();
-            win.close();
-        } else if (e.key === "F3" && onFindNext) {
-            e.preventDefault();
-            onFindNext();
-        } else if (e.key === "Enter" && e.target !== cancelBtn) {
-            e.preventDefault();
-            onConfirm();
-        }
-    });
-}
-
 // Manages Notepad's Find, Replace, and Goto line dialogs and search state
 export class NotepadDialogs {
     constructor(notepad) {
@@ -169,11 +64,9 @@ export class NotepadDialogs {
         this.findDialog = null;
         this.replaceDialog = null;
         this.gotoDialog = null;
-        this.helpTooltipEl = null;
+        this.help = new DialogHelpController(HELP_ENTRIES);
         this.numberBalloonEl = null;
         this.numberBalloonTimer = null;
-        this.cleanupHelpMode = null;
-        this.cleanupTooltipDismiss = null;
         this.cleanupBalloonDismiss = null;
     }
 
@@ -241,92 +134,6 @@ export class NotepadDialogs {
         }
     }
 
-    enterHelpMode(win, helpBtn) {
-        this.hideHelpTooltip();
-        this.exitHelpMode();
-        const closeBtn = win.winEl.querySelector('[aria-label="Close"]');
-        win.winEl.classList.add("is-help-mode");
-
-        const unlisten = listenGlobalExit({
-            onPointerDown: (e) => {
-                if (e.button !== 0) return;
-                if (closeBtn?.contains(e.target) || !win.winEl.contains(e.target)) {
-                    this.exitHelpMode();
-                    return;
-                }
-                e.preventDefault();
-                e.stopPropagation();
-                swallowNextClick();
-                const clickedHelp = helpBtn.contains(e.target);
-                this.exitHelpMode();
-                if (clickedHelp) return;
-
-                const text = findHelpTextAtPoint(win.winEl, e.clientX, e.clientY);
-                if (text) this.showHelpTooltip(text, e.clientX, e.clientY);
-            },
-            onKeyDown: (e) => {
-                if (e.key !== "Escape") return;
-                e.preventDefault();
-                e.stopPropagation();
-                this.exitHelpMode();
-            },
-            onBlur: () => this.exitHelpMode()
-        });
-
-        this.cleanupHelpMode = () => {
-            win.winEl.classList.remove("is-help-mode");
-            unlisten();
-        };
-    }
-
-    exitHelpMode() {
-        this.cleanupHelpMode?.();
-        this.cleanupHelpMode = null;
-    }
-
-    showHelpTooltip(text, clientX, clientY) {
-        this.hideHelpTooltip();
-        if (!this.helpTooltipEl) {
-            this.helpTooltipEl = document.createElement("div");
-            this.helpTooltipEl.className = "notepad-help-tooltip";
-            this.helpTooltipEl.setAttribute("role", "tooltip");
-            this.helpTooltipEl.hidden = true;
-            document.body.appendChild(this.helpTooltipEl);
-        }
-
-        const tooltip = this.helpTooltipEl;
-        renderTooltipContent(tooltip, text);
-        tooltip.hidden = false;
-
-        const left = Math.max(8, Math.min(clientX + 12, window.innerWidth - tooltip.offsetWidth - 8));
-        const top = Math.max(8, Math.min(clientY + 18, window.innerHeight - tooltip.offsetHeight - 8));
-        tooltip.style.left = `${left}px`;
-        tooltip.style.top = `${top}px`;
-
-        queueMicrotask(() => {
-            if (tooltip.hidden) return;
-            this.cleanupTooltipDismiss = listenGlobalExit({
-                onPointerDown: () => this.hideHelpTooltip(),
-                onKeyDown: (e) => {
-                    if (e.key === "Escape") {
-                        e.preventDefault();
-                        e.stopPropagation();
-                    }
-                    this.hideHelpTooltip();
-                },
-                onBlur: () => this.hideHelpTooltip()
-            });
-        });
-    }
-
-    hideHelpTooltip() {
-        this.cleanupTooltipDismiss?.();
-        this.cleanupTooltipDismiss = null;
-        if (this.helpTooltipEl) {
-            this.helpTooltipEl.hidden = true;
-        }
-    }
-
     get textarea() {
         return this.notepad.textarea;
     }
@@ -350,7 +157,13 @@ export class NotepadDialogs {
     }
 
     createSearchDialog({ prefix, templateId, getDirection, setupExtra }) {
-        const win = createDialogWindow(this.notepad.id, prefix, templateId, false, this);
+        const win = createOwnedDialogWindow({
+            ownerId: this.notepad.id,
+            prefix,
+            templateId,
+            modal: false,
+            help: this.help
+        });
         const { winEl } = win;
         const findInput = winEl.querySelector(".notepad-find-input");
         const matchCaseInput = winEl.querySelector(".notepad-match-case");
@@ -409,19 +222,10 @@ export class NotepadDialogs {
             templateId: "notepad-find-template",
             getDirection: () => this.direction,
             setupExtra: (win) => {
-                const dirUp = win.winEl.querySelector(".notepad-dir-up");
-                const dirDown = win.winEl.querySelector(".notepad-dir-down");
-                wireControlLabel(dirUp, `${win.id}-dir-up`, `${win.id}-dir`);
-                wireControlLabel(dirDown, `${win.id}-dir-down`, `${win.id}-dir`);
-                for (const radio of [dirUp, dirDown]) {
-                    radio?.addEventListener("change", () => {
-                        if (radio.checked) this.direction = radio.value;
-                    });
-                }
-                return () => {
-                    if (dirUp) dirUp.checked = this.direction === "up";
-                    if (dirDown) dirDown.checked = this.direction !== "up";
-                };
+                const syncDirection = wireDirectionRadios(win, (val) => {
+                    this.direction = val;
+                });
+                return () => syncDirection(this.direction);
             }
         });
         return this.findDialog;
@@ -452,8 +256,16 @@ export class NotepadDialogs {
 
     ensureGotoDialog() {
         if (this.gotoDialog) return this.gotoDialog;
-        const win = createDialogWindow(this.notepad.id, "notepad-goto", "notepad-goto-template", true, this, () => {
-            this.notepad.focusEditor();
+        const win = createOwnedDialogWindow({
+            ownerId: this.notepad.id,
+            prefix: "notepad-goto",
+            templateId: "notepad-goto-template",
+            modal: true,
+            help: this.help,
+            onClose: () => {
+                this.hideNumberBalloon();
+                this.notepad.focusEditor();
+            }
         });
         const { winEl } = win;
         const lineInput = winEl.querySelector(".notepad-goto-input");
@@ -569,9 +381,11 @@ export class NotepadDialogs {
         const textarea = this.textarea;
         if (!textarea) return false;
 
-        const index = findMatchIndex(textarea.value, this.findText, {
-            selStart: textarea.selectionStart ?? 0,
-            selEnd: textarea.selectionEnd ?? 0,
+        const selStart = textarea.selectionStart ?? 0;
+        const selEnd = textarea.selectionEnd ?? 0;
+        const index = findTextMatch(textarea.value, this.findText, {
+            start: selStart,
+            hasSelection: selStart < selEnd,
             matchCase: this.matchCase,
             direction
         });
@@ -638,11 +452,8 @@ export class NotepadDialogs {
     }
 
     destroy() {
-        this.exitHelpMode();
-        this.hideHelpTooltip();
+        this.help.destroy();
         this.hideNumberBalloon();
-        this.helpTooltipEl?.remove();
-        this.helpTooltipEl = null;
         this.numberBalloonEl?.remove();
         this.numberBalloonEl = null;
         for (const dialog of [this.findDialog, this.replaceDialog, this.gotoDialog]) {
