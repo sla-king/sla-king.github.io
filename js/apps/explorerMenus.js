@@ -67,6 +67,17 @@ function getEditMenuItems(ctx) {
     ];
 }
 
+function getToolbarsItems(ctx) {
+    return [
+        { label: "Standard Buttons", checked: ctx.isToolbarVisible, onClick: ctx.onToggleToolbar },
+        { label: "Address Bar", checked: ctx.isAddressBarVisible, onClick: ctx.onToggleAddressBar },
+        { label: "Links", disabled: true },
+        { type: "divider" },
+        { label: "Lock the Toolbars", checked: true, disabled: true },
+        { label: "Customize...", disabled: true }
+    ];
+}
+
 function getExplorerBarItems(ctx) {
     const toggleItem = (key, label, shortcut) => ({
         label,
@@ -84,6 +95,7 @@ function getExplorerBarItems(ctx) {
 }
 
 function getViewMenuItems(ctx) {
+    const toolbarsItem = { label: "Toolbars", submenu: getToolbarsItems(ctx) };
     const goToItem = { label: "Go To", submenu: getGoToMenuItems(ctx) };
     const statusBarItem = {
         label: "Status Bar",
@@ -94,7 +106,7 @@ function getViewMenuItems(ctx) {
 
     if (ctx.getSnapshot().mode === "web") {
         return [
-            { label: "Toolbars", hasSubmenu: true, disabled: true },
+            toolbarsItem,
             statusBarItem,
             explorerBarItem,
             { type: "divider" },
@@ -111,7 +123,7 @@ function getViewMenuItems(ctx) {
         ];
     }
     return [
-        { label: "Toolbars", hasSubmenu: true, disabled: true },
+        toolbarsItem,
         statusBarItem,
         explorerBarItem,
         { type: "divider" },

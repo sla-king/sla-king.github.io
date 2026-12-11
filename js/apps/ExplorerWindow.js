@@ -110,6 +110,7 @@ class ExplorerWindow extends XPWindow {
         this.explItems = this.winEl.querySelector(".explorer-items");
         this.webErrorEl = this.winEl.querySelector(".explorer-web-error");
         this.explorerFrame = this.winEl.querySelector(".explorer-frame");
+        this.addressBarEl = this.winEl.querySelector(".explorer-address-bar");
         this.addressCombo = this.winEl.querySelector(".explorer-address-combo");
         this.addressIcon = this.winEl.querySelector(".xp-address-icon");
         this.addressInput = this.winEl.querySelector(".explorer-address-field");
@@ -157,6 +158,10 @@ class ExplorerWindow extends XPWindow {
                 getSnapshot: () => this.session.getSnapshot(),
                 getFavorites: () => this.session.getFavorites(),
                 isStatusBarVisible: () => this.isStatusBarVisible(),
+                isToolbarVisible: () => !this.toolbarEl?.hidden,
+                onToggleToolbar: () => this.toggleBar(this.toolbarEl, () => this.closeHistoryMenus()),
+                isAddressBarVisible: () => !this.addressBarEl?.hidden,
+                onToggleAddressBar: () => this.toggleBar(this.addressBarEl, () => this.closeAutoComplete()),
                 isSidebarOpen: (mode) => this.sidebar.isOpen(mode),
                 onToggleSidebar: (mode) => this.sidebar.toggle(mode),
                 onGoBack: () => this.applyResult(this.session.goBack()),
@@ -193,6 +198,10 @@ class ExplorerWindow extends XPWindow {
     }
 
     onClose() {
+        if (this.onDocumentKeyDown) {
+            document.removeEventListener("keydown", this.onDocumentKeyDown);
+            this.onDocumentKeyDown = null;
+        }
         this.sidebar?.destroy();
         this.findDialog?.destroy();
         this.menuBar?.destroy();
@@ -237,6 +246,7 @@ class ExplorerWindow extends XPWindow {
     }
 
     handleWebShortcut(e) {
+        if (e.defaultPrevented || e.repeat) return;
         if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
         const key = e.key.toLowerCase();
         if (key === "f" && this.session.mode === "web") {
@@ -382,6 +392,12 @@ class ExplorerWindow extends XPWindow {
         sel.removeAllRanges();
         sel.addRange(range);
         doc.defaultView?.focus?.();
+    }
+
+    toggleBar(barEl, onHide) {
+        if (!barEl) return;
+        barEl.hidden = !barEl.hidden;
+        if (barEl.hidden) onHide?.();
     }
 
     openFile(targetPath, node, options = { autoplay: true }) {
@@ -662,7 +678,11 @@ class ExplorerWindow extends XPWindow {
     }
 
     bindEvents() {
-        this.winEl.addEventListener("keydown", (e) => this.handleWebShortcut(e));
+        this.onDocumentKeyDown = (e) => {
+            if (this.winEl.style.display === "none" || this.winEl.classList.contains("unfocused")) return;
+            this.handleWebShortcut(e);
+        };
+        document.addEventListener("keydown", this.onDocumentKeyDown);
 
         const markPageTarget = () => {
             this.lastEditTarget = "page";
