@@ -66,8 +66,10 @@ test('ExplorerSession tracks history, up navigation, jumpToHistory, and Favorite
 
     const favorites = session.getFavorites();
     assert.equal(favorites.length, 2);
-    assert.equal(favorites[0].kind, 'url');
-    assert.ok(favorites.some((item) => item.url === BRONNIE_URL));
+    assert.equal(favorites[0].kind, 'folder');
+    assert.equal(favorites[0].label, 'Links');
+    assert.ok(favorites[0].children.some((item) => item.url === BRONNIE_URL));
+    assert.equal(favorites[1].kind, 'url');
 });
 
 test('ExplorerSession resolves address bar inputs, web URLs, files, errors, and autocomplete', () => {

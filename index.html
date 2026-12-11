@@ -85,6 +85,15 @@
                     <button class="explorer-nav-btn explorer-home-btn" type="button" aria-label="Home" title="Home" hidden>
                         <img src="assets/nav_home.png" class="explorer-nav-icon" alt="">
                     </button>
+                    <span class="explorer-toolbar-sep" aria-hidden="true" hidden></span>
+                    <button class="explorer-nav-btn explorer-search-btn" type="button" aria-label="Search" title="Search" disabled hidden>
+                        <img src="assets/nav_search.png" class="explorer-nav-icon" alt="">
+                        <span>Search</span>
+                    </button>
+                    <button class="explorer-nav-btn explorer-favorites-btn" type="button" aria-label="Favorites" title="Favorites" aria-pressed="false" hidden>
+                        <img src="assets/nav_favorites.png" class="explorer-nav-icon" alt="">
+                        <span>Favorites</span>
+                    </button>
                     <button class="explorer-nav-btn explorer-up-btn" type="button" aria-label="Up" title="Up">
                         <img src="assets/nav_up.png" class="explorer-nav-icon" alt="">
                     </button>
@@ -103,15 +112,35 @@
                         <span>Go</span>
                     </button>
                 </div>
-                <div class="explorer-items"></div>
-                <div class="explorer-web-error" hidden>
-                    <div class="explorer-web-error-header">
-                        <img src="assets/nav_info.png" class="explorer-web-error-icon" alt="">
-                        <h1>The page cannot be displayed</h1>
+                <div class="explorer-workspace">
+                    <aside class="explorer-favorites-pane" aria-label="Favorites" hidden>
+                        <div class="explorer-favorites-header">
+                            <span>Favorites</span>
+                            <button class="explorer-favorites-close" type="button" aria-label="Close Favorites" title="Close">&times;</button>
+                        </div>
+                        <div class="explorer-favorites-actions">
+                            <button type="button" disabled>
+                                <img src="assets/nav_add_favorites.png" class="explorer-favorites-action-icon" alt="">
+                                <span>Add...</span>
+                            </button>
+                            <button type="button" disabled>
+                                <img src="assets/nav_organize_favorites.png" class="explorer-favorites-action-icon" alt="">
+                                <span>Organize...</span>
+                            </button>
+                        </div>
+                        <div class="explorer-favorites-tree" role="tree"></div>
+                    </aside>
+                    <div class="explorer-favorites-resizer" role="separator" aria-orientation="vertical" aria-label="Resize Favorites panel" hidden></div>
+                    <div class="explorer-items"></div>
+                    <div class="explorer-web-error" hidden>
+                        <div class="explorer-web-error-header">
+                            <img src="assets/nav_info.png" class="explorer-web-error-icon" alt="">
+                            <h1>The page cannot be displayed</h1>
+                        </div>
+                        <p>The page you are looking for is currently unavailable. The Web site might be experiencing technical difficulties, or you may need to adjust your browser settings.</p>
                     </div>
-                    <p>The page you are looking for is currently unavailable. The Web site might be experiencing technical difficulties, or you may need to adjust your browser settings.</p>
+                    <iframe class="explorer-frame" title="Explorer" hidden></iframe>
                 </div>
-                <iframe class="explorer-frame" title="Explorer" hidden></iframe>
             </div>
         </div>
     </template>

@@ -101,6 +101,7 @@ function buildFavoritesTree(folderPath = FAVORITES_PATH) {
             return {
                 kind: "folder",
                 label: name,
+                icon: "assets/folder_base_16.png",
                 children: buildFavoritesTree(entryPath)
             };
         }
@@ -108,12 +109,14 @@ function buildFavoritesTree(folderPath = FAVORITES_PATH) {
             return {
                 kind: "url",
                 label: name.replace(/\.url$/i, ""),
+                icon: "assets/file_internet_doc_16.png",
                 url: parseUrlFileContent(value.content)
             };
         }
         return {
             kind: "file",
             label: name,
+            icon: "assets/file_text_doc_16.png",
             path: entryPath,
             node: value
         };

@@ -88,7 +88,9 @@ const fs = {
             "sla-king": {
                 "Desktop": {},
                 "Favorites": {
-                    "Regrets of the Dying - Bronnie Ware.url": file("https://bronnieware.com/blog/regrets-of-the-dying", "11/27/2026  01:49 PM"),
+                    "Links": {
+                        "Regrets of the Dying - Bronnie Ware.url": file("https://bronnieware.com/blog/regrets-of-the-dying", "11/27/2026  01:49 PM"),
+                    },
                     "sla-king's homepage.url": file("https://sla-king.github.io/home.html", "11/28/2026  07:38 PM"),
                 },
                 "My Documents": {

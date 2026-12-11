@@ -79,7 +79,21 @@ function getViewMenuItems(ctx) {
         return [
             { label: "Toolbars", hasSubmenu: true, disabled: true },
             statusBarItem,
-            { label: "Explorer Bar", hasSubmenu: true, disabled: true },
+            {
+                label: "Explorer Bar",
+                submenu: [
+                    { label: "Search", disabled: true },
+                    {
+                        label: "Favorites",
+                        shortcut: "Ctrl+I",
+                        checked: () => ctx.isFavoritesOpen(),
+                        onClick: () => ctx.onToggleFavorites()
+                    },
+                    { label: "Media", disabled: true },
+                    { label: "History", disabled: true },
+                    { label: "Folders", disabled: true }
+                ]
+            },
             { type: "divider" },
             goToItem,
             { label: "Stop", shortcut: "Esc", onClick: ctx.onStop },
@@ -117,18 +131,21 @@ function mapFavoriteEntries(entries, ctx) {
         if (entry.kind === "folder") {
             return {
                 label: entry.label,
+                icon: entry.icon,
                 submenu: mapFavoriteEntries(entry.children, ctx)
             };
         }
         if (entry.kind === "url") {
             return {
                 label: entry.label,
+                icon: entry.icon,
                 disabled: !entry.url,
                 onClick: () => ctx.onOpenWebUrl(entry.url)
             };
         }
         return {
             label: entry.label,
+            icon: entry.icon,
             onClick: () => ctx.onOpenFile(entry.path, entry.node)
         };
     });
