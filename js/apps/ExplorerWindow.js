@@ -5,7 +5,8 @@ import { define, open } from '../os/AppHost.js';
 import { bridgeIframePointerDown, registerDismissiblePopup } from '../os/windowManager.js';
 import { getExplorerMenus } from './explorerMenus.js';
 import { ExplorerFindDialog } from './explorerFind.js';
-import { DEFAULT_FOLDER_PATH, ExplorerSession } from './explorerSession.js';
+import { ExplorerSidebar } from './explorerSidebar.js';
+import { DEFAULT_FOLDER_PATH, ExplorerSession, isUnderPath } from './explorerSession.js';
 import { HOME_PAGE_SRC, HOME_URL, resolveWebTarget } from '../webRoutes.js';
 import {
     registerLinkFrame,
@@ -14,9 +15,6 @@ import {
     showShellAbout
 } from '../os/DialogManager.js';
 import { SOUNDS, playSound } from '../os/AudioMixer.js';
-
-const DEFAULT_FAVORITES_WIDTH = 208;
-const MIN_FAVORITES_WIDTH = 140;
 
 const NON_TEXT_INPUT_TYPES = new Set([
     "button",
@@ -106,12 +104,9 @@ class ExplorerWindow extends XPWindow {
         this.toolbarSep = this.winEl.querySelector(".explorer-toolbar-sep");
         this.searchBtn = this.winEl.querySelector(".explorer-search-btn");
         this.favoritesBtn = this.winEl.querySelector(".explorer-favorites-btn");
+        this.foldersBtn = this.winEl.querySelector(".explorer-folders-btn");
         this.upBtn = this.winEl.querySelector(".explorer-up-btn");
         this.workspaceEl = this.winEl.querySelector(".explorer-workspace");
-        this.favoritesPane = this.winEl.querySelector(".explorer-favorites-pane");
-        this.favoritesResizer = this.winEl.querySelector(".explorer-favorites-resizer");
-        this.favoritesCloseBtn = this.winEl.querySelector(".explorer-favorites-close");
-        this.favoritesTree = this.winEl.querySelector(".explorer-favorites-tree");
         this.explItems = this.winEl.querySelector(".explorer-items");
         this.webErrorEl = this.winEl.querySelector(".explorer-web-error");
         this.explorerFrame = this.winEl.querySelector(".explorer-frame");
@@ -128,13 +123,15 @@ class ExplorerWindow extends XPWindow {
         this.frameBridge = bridgeIframePointerDown(this.explorerFrame);
         this.unregisterLinkFrame = registerLinkFrame(this.explorerFrame);
         this.findDialog = new ExplorerFindDialog(this);
+        this.sidebar = new ExplorerSidebar({
+            explorer: this,
+            winEl: this.winEl,
+            workspaceEl: this.workspaceEl,
+            favoritesBtn: this.favoritesBtn,
+            foldersBtn: this.foldersBtn
+        });
         this.lastEditTarget = "page";
         this.cleanupFrameListeners = null;
-        this.cleanupFavoritesDrag = null;
-        this.favoritesOpen = false;
-        this.favoritesWidth = DEFAULT_FAVORITES_WIDTH;
-        this.selectedFavoriteKey = null;
-        this.expandedFavoriteFolders = new Set();
 
         this.unregisterPopups = [
             registerDismissiblePopup({
@@ -160,8 +157,8 @@ class ExplorerWindow extends XPWindow {
                 getSnapshot: () => this.session.getSnapshot(),
                 getFavorites: () => this.session.getFavorites(),
                 isStatusBarVisible: () => this.isStatusBarVisible(),
-                isFavoritesOpen: () => this.favoritesOpen,
-                onToggleFavorites: () => this.toggleFavorites(),
+                isSidebarOpen: (mode) => this.sidebar.isOpen(mode),
+                onToggleSidebar: (mode) => this.sidebar.toggle(mode),
                 onGoBack: () => this.applyResult(this.session.goBack()),
                 onGoForward: () => this.applyResult(this.session.goForward()),
                 onGoUp: () => this.applyResult(this.session.goUp()),
@@ -196,7 +193,7 @@ class ExplorerWindow extends XPWindow {
     }
 
     onClose() {
-        this.cleanupFavoritesDrag?.();
+        this.sidebar?.destroy();
         this.findDialog?.destroy();
         this.menuBar?.destroy();
         this.cleanupFrameListeners?.();
@@ -240,156 +237,16 @@ class ExplorerWindow extends XPWindow {
     }
 
     handleWebShortcut(e) {
-        if (this.session.mode !== "web") return;
         if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
         const key = e.key.toLowerCase();
-        if (key === "f") {
+        if (key === "f" && this.session.mode === "web") {
             e.preventDefault();
             e.stopPropagation();
             this.findDialog.open();
         } else if (key === "i") {
             e.preventDefault();
             e.stopPropagation();
-            this.toggleFavorites();
-        }
-    }
-
-    toggleFavorites(nextOpen = !this.favoritesOpen) {
-        const shouldOpen = this.session.mode === "web" && Boolean(nextOpen);
-        if (shouldOpen === this.favoritesOpen) return;
-        this.favoritesOpen = shouldOpen;
-        this.renderFavoritesPane();
-    }
-
-    applyFavoritesWidth(width) {
-        this.favoritesWidth = width;
-        if (this.favoritesPane) {
-            this.favoritesPane.style.width = `${width}px`;
-        }
-    }
-
-    renderFavoritesPane() {
-        const visible = this.favoritesOpen && this.session.mode === "web";
-        if (this.favoritesBtn) {
-            this.favoritesBtn.setAttribute("aria-pressed", visible ? "true" : "false");
-        }
-        if (this.favoritesResizer) {
-            this.favoritesResizer.hidden = !visible;
-        }
-        if (!this.favoritesPane) return;
-        this.favoritesPane.hidden = !visible;
-        if (!visible || !this.favoritesTree) return;
-
-        this.applyFavoritesWidth(this.favoritesWidth);
-        this.favoritesTree.innerHTML = "";
-        this.appendFavoriteEntries(this.session.getFavorites(), this.favoritesTree, 0, "");
-    }
-
-    bindFavoritesResizer() {
-        const resizer = this.favoritesResizer;
-        if (!resizer || !this.favoritesPane) return;
-
-        resizer.addEventListener("pointerdown", (e) => {
-            if (e.button !== 0 || this.favoritesPane.hidden) return;
-            e.preventDefault();
-            this.cleanupFavoritesDrag?.();
-
-            const startX = e.clientX;
-            const startWidth = this.favoritesPane.getBoundingClientRect().width || this.favoritesWidth;
-            const pointerId = e.pointerId;
-            resizer.setPointerCapture?.(pointerId);
-            this.winEl.classList.add("is-resizing-favorites");
-
-            const onPointerMove = (moveEvent) => {
-                const workspaceWidth = this.workspaceEl?.clientWidth || 0;
-                const maxWidth = Math.max(MIN_FAVORITES_WIDTH, Math.floor(workspaceWidth * 0.5));
-                const nextWidth = Math.max(
-                    MIN_FAVORITES_WIDTH,
-                    Math.min(maxWidth, Math.round(startWidth + moveEvent.clientX - startX))
-                );
-                this.applyFavoritesWidth(nextWidth);
-            };
-
-            const cleanup = () => {
-                if (resizer.hasPointerCapture?.(pointerId)) {
-                    resizer.releasePointerCapture(pointerId);
-                }
-                this.winEl.classList.remove("is-resizing-favorites");
-                resizer.removeEventListener("pointermove", onPointerMove);
-                resizer.removeEventListener("pointerup", cleanup);
-                resizer.removeEventListener("pointercancel", cleanup);
-                resizer.removeEventListener("lostpointercapture", cleanup);
-                this.cleanupFavoritesDrag = null;
-            };
-
-            this.cleanupFavoritesDrag = cleanup;
-            resizer.addEventListener("pointermove", onPointerMove);
-            resizer.addEventListener("pointerup", cleanup);
-            resizer.addEventListener("pointercancel", cleanup);
-            resizer.addEventListener("lostpointercapture", cleanup);
-        });
-    }
-
-    appendFavoriteEntries(entries, container, depth, parentKey) {
-        for (const entry of entries) {
-            const itemKey = `${parentKey}/${entry.kind}:${entry.label}`;
-            const isSelected = this.selectedFavoriteKey === itemKey;
-
-            const btn = document.createElement("button");
-            btn.type = "button";
-            btn.className = isSelected ? "explorer-fav-item is-selected" : "explorer-fav-item";
-            btn.setAttribute("role", "treeitem");
-            btn.setAttribute("aria-selected", isSelected ? "true" : "false");
-            btn.style.paddingLeft = `${4 + depth * 14}px`;
-
-            const icon = document.createElement("img");
-            icon.className = "explorer-fav-item-icon";
-            icon.alt = "";
-            icon.draggable = false;
-            icon.src = entry.icon;
-
-            const label = document.createElement("span");
-            label.className = "explorer-fav-item-label";
-            label.textContent = entry.label;
-            btn.title = entry.label;
-            btn.append(icon, label);
-
-            if (entry.kind === "folder") {
-                const expanded = this.expandedFavoriteFolders.has(itemKey);
-                btn.setAttribute("aria-expanded", expanded ? "true" : "false");
-                btn.addEventListener("click", () => {
-                    this.selectedFavoriteKey = itemKey;
-                    if (expanded) this.expandedFavoriteFolders.delete(itemKey);
-                    else this.expandedFavoriteFolders.add(itemKey);
-                    this.renderFavoritesPane();
-                });
-                if (expanded) {
-                    const group = document.createElement("div");
-                    group.className = "explorer-fav-group is-expanded";
-                    group.setAttribute("role", "group");
-                    group.appendChild(btn);
-                    container.appendChild(group);
-                    this.appendFavoriteEntries(entry.children, group, depth + 1, itemKey);
-                } else {
-                    container.appendChild(btn);
-                }
-            } else if (entry.kind === "url") {
-                container.appendChild(btn);
-                btn.disabled = !entry.url;
-                btn.addEventListener("click", () => {
-                    this.selectedFavoriteKey = itemKey;
-                    const res = this.session.openWebUrl(entry.url);
-                    this.applyResult(res);
-                    if (!res?.changed) this.renderFavoritesPane();
-                });
-            } else {
-                container.appendChild(btn);
-                btn.addEventListener("click", () => {
-                    this.selectedFavoriteKey = itemKey;
-                    this.renderFavoritesPane();
-                    this.openFile(entry.path, entry.node, { autoplay: true });
-                });
-            }
+            this.sidebar.toggle("favorites");
         }
     }
 
@@ -587,14 +444,16 @@ class ExplorerWindow extends XPWindow {
         if (this.forwardMenuBtn) {
             this.forwardMenuBtn.disabled = !nav.canGoForward;
         }
-        for (const el of [this.stopBtn, this.refreshBtn, this.homeBtn, this.toolbarSep, this.searchBtn, this.favoritesBtn]) {
+        for (const el of [this.stopBtn, this.refreshBtn, this.homeBtn, this.favoritesBtn]) {
             if (el) el.hidden = !nav.isWeb;
+        }
+        if (this.foldersBtn) {
+            this.foldersBtn.hidden = nav.isWeb;
         }
         if (this.upBtn) {
             this.upBtn.hidden = nav.isWeb;
             this.upBtn.disabled = !nav.canGoUp;
         }
-        this.renderFavoritesPane();
     }
 
     renderStatusBar(status) {
@@ -628,7 +487,6 @@ class ExplorerWindow extends XPWindow {
                 this.explorerFrame.setAttribute("src", frameSrc);
             }
         } else if (snapshot.mode === "computer") {
-            this.favoritesOpen = false;
             this.findDialog?.dialog?.win.close();
             this.renderItemsSurface(true);
             for (const sectionCfg of snapshot.computerSections) {
@@ -644,7 +502,10 @@ class ExplorerWindow extends XPWindow {
                 for (const item of sectionCfg.items) {
                     grid.appendChild(
                         createExplorerItem(item.label, item.icon, item.tooltip, () => {
-                            this.applyResult(this.session.openFolder(item.path, { notify: true }));
+                            this.applyResult(this.session.openFolder(item.path, {
+                                notify: true,
+                                scope: item.scope || "disk"
+                            }));
                         })
                     );
                 }
@@ -653,14 +514,18 @@ class ExplorerWindow extends XPWindow {
                 this.explItems.appendChild(section);
             }
         } else {
-            this.favoritesOpen = false;
             this.findDialog?.dialog?.win.close();
             this.renderItemsSurface(false);
             for (const item of snapshot.folderItems) {
                 this.explItems.appendChild(
                     createExplorerItem(item.label, item.icon, item.tooltip, () => {
-                        if (item.kind === "folder") {
-                            this.applyResult(this.session.openFolder(item.path, { notify: true }));
+                        if (item.kind === "computer") {
+                            this.applyResult(this.session.openComputer({ notify: true }));
+                        } else if (item.kind === "folder") {
+                            this.applyResult(this.session.openFolder(item.path, {
+                                notify: true,
+                                scope: item.scope || this.session.folderScope
+                            }));
                         } else {
                             this.openFile(item.path, item.node, { autoplay: true });
                         }
@@ -671,6 +536,7 @@ class ExplorerWindow extends XPWindow {
 
         this.renderNavButtons(snapshot.nav);
         this.renderStatusBar(snapshot.statusBar);
+        this.sidebar.syncForSnapshot(snapshot);
     }
 
     reloadWebFrame() {
@@ -921,9 +787,8 @@ class ExplorerWindow extends XPWindow {
         this.stopBtn?.addEventListener("click", () => this.applyResult(this.session.stopWeb()));
         this.refreshBtn?.addEventListener("click", () => this.applyResult(this.session.refresh()));
         this.homeBtn?.addEventListener("click", () => this.applyResult(this.session.goHome()));
-        this.favoritesBtn?.addEventListener("click", () => this.toggleFavorites());
-        this.favoritesCloseBtn?.addEventListener("click", () => this.toggleFavorites(false));
-        this.bindFavoritesResizer();
+        this.favoritesBtn?.addEventListener("click", () => this.sidebar.toggle("favorites"));
+        this.foldersBtn?.addEventListener("click", () => this.sidebar.toggle("folders"));
         this.upBtn?.addEventListener("click", () => this.applyResult(this.session.goUp()));
         this.goBtn?.addEventListener("click", () => this.navigateFromAddressBar());
     }
@@ -956,7 +821,8 @@ export function initExplorer() {
 }
 
 export function openExplorer(targetPath = [...DEFAULT_FOLDER_PATH]) {
-    return open("explorer", { mode: "folder", path: targetPath });
+    const scope = isUnderPath(targetPath, DEFAULT_FOLDER_PATH) ? "desktop" : "disk";
+    return open("explorer", { mode: "folder", path: targetPath, scope });
 }
 
 export function openMyComputer() {

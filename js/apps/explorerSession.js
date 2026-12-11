@@ -26,6 +26,7 @@ import {
 
 export const DEFAULT_FOLDER_PATH = [...HOME_PATH, "My Documents"];
 const SHARED_DOCS_PATH = ["C:", "Documents and Settings", "All Users", "Documents"];
+const DESKTOP_PATH = [...HOME_PATH, "Desktop"];
 const FAVORITES_PATH = [...HOME_PATH, "Favorites"];
 
 const COMPUTER_SECTIONS = [
@@ -36,13 +37,15 @@ const COMPUTER_SECTIONS = [
                 label: "Shared Documents",
                 icon: "assets/folder_base.png",
                 tooltip: truncateTooltipLines(SHARED_DOCUMENTS_TOOLTIP),
-                path: SHARED_DOCS_PATH
+                path: SHARED_DOCS_PATH,
+                scope: "computer"
             },
             {
                 label: "sla-king's Documents",
                 icon: "assets/folder_base.png",
                 tooltip: truncateTooltipLines(MY_DOCUMENTS_TOOLTIP),
-                path: DEFAULT_FOLDER_PATH
+                path: DEFAULT_FOLDER_PATH,
+                scope: "computer"
             }
         ]
     },
@@ -53,23 +56,37 @@ const COMPUTER_SECTIONS = [
                 label: "Local Disk (C:)",
                 icon: "assets/file_c_drive.png",
                 tooltip: truncateTooltipLines(getDriveTooltip("C:")),
-                path: ["C:"]
+                path: ["C:"],
+                scope: "disk"
             }
         ]
     }
 ];
 const COMPUTER_OBJECT_COUNT = COMPUTER_SECTIONS.reduce((sum, section) => sum + section.items.length, 0);
 
+const SCOPE_PARENTS = {
+    desktop: {
+        roots: [DEFAULT_FOLDER_PATH],
+        openParent: (session) => session.openDesktop({ notify: true })
+    },
+    computer: {
+        roots: [DEFAULT_FOLDER_PATH, SHARED_DOCS_PATH],
+        openParent: (session) => session.openComputer({ notify: true })
+    }
+};
+
 function isSameEntry(a, b) {
     if (!a || !b || a.mode !== b.mode) return false;
-    if (a.mode === "computer") return true;
+    if (a.mode === "computer" || a.mode === "desktop") return true;
     if (a.mode === "web") return a.url === b.url && Boolean(a.isError) === Boolean(b.isError);
-    return getPathString(a.path).toLowerCase() === getPathString(b.path).toLowerCase();
+    return getPathString(a.path).toLowerCase() === getPathString(b.path).toLowerCase() &&
+        (a.scope || "disk") === (b.scope || "disk");
 }
 
 function getEntryLabel(entry) {
     if (!entry) return "";
     if (entry.mode === "computer") return "My Computer";
+    if (entry.mode === "desktop") return "Desktop";
     if (entry.mode === "web") return entry.isError ? "Cannot find server" : entry.url;
     if (entry.path.length === 1) return `Local Disk (${entry.path[0]})`;
     return entry.path[entry.path.length - 1] || "Explorer";
@@ -78,8 +95,33 @@ function getEntryLabel(entry) {
 function getEntryTitle(entry) {
     if (!entry) return "";
     if (entry.mode === "computer") return "My Computer";
+    if (entry.mode === "desktop") return "Desktop";
     if (entry.mode === "web") return entry.url;
-    return getPathString(entry.path);
+    return formatFolderAddress(entry.path, entry.scope);
+}
+
+function isSamePath(a, b) {
+    return getPathString(a).toLowerCase() === getPathString(b).toLowerCase();
+}
+
+function formatFolderAddress(path, scope = "disk") {
+    if (scope === "desktop" && isSamePath(path, DEFAULT_FOLDER_PATH)) {
+        return "My Documents";
+    }
+    return getPathString(path);
+}
+
+export function isUnderPath(path, rootPath) {
+    return path.length >= rootPath.length &&
+        rootPath.every((part, i) => path[i]?.toLowerCase() === part.toLowerCase());
+}
+
+function resolveMyDocumentsShortcut(rawInput) {
+    const clean = (rawInput || "").replace(/"/g, "").trim();
+    const match = clean.match(/^my documents(?:[/\\]+(.*))?$/i);
+    if (!match) return null;
+    const sub = match[1] || "";
+    return sub ? resolvePath(sub, DEFAULT_FOLDER_PATH) : [...DEFAULT_FOLDER_PATH];
 }
 
 function buildFavoritesTree(folderPath = FAVORITES_PATH) {
@@ -123,10 +165,44 @@ function buildFavoritesTree(folderPath = FAVORITES_PATH) {
     });
 }
 
+function buildFolderBranch(folderPath, idPrefix = "path", scope = "disk") {
+    const folderNode = getNode(folderPath);
+    if (!isFolderNode(folderNode)) return [];
+
+    return Object.entries(folderNode)
+        .filter(([, value]) => isFolderNode(value))
+        .sort(([nameA], [nameB]) => nameA.localeCompare(nameB, undefined, { sensitivity: "base" }))
+        .map(([name]) => {
+            const childPath = [...folderPath, name];
+            return {
+                id: `${idPrefix}:${getPathString(childPath).toLowerCase()}`,
+                kind: "folder",
+                scope,
+                label: name,
+                icon: getFolderIcon(childPath, true, scope),
+                path: childPath,
+                children: buildFolderBranch(childPath, idPrefix, scope)
+            };
+        });
+}
+
+function createFolderRootNode(id, label, path, { scope = "disk" } = {}) {
+    return {
+        id,
+        kind: "folder",
+        scope,
+        label,
+        icon: getFolderIcon(path, true, scope),
+        path,
+        children: buildFolderBranch(path, id, scope)
+    };
+}
+
 // Headless navigation, history, address resolution, and snapshot model for Explorer
 export class ExplorerSession {
     constructor() {
         this.mode = "folder";
+        this.folderScope = "disk";
         this.webUrl = HOME_URL;
         this.webFrameSrc = HOME_PAGE_SRC;
         this.isWebError = false;
@@ -142,19 +218,19 @@ export class ExplorerSession {
         this.historyIndex = this.history.length - 1;
     }
 
-    buildFolderItems() {
-        const node = getNode(this.path);
+    buildFolderItems(targetPath = this.path) {
+        const node = getNode(targetPath);
         if (!isFolderNode(node)) return { items: [], bytes: 0 };
 
         const items = [];
         let bytes = 0;
 
         for (const [key, value] of Object.entries(node)) {
-            if (isHiddenExplorerItem(this.path, key, value)) continue;
+            if (isHiddenExplorerItem(targetPath, key, value)) continue;
             if (isFileNode(value)) {
                 bytes += value.size;
             }
-            const itemPath = [...this.path, key];
+            const itemPath = [...targetPath, key];
             items.push({
                 label: key,
                 icon: getNodeIcon(itemPath, key, value),
@@ -168,6 +244,27 @@ export class ExplorerSession {
         return { items, bytes };
     }
 
+    buildDesktopItems() {
+        const systemItems = [
+            {
+                label: "My Documents",
+                icon: "assets/folder_documents.png",
+                tooltip: truncateTooltipLines(MY_DOCUMENTS_TOOLTIP),
+                kind: "folder",
+                path: DEFAULT_FOLDER_PATH,
+                scope: "desktop"
+            },
+            {
+                label: "My Computer",
+                icon: "assets/app_my_computer.png",
+                tooltip: "Shows the disk drives and hardware connected to this computer.",
+                kind: "computer"
+            }
+        ];
+        const { items, bytes } = this.buildFolderItems(DESKTOP_PATH);
+        return { items: [...systemItems, ...items], bytes };
+    }
+
     getSnapshot() {
         const isWeb = this.mode === "web";
         const canGoBack = this.historyIndex > 0;
@@ -178,7 +275,7 @@ export class ExplorerSession {
             backLabel: canGoBack ? `Back to ${getEntryLabel(this.history[this.historyIndex - 1])}` : "Back",
             canGoForward,
             forwardLabel: canGoForward ? `Forward to ${getEntryLabel(this.history[this.historyIndex + 1])}` : "Forward",
-            canGoUp: this.mode === "folder"
+            canGoUp: this.mode === "folder" || this.mode === "computer"
         };
 
         if (isWeb) {
@@ -207,6 +304,27 @@ export class ExplorerSession {
             };
         }
 
+        if (this.mode === "desktop") {
+            const { items: folderItems, bytes } = this.buildDesktopItems();
+            return {
+                mode: "desktop",
+                title: "Desktop",
+                windowIcon: "assets/folder_desktop.png",
+                addressValue: "Desktop",
+                addressIcon: "assets/folder_desktop.png",
+                folderItems,
+                nav,
+                statusBar: {
+                    isWeb: false,
+                    text: `${folderItems.length} object${folderItems.length === 1 ? "" : "s"}`,
+                    icon: "",
+                    bytesText: bytes > 0 ? `${bytes.toLocaleString("en-US")} bytes` : "",
+                    infoText: "My Computer",
+                    infoIcon: "assets/app_my_computer_16.png"
+                }
+            };
+        }
+
         if (this.mode === "computer") {
             return {
                 mode: "computer",
@@ -227,7 +345,7 @@ export class ExplorerSession {
             };
         }
 
-        const folderIcon = getFolderIcon(this.path, true);
+        const folderIcon = getFolderIcon(this.path, true, this.folderScope);
         const { items: folderItems, bytes } = this.buildFolderItems();
         const folderTitle = this.path.length === 1
             ? `Local Disk (${this.path[0]})`
@@ -235,10 +353,11 @@ export class ExplorerSession {
 
         return {
             mode: "folder",
+            folderScope: this.folderScope,
             path: [...this.path],
             title: folderTitle,
             windowIcon: folderIcon,
-            addressValue: getPathString(this.path),
+            addressValue: formatFolderAddress(this.path, this.folderScope),
             addressIcon: folderIcon,
             folderItems,
             nav,
@@ -256,7 +375,8 @@ export class ExplorerSession {
     getAddressValue() {
         if (this.mode === "web") return this.webUrl;
         if (this.mode === "computer") return "My Computer";
-        return getPathString(this.path);
+        if (this.mode === "desktop") return "Desktop";
+        return formatFolderAddress(this.path, this.folderScope);
     }
 
     result({ changed = true, sound = null, effect = null } = {}) {
@@ -288,6 +408,7 @@ export class ExplorerSession {
 
     openComputer({ recordHistory = true, notify = false } = {}) {
         this.mode = "computer";
+        this.folderScope = "disk";
         this.isWebError = false;
         if (recordHistory) {
             this.pushHistory({ mode: "computer" });
@@ -295,16 +416,27 @@ export class ExplorerSession {
         return this.result({ changed: true, sound: notify ? "navigate" : null });
     }
 
-    openFolder(path = DEFAULT_FOLDER_PATH, { recordHistory = true, notify = false } = {}) {
+    openDesktop({ recordHistory = true, notify = false } = {}) {
+        this.mode = "desktop";
+        this.folderScope = "desktop";
+        this.isWebError = false;
+        if (recordHistory) {
+            this.pushHistory({ mode: "desktop" });
+        }
+        return this.result({ changed: true, sound: notify ? "navigate" : null });
+    }
+
+    openFolder(path = DEFAULT_FOLDER_PATH, { recordHistory = true, notify = false, scope = "disk" } = {}) {
         const node = getNode(path);
         if (!isFolderNode(node)) {
             return this.result({ changed: false });
         }
         this.mode = "folder";
+        this.folderScope = scope;
         this.isWebError = false;
         this.path = [...path];
         if (recordHistory) {
-            this.pushHistory({ mode: "folder", path: [...path] });
+            this.pushHistory({ mode: "folder", path: [...path], scope });
         }
         return this.result({ changed: true, sound: notify ? "navigate" : null });
     }
@@ -313,6 +445,9 @@ export class ExplorerSession {
         if (!entry) return this.result({ changed: false });
         if (entry.mode === "computer") {
             return this.openComputer({ recordHistory: false, notify: true });
+        }
+        if (entry.mode === "desktop") {
+            return this.openDesktop({ recordHistory: false, notify: true });
         }
         if (entry.mode === "web") {
             return this.openWeb({
@@ -323,7 +458,11 @@ export class ExplorerSession {
                 notify: !entry.isError
             });
         }
-        return this.openFolder([...entry.path], { recordHistory: false, notify: true });
+        return this.openFolder([...entry.path], {
+            recordHistory: false,
+            notify: true,
+            scope: entry.scope || "disk"
+        });
     }
 
     goBack() {
@@ -345,9 +484,23 @@ export class ExplorerSession {
     }
 
     goUp() {
+        if (this.mode === "computer") {
+            return this.openDesktop({ notify: true });
+        }
         if (this.mode !== "folder") return this.result({ changed: false });
+
+        const scoped = SCOPE_PARENTS[this.folderScope];
+        if (scoped) {
+            if (scoped.roots.some((root) => isSamePath(this.path, root))) {
+                return scoped.openParent(this);
+            }
+            if (scoped.roots.some((root) => isUnderPath(this.path, root))) {
+                return this.openFolder(this.path.slice(0, -1), { notify: true, scope: this.folderScope });
+            }
+        }
+
         if (this.path.length > 1) {
-            return this.openFolder(this.path.slice(0, -1), { notify: true });
+            return this.openFolder(this.path.slice(0, -1), { notify: true, scope: "disk" });
         }
         if (this.path.length === 1) {
             return this.openComputer({ notify: true });
@@ -374,7 +527,10 @@ export class ExplorerSession {
         if (this.mode === "computer") {
             return this.openComputer({ recordHistory: false });
         }
-        return this.openFolder([...this.path], { recordHistory: false });
+        if (this.mode === "desktop") {
+            return this.openDesktop({ recordHistory: false });
+        }
+        return this.openFolder([...this.path], { recordHistory: false, scope: this.folderScope });
     }
 
     openWebUrl(rawUrl) {
@@ -410,12 +566,16 @@ export class ExplorerSession {
         if (rawValue.toLowerCase() === "my computer") {
             return this.openComputer({ notify: true });
         }
+        if (rawValue.toLowerCase() === "desktop") {
+            return this.openDesktop({ notify: true });
+        }
 
         if (resolveWebTarget(rawValue)) {
             return this.openWebUrl(rawValue);
         }
 
-        const candidatePath = resolvePath(rawValue, this.path);
+        const myDocsPath = resolveMyDocumentsShortcut(rawValue);
+        const candidatePath = myDocsPath || resolvePath(rawValue, this.path);
         const targetNode = getNode(candidatePath);
 
         if (!targetNode) {
@@ -435,7 +595,10 @@ export class ExplorerSession {
             });
         }
 
-        return this.openFolder(candidatePath, { notify: true });
+        return this.openFolder(candidatePath, {
+            notify: true,
+            scope: myDocsPath && isUnderPath(candidatePath, DEFAULT_FOLDER_PATH) ? "desktop" : "disk"
+        });
     }
 
     getHistoryItems(direction) {
@@ -463,7 +626,9 @@ export class ExplorerSession {
         const prefix = lastSlashIdx !== -1 ? rawInput.slice(lastSlashIdx + 1) : rawInput;
         if (prefix === "." || prefix === "..") return [];
 
-        const targetDirPath = dirPart ? resolvePath(dirPart.replace(/"/g, ""), this.path) : this.path;
+        const targetDirPath = dirPart
+            ? (resolveMyDocumentsShortcut(dirPart) || resolvePath(dirPart.replace(/"/g, ""), this.path))
+            : this.path;
         const dirNode = getNode(targetDirPath);
         if (!isFolderNode(dirNode)) return [];
 
@@ -479,6 +644,29 @@ export class ExplorerSession {
         return buildFavoritesTree();
     }
 
+    getFoldersTree() {
+        return [{
+            id: "desktop",
+            kind: "desktop",
+            label: "Desktop",
+            icon: "assets/folder_desktop.png",
+            children: [
+                createFolderRootNode("root:my-documents", "My Documents", DEFAULT_FOLDER_PATH, { scope: "desktop" }),
+                {
+                    id: "computer",
+                    kind: "computer",
+                    label: "My Computer",
+                    icon: "assets/app_my_computer_16.png",
+                    children: [
+                        createFolderRootNode("path:c:", "Local Disk (C:)", ["C:"], { scope: "disk" }),
+                        createFolderRootNode("shortcut:shared-documents", "Shared Documents", SHARED_DOCS_PATH, { scope: "computer" }),
+                        createFolderRootNode("shortcut:my-documents", "sla-king's Documents", DEFAULT_FOLDER_PATH, { scope: "computer" })
+                    ]
+                }
+            ]
+        }];
+    }
+
     match(input = {}) {
         if (input.mode === "web") {
             if (this.mode !== "web") return 0;
@@ -488,9 +676,12 @@ export class ExplorerSession {
         if (input.mode === "computer") {
             return this.mode === "computer" ? 1 : 0;
         }
+        if (input.mode === "desktop") {
+            return this.mode === "desktop" ? 1 : 0;
+        }
         if (this.mode !== "folder") return 0;
         const path = input.path || DEFAULT_FOLDER_PATH;
-        return getPathString(this.path).toLowerCase() === getPathString(path).toLowerCase() ? 1 : 0;
+        return isSamePath(this.path, path) ? 1 : 0;
     }
 
     activate(input = {}, { isNew = false } = {}) {
@@ -518,6 +709,9 @@ export class ExplorerSession {
         if (input.mode === "computer") {
             return [this.openComputer()];
         }
-        return [this.openFolder(input.path || DEFAULT_FOLDER_PATH)];
+        if (input.mode === "desktop") {
+            return [this.openDesktop()];
+        }
+        return [this.openFolder(input.path || DEFAULT_FOLDER_PATH, { scope: input.scope || "disk" })];
     }
 }

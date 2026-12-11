@@ -67,6 +67,22 @@ function getEditMenuItems(ctx) {
     ];
 }
 
+function getExplorerBarItems(ctx) {
+    const toggleItem = (key, label, shortcut) => ({
+        label,
+        ...(shortcut ? { shortcut } : {}),
+        checked: () => ctx.isSidebarOpen(key),
+        onClick: () => ctx.onToggleSidebar(key)
+    });
+    return [
+        { label: "Search", disabled: true },
+        toggleItem("favorites", "Favorites", "Ctrl+I"),
+        { label: "Media", disabled: true },
+        { label: "History", disabled: true },
+        toggleItem("folders", "Folders")
+    ];
+}
+
 function getViewMenuItems(ctx) {
     const goToItem = { label: "Go To", submenu: getGoToMenuItems(ctx) };
     const statusBarItem = {
@@ -74,26 +90,13 @@ function getViewMenuItems(ctx) {
         checked: ctx.isStatusBarVisible,
         onClick: ctx.onToggleStatusBar
     };
+    const explorerBarItem = { label: "Explorer Bar", submenu: getExplorerBarItems(ctx) };
 
     if (ctx.getSnapshot().mode === "web") {
         return [
             { label: "Toolbars", hasSubmenu: true, disabled: true },
             statusBarItem,
-            {
-                label: "Explorer Bar",
-                submenu: [
-                    { label: "Search", disabled: true },
-                    {
-                        label: "Favorites",
-                        shortcut: "Ctrl+I",
-                        checked: () => ctx.isFavoritesOpen(),
-                        onClick: () => ctx.onToggleFavorites()
-                    },
-                    { label: "Media", disabled: true },
-                    { label: "History", disabled: true },
-                    { label: "Folders", disabled: true }
-                ]
-            },
+            explorerBarItem,
             { type: "divider" },
             goToItem,
             { label: "Stop", shortcut: "Esc", onClick: ctx.onStop },
@@ -110,7 +113,7 @@ function getViewMenuItems(ctx) {
     return [
         { label: "Toolbars", hasSubmenu: true, disabled: true },
         statusBarItem,
-        { label: "Explorer Bar", hasSubmenu: true, disabled: true },
+        explorerBarItem,
         { type: "divider" },
         { label: "Thumbnails", disabled: true },
         { label: "Tiles", disabled: true },

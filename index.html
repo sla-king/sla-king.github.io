@@ -76,6 +76,9 @@
                         <button class="explorer-nav-btn explorer-split-arrow explorer-forward-menu-btn" type="button" aria-label="Forward history" aria-expanded="false" disabled>▾</button>
                         <div class="explorer-history-menu explorer-forward-menu" hidden></div>
                     </div>
+                    <button class="explorer-nav-btn explorer-up-btn" type="button" aria-label="Up" title="Up">
+                        <img src="assets/nav_up.png" class="explorer-nav-icon" alt="">
+                    </button>
                     <button class="explorer-nav-btn explorer-stop-btn" type="button" aria-label="Stop" title="Stop" hidden>
                         <img src="assets/nav_stop.png" class="explorer-nav-icon" alt="">
                     </button>
@@ -85,8 +88,8 @@
                     <button class="explorer-nav-btn explorer-home-btn" type="button" aria-label="Home" title="Home" hidden>
                         <img src="assets/nav_home.png" class="explorer-nav-icon" alt="">
                     </button>
-                    <span class="explorer-toolbar-sep" aria-hidden="true" hidden></span>
-                    <button class="explorer-nav-btn explorer-search-btn" type="button" aria-label="Search" title="Search" disabled hidden>
+                    <span class="explorer-toolbar-sep" aria-hidden="true"></span>
+                    <button class="explorer-nav-btn explorer-search-btn" type="button" aria-label="Search" title="Search" disabled>
                         <img src="assets/nav_search.png" class="explorer-nav-icon" alt="">
                         <span>Search</span>
                     </button>
@@ -94,8 +97,9 @@
                         <img src="assets/nav_favorites.png" class="explorer-nav-icon" alt="">
                         <span>Favorites</span>
                     </button>
-                    <button class="explorer-nav-btn explorer-up-btn" type="button" aria-label="Up" title="Up">
-                        <img src="assets/nav_up.png" class="explorer-nav-icon" alt="">
+                    <button class="explorer-nav-btn explorer-folders-btn" type="button" aria-label="Folders" title="Folders" aria-pressed="false" hidden>
+                        <img src="assets/nav_folders.png" class="explorer-nav-icon" alt="">
+                        <span>Folders</span>
                     </button>
                 </div>
                 <div class="explorer-address-bar">
@@ -113,10 +117,10 @@
                     </button>
                 </div>
                 <div class="explorer-workspace">
-                    <aside class="explorer-favorites-pane" aria-label="Favorites" hidden>
-                        <div class="explorer-favorites-header">
-                            <span>Favorites</span>
-                            <button class="explorer-favorites-close" type="button" aria-label="Close Favorites" title="Close">&times;</button>
+                    <aside class="explorer-sidebar-pane" aria-label="Explorer Bar" hidden>
+                        <div class="explorer-sidebar-header">
+                            <span class="explorer-sidebar-title">Favorites</span>
+                            <button class="explorer-sidebar-close" type="button" aria-label="Close" title="Close">&times;</button>
                         </div>
                         <div class="explorer-favorites-actions">
                             <button type="button" disabled>
@@ -128,9 +132,9 @@
                                 <span>Organize...</span>
                             </button>
                         </div>
-                        <div class="explorer-favorites-tree" role="tree"></div>
+                        <div class="explorer-sidebar-tree" role="tree"></div>
                     </aside>
-                    <div class="explorer-favorites-resizer" role="separator" aria-orientation="vertical" aria-label="Resize Favorites panel" hidden></div>
+                    <div class="explorer-sidebar-resizer" role="separator" aria-orientation="vertical" aria-label="Resize side panel" hidden></div>
                     <div class="explorer-items"></div>
                     <div class="explorer-web-error" hidden>
                         <div class="explorer-web-error-header">

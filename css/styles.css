@@ -2853,7 +2853,7 @@ body.xp-wallpaper-only .window {
     overflow: hidden;
 }
 
-.explorer-favorites-pane {
+.explorer-sidebar-pane {
     flex: 0 0 auto;
     width: 208px;
     min-width: 140px;
@@ -2867,12 +2867,13 @@ body.xp-wallpaper-only .window {
     user-select: none;
 }
 
-.explorer-favorites-pane[hidden],
-.explorer-favorites-resizer[hidden] {
+.explorer-sidebar-pane[hidden],
+.explorer-sidebar-resizer[hidden],
+.explorer-favorites-actions[hidden] {
     display: none;
 }
 
-.explorer-favorites-resizer {
+.explorer-sidebar-resizer {
     flex: 0 0 4px;
     background-color: #ece9d8;
     border-left: 1px solid #aca899;
@@ -2883,11 +2884,11 @@ body.xp-wallpaper-only .window {
     user-select: none;
 }
 
-.explorer-window.is-resizing-favorites .explorer-frame {
+.explorer-window.is-resizing-sidebar .explorer-frame {
     pointer-events: none;
 }
 
-.explorer-favorites-header {
+.explorer-sidebar-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -2899,7 +2900,7 @@ body.xp-wallpaper-only .window {
     flex-shrink: 0;
 }
 
-.explorer-favorites-pane .explorer-favorites-close {
+.explorer-sidebar-pane .explorer-sidebar-close {
     min-width: 17px;
     min-height: 17px;
     padding: 0;
@@ -2915,13 +2916,13 @@ body.xp-wallpaper-only .window {
     cursor: pointer;
 }
 
-.explorer-favorites-pane .explorer-favorites-close:not(:disabled):hover {
+.explorer-sidebar-pane .explorer-sidebar-close:not(:disabled):hover {
     border-color: #cecec3;
     background: linear-gradient(180deg, #ffffff 0%, #f1efe2 100%);
     box-shadow: none;
 }
 
-.explorer-favorites-pane .explorer-favorites-close:not(:disabled):active {
+.explorer-sidebar-pane .explorer-sidebar-close:not(:disabled):active {
     border-color: #9e9c92;
     background: #e1dfd0;
     box-shadow: inset 1px 1px 1px rgba(0, 0, 0, 0.12);
@@ -2962,14 +2963,105 @@ body.xp-wallpaper-only .window {
     cursor: default;
 }
 
-.explorer-favorites-tree {
+.explorer-sidebar-tree {
     flex: 1;
     min-height: 0;
-    overflow-y: auto;
+    overflow: auto;
     background-color: #ffffff;
     border-top: 1px solid #7f9db9;
     border-left: 1px solid #7f9db9;
     padding: 3px 2px;
+}
+
+.explorer-sidebar-tree.is-folders-tree {
+    padding: 4px 2px;
+}
+
+.explorer-tree-row {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-height: 18px;
+}
+
+.explorer-sidebar-pane .explorer-tree-toggle {
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    min-height: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    flex-shrink: 0;
+    cursor: pointer;
+}
+
+.explorer-tree-toggle-icon {
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+    display: block;
+}
+
+.explorer-sidebar-pane .explorer-tree-toggle:not(:disabled):hover,
+.explorer-sidebar-pane .explorer-tree-toggle:not(:disabled):active {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+}
+
+.explorer-tree-spacer {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+}
+
+.explorer-sidebar-pane .explorer-tree-node {
+    min-width: 0;
+    min-height: 18px;
+    padding: 0 2px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    font-family: 'Tahoma', sans-serif;
+    font-size: 11px;
+    color: #000000;
+    cursor: pointer;
+}
+
+.explorer-sidebar-pane .explorer-tree-node:not(:disabled):hover,
+.explorer-sidebar-pane .explorer-tree-node:not(:disabled):active {
+    background: transparent;
+    box-shadow: none;
+}
+
+.explorer-tree-label {
+    padding: 1px 3px;
+    white-space: nowrap;
+}
+
+.explorer-sidebar-pane .explorer-tree-node:not(:disabled):hover .explorer-tree-label {
+    text-decoration: underline;
+}
+
+.explorer-sidebar-pane .explorer-tree-node.is-selected .explorer-tree-label,
+.explorer-sidebar-pane .explorer-tree-node.is-selected:not(:disabled):hover .explorer-tree-label,
+.explorer-sidebar-pane .explorer-tree-node.is-selected:not(:disabled):active .explorer-tree-label {
+    background-color: #316ac5;
+    color: #ffffff;
+}
+
+.explorer-sidebar-pane .explorer-tree-node:not(:disabled):focus-visible .explorer-tree-label {
+    outline: 1px dotted #000000;
+    outline-offset: -1px;
 }
 
 .explorer-fav-group.is-expanded {
@@ -2999,30 +3091,30 @@ body.xp-wallpaper-only .window {
     cursor: pointer;
 }
 
-.explorer-favorites-pane .explorer-fav-item:not(:disabled):active {
+.explorer-sidebar-pane .explorer-fav-item:not(:disabled):active {
     background: transparent;
     box-shadow: none;
 }
 
-.explorer-favorites-pane .explorer-fav-item.is-selected,
-.explorer-favorites-pane .explorer-fav-item.is-selected:not(:disabled):hover,
-.explorer-favorites-pane .explorer-fav-item.is-selected:not(:disabled):active {
+.explorer-sidebar-pane .explorer-fav-item.is-selected,
+.explorer-sidebar-pane .explorer-fav-item.is-selected:not(:disabled):hover,
+.explorer-sidebar-pane .explorer-fav-item.is-selected:not(:disabled):active {
     background: #316ac5;
     color: #ffffff;
     box-shadow: none;
 }
 
-.explorer-favorites-pane .explorer-fav-item:not(.is-selected):not(:disabled):hover {
+.explorer-sidebar-pane .explorer-fav-item:not(.is-selected):not(:disabled):hover {
     background: transparent;
     color: #0046d5;
     box-shadow: none;
 }
 
-.explorer-favorites-pane .explorer-fav-item:not(:disabled):hover .explorer-fav-item-label {
+.explorer-sidebar-pane .explorer-fav-item:not(:disabled):hover .explorer-fav-item-label {
     text-decoration: underline;
 }
 
-.explorer-favorites-pane .explorer-fav-item:not(:disabled):focus-visible {
+.explorer-sidebar-pane .explorer-fav-item:not(:disabled):focus-visible {
     outline: 1px dotted currentColor;
     outline-offset: -2px;
     box-shadow: none;

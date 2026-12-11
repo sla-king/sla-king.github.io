@@ -54,7 +54,7 @@ const FILE_TYPE_LABELS = {
 
 const HIDDEN_ROOT_FILES = new Set(["autoexec.bat", "config.sys"]);
 
-function getSpecialFolder(path) {
+function getSpecialFolder(path, scope = "disk") {
     const folderName = path[path.length - 1]?.toLowerCase();
     const hasHomePrefix = HOME_PATH.every((part, i) => path[i]?.toLowerCase() === part.toLowerCase());
     if (!hasHomePrefix || !folderName) {
@@ -66,17 +66,23 @@ function getSpecialFolder(path) {
         path.length === HOME_PATH.length + 2 &&
         path[HOME_PATH.length]?.toLowerCase() === "my documents";
 
-    if (isHomeChild || (isMyDocsChild && (folderName === "my music" || folderName === "my pictures"))) {
-        return SPECIAL_FOLDERS[folderName] || null;
+    if (isHomeChild) {
+        if (folderName === "favorites" || (folderName === "my documents" && scope === "desktop")) {
+            return SPECIAL_FOLDERS[folderName];
+        }
+        return null;
+    }
+    if (isMyDocsChild && (folderName === "my music" || folderName === "my pictures")) {
+        return SPECIAL_FOLDERS[folderName];
     }
     return null;
 }
 
-export function getFolderIcon(path, small = false) {
+export function getFolderIcon(path, small = false, scope = "disk") {
     if (path.length === 1 && path[0].toUpperCase() === "C:") {
         return small ? "assets/file_c_drive_16.png" : "assets/file_c_drive.png";
     }
-    const match = getSpecialFolder(path);
+    const match = getSpecialFolder(path, scope);
     if (match) return small ? match.small : match.large;
     return small ? "assets/folder_base_16.png" : "assets/folder_base.png";
 }
