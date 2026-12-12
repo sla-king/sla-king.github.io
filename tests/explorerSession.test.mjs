@@ -125,7 +125,7 @@ test('ExplorerSession tracks history, up navigation, jumpToHistory, and Favorite
 
     const foldersTree = session.getFoldersTree();
     assert.deepEqual(foldersTree.map((node) => node.label), ['Desktop']);
-    assert.equal(foldersTree[0].icon, 'assets/folder_desktop.png');
+    assert.equal(foldersTree[0].icon, 'assets/folder_desktop_16.png');
     assert.deepEqual(
         foldersTree[0].children.map((node) => node.label),
         ['My Documents', 'My Computer']

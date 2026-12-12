@@ -47,7 +47,7 @@ export const APP_CATALOG = {
     },
     email: {
         name: "E-mail",
-        icon: "assets/app_outlook.png",
+        icon: "assets/app_outlook_16.png",
         tooltip: "Opens your e-mail program so you can send or read a message.",
         isLinkDialog: true
     },

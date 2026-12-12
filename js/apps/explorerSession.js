@@ -307,7 +307,7 @@ export class ExplorerSession {
                     icon: "assets/file_internet_doc_16.png",
                     bytesText: "",
                     infoText: "Internet",
-                    infoIcon: "assets/nav_internet_16.png"
+                    infoIcon: "assets/nav_internet.png"
                 }
             };
         }
@@ -317,9 +317,9 @@ export class ExplorerSession {
             return {
                 mode: "desktop",
                 title: "Desktop",
-                windowIcon: "assets/folder_desktop.png",
+                windowIcon: "assets/folder_desktop_16.png",
                 addressValue: "Desktop",
-                addressIcon: "assets/folder_desktop.png",
+                addressIcon: "assets/folder_desktop_16.png",
                 folderItems,
                 nav,
                 statusBar: {
@@ -658,7 +658,7 @@ export class ExplorerSession {
             id: "desktop",
             kind: "desktop",
             label: "Desktop",
-            icon: "assets/folder_desktop.png",
+            icon: "assets/folder_desktop_16.png",
             children: [
                 createFolderRootNode("root:my-documents", "My Documents", DEFAULT_FOLDER_PATH, { scope: "desktop" }),
                 {

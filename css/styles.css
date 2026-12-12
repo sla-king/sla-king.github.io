@@ -1716,10 +1716,6 @@ body.xp-wallpaper-only .window {
     flex-shrink: 0;
 }
 
-.explorer-forward-icon {
-    transform: scaleX(-1);
-}
-
 .explorer-split-btn {
     position: relative;
     display: inline-flex;
@@ -3348,10 +3344,6 @@ body.xp-wallpaper-only .window {
     display: block;
     pointer-events: none;
     image-rendering: pixelated;
-}
-
-.picviewer-icon-flip {
-    transform: scaleX(-1);
 }
 
 .picviewer-sep {

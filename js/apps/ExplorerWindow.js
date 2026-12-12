@@ -56,7 +56,7 @@ const EXPLORER_STATUS_BAR_FIELDS = [
     {
         key: "info",
         className: "xp-status-info xp-status-my-computer",
-        icon: "assets/nav_internet_16.png",
+        icon: "assets/nav_internet.png",
         text: "Internet"
     }
 ];
