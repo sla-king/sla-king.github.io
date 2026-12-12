@@ -1,0 +1,92 @@
+/* Command Prompt */
+#command-window .window-body {
+    background-color: #000000;
+    color: #c0c0c0;
+    font-family: 'Perfect DOS VGA 437', 'Terminal', 'Fixedsys', 'Lucida Console', monospace;
+    font-size: clamp(12px, 2vw, 14px);
+    line-height: 1.2;
+    -webkit-font-smoothing: none;
+    padding: 12px 8px 12px 12px;
+    overflow-y: scroll;
+    overflow-x: hidden;
+    cursor: default;
+}
+
+#console-output {
+    color: inherit;
+    font: inherit;
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    text-align: left;
+    cursor: default;
+}
+
+.input-line {
+    display: flex;
+    align-items: flex-start;
+    height: 1.2em;
+}
+
+#prompt-text {
+    white-space: pre;
+    line-height: inherit;
+    cursor: default;
+}
+
+#cmd-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: inherit;
+    font: inherit;
+    padding: 0;
+    height: 1.2em;
+}
+
+/* Iframe Apps (Minesweeper, Solitaire, Paint) */
+.minesweeper-window {
+    --win-w: 188px;
+    --win-h: 270px;
+}
+
+.solitaire-window {
+    --win-w: 640px;
+    --win-h: 480px;
+}
+
+.paint-window {
+    --win-w: 760px;
+    --win-h: 540px;
+}
+
+.minesweeper-body,
+.solitaire-body,
+.paint-body {
+    background-color: #bdbdbd;
+    display: flex;
+    flex-direction: column;
+}
+
+.minesweeper-frame,
+.solitaire-frame,
+.paint-frame {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    height: 100%;
+    border: none;
+    background-color: #bdbdbd;
+    display: block;
+}
+
+.solitaire-body,
+.solitaire-frame {
+    background-color: #008000;
+}
+
+.paint-body,
+.paint-frame {
+    background-color: #808080;
+}

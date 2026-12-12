@@ -1,0 +1,90 @@
+:root {
+    color-scheme: light;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --taskbar-h: 28px;
+    --safe-desktop-h: calc(100dvh - var(--safe-top) - var(--safe-bottom) - var(--taskbar-h));
+
+    --xp-font: 'Tahoma', sans-serif;
+    --xp-face: #ece9d8;
+    --xp-shadow: #aca899;
+    --xp-highlight: #316ac5;
+    --xp-border: #7f9db9;
+    --xp-disabled: #8d8b80;
+}
+
+html {
+    height: 100%;
+    background-color: #000000;
+    overscroll-behavior: none;
+}
+
+body {
+    background: #000000 url('../assets/images/bliss.jpg') center center / cover no-repeat fixed;
+    margin: 0;
+    padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+    box-sizing: border-box;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
+    position: relative;
+    font-family: var(--xp-font);
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+.xp-reset-btn {
+    padding: 0;
+    margin: 0;
+    border: none;
+    background: transparent;
+    font-family: var(--xp-font);
+    cursor: pointer;
+}
+
+.xp-reset-btn:focus {
+    outline: none;
+}
+
+/* No-JavaScript BSOD fallback */
+#noscript-bsod {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483647;
+    padding: 48px 56px;
+    background: #0000aa;
+    color: #ffffff;
+    font-family: 'Lucida Console', 'Courier New', monospace;
+    font-size: 14px;
+    line-height: 1.5;
+    box-sizing: border-box;
+    overflow: auto;
+    user-select: text;
+    -webkit-user-select: text;
+}
+
+.noscript-bsod__content {
+    max-width: 650px;
+}
+
+#noscript-bsod p {
+    margin: 0 0 24px;
+}
+
+#noscript-bsod a,
+#noscript-bsod a:visited {
+    color: #ffffff;
+    text-decoration: none;
+}
+
+#noscript-bsod a:hover,
+#noscript-bsod a:focus {
+    text-decoration: underline;
+}
