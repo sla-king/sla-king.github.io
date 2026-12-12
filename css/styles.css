@@ -92,12 +92,13 @@ body {
     flex: 0 0 auto;
     display: flex;
     align-items: stretch;
-    gap: 2px;
     height: 21px;
     margin: 0 3px 3px;
     padding: 0;
     box-sizing: border-box;
     background-color: #ece9d8;
+    border: 1px solid;
+    border-color: #aca899 #ffffff #ffffff #aca899;
     font-family: 'Tahoma', sans-serif;
     font-size: 11px;
     line-height: 15px;
@@ -116,13 +117,16 @@ body {
 
 .xp-window-status-bar .xp-status-field {
     min-width: 0;
-    padding: 2px 4px;
+    padding: 1px 4px;
     display: flex;
     align-items: center;
     gap: 4px;
     overflow: hidden;
     white-space: nowrap;
-    box-shadow: inset 1px 1px 0 #aca899, inset -1px -1px 0 #ffffff;
+}
+
+.xp-window-status-bar .xp-status-field:not([hidden]) ~ .xp-status-field:not([hidden]) {
+    box-shadow: inset 1px 0 0 #ffffff, inset 2px 0 0 #aca899;
 }
 
 .xp-window-status-bar .xp-status-field-text {
@@ -175,10 +179,9 @@ body {
 }
 
 .explorer-window .xp-status-bar-web {
-    --xp-web-right-w: 370px;
+    --xp-web-right-w: 358px;
     position: relative;
     justify-content: flex-end;
-    gap: 0;
     overflow: hidden;
 }
 
@@ -197,7 +200,6 @@ body {
     position: relative;
     z-index: 1;
     background-color: #ece9d8;
-    border-left: 2px solid #ece9d8;
 }
 
 .explorer-window .xp-status-bar-web .xp-status-pane {

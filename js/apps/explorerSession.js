@@ -303,6 +303,7 @@ export class ExplorerSession {
                 nav,
                 statusBar: {
                     isWeb: true,
+                    showBytes: false,
                     text: this.isWebError ? "The page cannot be displayed" : "Done",
                     icon: "assets/shell/file_url_16.png",
                     bytesText: "",

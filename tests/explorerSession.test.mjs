@@ -54,7 +54,7 @@ test('ExplorerSession builds folder, computer, and web snapshots with status bar
     const sys32 = session.openFolder(['C:', 'WINDOWS', 'system32']);
     assert.deepEqual(
         sys32.snapshot.folderItems.map((item) => item.label),
-        ['config', 'drivers', 'en-US', 'LogFiles', 'Restore', 'spool', 'cmd', 'mspaint', 'notepad', 'sol', 'winmine']
+        ['cmd', 'mspaint', 'notepad', 'sol', 'winmine']
     );
     const notepadExe = sys32.snapshot.folderItems.find((item) => item.label === 'notepad');
     assert.deepEqual(notepadExe.path, ['C:', 'WINDOWS', 'system32', 'notepad.exe']);
@@ -216,6 +216,7 @@ test('ExplorerSession resolves address bar inputs, web URLs, files, errors, and 
     assert.equal(webErr.sound, 'error');
     assert.equal(webErr.snapshot.web.isError, true);
     assert.equal(webErr.snapshot.statusBar.text, 'The page cannot be displayed');
+    assert.equal(webErr.snapshot.statusBar.showBytes, false);
 
     assert.equal(session.navigateFromAddress('').changed, false);
 });

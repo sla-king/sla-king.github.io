@@ -47,7 +47,7 @@ const EXPLORER_STATUS_BAR_FIELDS = [
         className: "xp-status-pane xp-status-pane-bytes xp-status-extra",
         keepEmpty: true
     },
-    ...Array.from({ length: 4 }, (_unused, index) => ({
+    ...Array.from({ length: 5 }, (_unused, index) => ({
         key: `web-pane-${index}`,
         group: "web-pane",
         className: "xp-status-pane",
