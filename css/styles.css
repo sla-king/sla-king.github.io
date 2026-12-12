@@ -3832,32 +3832,34 @@ body.xp-wallpaper-only .window {
     box-shadow: none;
 }
 
-.wmp-corona-bottom-shell .wmp-rew-btn {
-    background-image: url('../assets/wmp/skin/btn_rew_up.png');
+.wmp-corona-bottom-shell button.wmp-rew-btn {
+    background-image: url('../assets/wmp/skin/btn_rewind.png');
+    background-position: 0 0;
 }
 
-.wmp-corona-bottom-shell .wmp-rew-btn:not(:disabled):hover,
-.wmp-corona-bottom-shell .wmp-rew-btn:not(:disabled):focus:hover {
-    background-image: url('../assets/wmp/skin/btn_rew_hover.png');
+.wmp-corona-bottom-shell button.wmp-rew-btn:not(:disabled):hover,
+.wmp-corona-bottom-shell button.wmp-rew-btn:not(:disabled):focus:hover {
+    background-position: 0 -11px;
 }
 
-.wmp-corona-bottom-shell .wmp-rew-btn:not(:disabled):active,
-.wmp-corona-bottom-shell .wmp-rew-btn:not(:disabled):focus:active {
-    background-image: url('../assets/wmp/skin/btn_rew_down.png');
+.wmp-corona-bottom-shell button.wmp-rew-btn:not(:disabled):active,
+.wmp-corona-bottom-shell button.wmp-rew-btn:not(:disabled):focus:active {
+    background-position: 0 -22px;
 }
 
-.wmp-corona-bottom-shell .wmp-ff-btn {
-    background-image: url('../assets/wmp/skin/btn_ff_up.png');
+.wmp-corona-bottom-shell button.wmp-ff-btn {
+    background-image: url('../assets/wmp/skin/btn_fast_forward.png');
+    background-position: 0 0;
 }
 
-.wmp-corona-bottom-shell .wmp-ff-btn:not(:disabled):hover,
-.wmp-corona-bottom-shell .wmp-ff-btn:not(:disabled):focus:hover {
-    background-image: url('../assets/wmp/skin/btn_ff_hover.png');
+.wmp-corona-bottom-shell button.wmp-ff-btn:not(:disabled):hover,
+.wmp-corona-bottom-shell button.wmp-ff-btn:not(:disabled):focus:hover {
+    background-position: 0 -11px;
 }
 
-.wmp-corona-bottom-shell .wmp-ff-btn:not(:disabled):active,
-.wmp-corona-bottom-shell .wmp-ff-btn:not(:disabled):focus:active {
-    background-image: url('../assets/wmp/skin/btn_ff_down.png');
+.wmp-corona-bottom-shell button.wmp-ff-btn:not(:disabled):active,
+.wmp-corona-bottom-shell button.wmp-ff-btn:not(:disabled):focus:active {
+    background-position: 0 -22px;
 }
 
 .wmp-seek-wrap {
@@ -3966,15 +3968,18 @@ body.xp-wallpaper-only .window {
     border: none;
     border-radius: 0;
     box-shadow: none;
-    background: transparent url('../assets/wmp/skin/thumb_seek_up.png') center no-repeat;
+    background-color: transparent;
+    background-image: url('../assets/wmp/skin/thumb_seek.png');
+    background-repeat: no-repeat;
+    background-position: 0 0;
 }
 
 .wmp-corona-bottom-shell input[type="range"].wmp-seek.is-thumb-hover::-webkit-slider-thumb {
-    background-image: url('../assets/wmp/skin/thumb_seek_hover.png');
+    background-position: 0 -13px;
 }
 
 .wmp-corona-bottom-shell input[type="range"].wmp-seek:active::-webkit-slider-thumb {
-    background-image: url('../assets/wmp/skin/thumb_seek_down.png');
+    background-position: 0 -26px;
 }
 
 .wmp-corona-bottom-shell input[type="range"].wmp-volume::-webkit-slider-thumb {
@@ -3986,15 +3991,18 @@ body.xp-wallpaper-only .window {
     border: none;
     border-radius: 0;
     box-shadow: none;
-    background: transparent url('../assets/wmp/skin/thumb_volume_up.png') center no-repeat;
+    background-color: transparent;
+    background-image: url('../assets/wmp/skin/thumb_volume.png');
+    background-repeat: no-repeat;
+    background-position: 0 0;
 }
 
 .wmp-corona-bottom-shell input[type="range"].wmp-volume.is-thumb-hover::-webkit-slider-thumb {
-    background-image: url('../assets/wmp/skin/thumb_volume_hover.png');
+    background-position: 0 -17px;
 }
 
 .wmp-corona-bottom-shell input[type="range"].wmp-volume:active::-webkit-slider-thumb {
-    background-image: url('../assets/wmp/skin/thumb_volume_down.png');
+    background-position: 0 -34px;
 }
 
 .wmp-corona-bottom-shell input[type="range"].wmp-seek::-moz-range-track {
@@ -4019,15 +4027,18 @@ body.xp-wallpaper-only .window {
     border: none;
     border-radius: 0;
     box-shadow: none;
-    background: transparent url('../assets/wmp/skin/thumb_seek_up.png') center no-repeat;
+    background-color: transparent;
+    background-image: url('../assets/wmp/skin/thumb_seek.png');
+    background-repeat: no-repeat;
+    background-position: 0 0;
 }
 
 .wmp-corona-bottom-shell input[type="range"].wmp-seek.is-thumb-hover::-moz-range-thumb {
-    background-image: url('../assets/wmp/skin/thumb_seek_hover.png');
+    background-position: 0 -13px;
 }
 
 .wmp-corona-bottom-shell input[type="range"].wmp-seek:active::-moz-range-thumb {
-    background-image: url('../assets/wmp/skin/thumb_seek_down.png');
+    background-position: 0 -26px;
 }
 
 .wmp-corona-bottom-shell input[type="range"].wmp-volume::-moz-range-thumb {
@@ -4036,15 +4047,18 @@ body.xp-wallpaper-only .window {
     border: none;
     border-radius: 0;
     box-shadow: none;
-    background: transparent url('../assets/wmp/skin/thumb_volume_up.png') center no-repeat;
+    background-color: transparent;
+    background-image: url('../assets/wmp/skin/thumb_volume.png');
+    background-repeat: no-repeat;
+    background-position: 0 0;
 }
 
 .wmp-corona-bottom-shell input[type="range"].wmp-volume.is-thumb-hover::-moz-range-thumb {
-    background-image: url('../assets/wmp/skin/thumb_volume_hover.png');
+    background-position: 0 -17px;
 }
 
 .wmp-corona-bottom-shell input[type="range"].wmp-volume:active::-moz-range-thumb {
-    background-image: url('../assets/wmp/skin/thumb_volume_down.png');
+    background-position: 0 -34px;
 }
 
 .wmp-corona-bottom-shell .wmp-btn {
@@ -4087,122 +4101,136 @@ body.xp-wallpaper-only .window {
     box-shadow: none;
 }
 
-.wmp-corona-bottom-shell .wmp-play-btn {
+.wmp-corona-bottom-shell button.wmp-play-btn {
     left: 9px;
     top: 37px;
     width: 34px;
     height: 34px;
-    background-image: url('../assets/wmp/skin/btn_play_up.png');
+    background-image: url('../assets/wmp/skin/btn_play.png');
+    background-position: 0 0;
 }
 
-.wmp-corona-bottom-shell .wmp-play-btn:not(:disabled):hover,
-.wmp-corona-bottom-shell .wmp-play-btn:not(:disabled):focus:hover {
-    background-image: url('../assets/wmp/skin/btn_play_hover.png');
+.wmp-corona-bottom-shell button.wmp-play-btn:not(:disabled):hover,
+.wmp-corona-bottom-shell button.wmp-play-btn:not(:disabled):focus:hover {
+    background-position: 0 -34px;
 }
 
-.wmp-corona-bottom-shell .wmp-play-btn:not(:disabled):active,
-.wmp-corona-bottom-shell .wmp-play-btn:not(:disabled):focus:active {
-    background-image: url('../assets/wmp/skin/btn_play_down.png');
+.wmp-corona-bottom-shell button.wmp-play-btn:not(:disabled):active,
+.wmp-corona-bottom-shell button.wmp-play-btn:not(:disabled):focus:active {
+    background-position: 0 -68px;
 }
 
-.wmp-corona-bottom-shell .wmp-play-btn.is-playing {
-    background-image: url('../assets/wmp/skin/btn_pause_up.png');
+.wmp-corona-bottom-shell button.wmp-play-btn.is-playing {
+    background-position: -34px 0;
 }
 
-.wmp-corona-bottom-shell .wmp-play-btn.is-playing:not(:disabled):hover,
-.wmp-corona-bottom-shell .wmp-play-btn.is-playing:not(:disabled):focus:hover {
-    background-image: url('../assets/wmp/skin/btn_pause_hover.png');
+.wmp-corona-bottom-shell button.wmp-play-btn.is-playing:not(:disabled):hover,
+.wmp-corona-bottom-shell button.wmp-play-btn.is-playing:not(:disabled):focus:hover {
+    background-position: -34px -34px;
 }
 
-.wmp-corona-bottom-shell .wmp-play-btn.is-playing:not(:disabled):active,
-.wmp-corona-bottom-shell .wmp-play-btn.is-playing:not(:disabled):focus:active {
-    background-image: url('../assets/wmp/skin/btn_pause_down.png');
+.wmp-corona-bottom-shell button.wmp-play-btn.is-playing:not(:disabled):active,
+.wmp-corona-bottom-shell button.wmp-play-btn.is-playing:not(:disabled):focus:active {
+    background-position: -34px -68px;
 }
 
-.wmp-corona-bottom-shell .wmp-stop-btn {
+.wmp-corona-bottom-shell button.wmp-stop-btn {
     left: 44px;
     top: 42px;
-    background-image: url('../assets/wmp/skin/btn_stop_up.png');
+    width: 24px;
+    height: 24px;
+    background-image: url('../assets/wmp/skin/btn_stop.png');
+    background-position: 0 0;
 }
 
-.wmp-corona-bottom-shell .wmp-stop-btn:not(:disabled):hover,
-.wmp-corona-bottom-shell .wmp-stop-btn:not(:disabled):focus:hover {
-    background-image: url('../assets/wmp/skin/btn_stop_hover.png');
+.wmp-corona-bottom-shell button.wmp-stop-btn:not(:disabled):hover,
+.wmp-corona-bottom-shell button.wmp-stop-btn:not(:disabled):focus:hover {
+    background-position: 0 -24px;
 }
 
-.wmp-corona-bottom-shell .wmp-stop-btn:not(:disabled):active,
-.wmp-corona-bottom-shell .wmp-stop-btn:not(:disabled):focus:active {
-    background-image: url('../assets/wmp/skin/btn_stop_down.png');
+.wmp-corona-bottom-shell button.wmp-stop-btn:not(:disabled):active,
+.wmp-corona-bottom-shell button.wmp-stop-btn:not(:disabled):focus:active {
+    background-position: 0 -48px;
 }
 
-.wmp-corona-bottom-shell .wmp-prev-btn {
+.wmp-corona-bottom-shell button.wmp-prev-btn {
     left: 82px;
     top: 42px;
-    background-image: url('../assets/wmp/skin/btn_prev_up.png');
+    width: 24px;
+    height: 24px;
+    background-image: url('../assets/wmp/skin/btn_prev.png');
+    background-position: 0 0;
 }
 
-.wmp-corona-bottom-shell .wmp-prev-btn:not(:disabled):hover,
-.wmp-corona-bottom-shell .wmp-prev-btn:not(:disabled):focus:hover {
-    background-image: url('../assets/wmp/skin/btn_prev_hover.png');
+.wmp-corona-bottom-shell button.wmp-prev-btn:not(:disabled):hover,
+.wmp-corona-bottom-shell button.wmp-prev-btn:not(:disabled):focus:hover {
+    background-position: 0 -24px;
 }
 
-.wmp-corona-bottom-shell .wmp-prev-btn:not(:disabled):active,
-.wmp-corona-bottom-shell .wmp-prev-btn:not(:disabled):focus:active {
-    background-image: url('../assets/wmp/skin/btn_prev_down.png');
+.wmp-corona-bottom-shell button.wmp-prev-btn:not(:disabled):active,
+.wmp-corona-bottom-shell button.wmp-prev-btn:not(:disabled):focus:active {
+    background-position: 0 -48px;
 }
 
-.wmp-corona-bottom-shell .wmp-next-btn {
+.wmp-corona-bottom-shell button.wmp-next-btn {
     left: 107px;
     top: 42px;
-    background-image: url('../assets/wmp/skin/btn_next_up.png');
+    width: 24px;
+    height: 24px;
+    background-image: url('../assets/wmp/skin/btn_next.png');
+    background-position: 0 0;
 }
 
-.wmp-corona-bottom-shell .wmp-next-btn:not(:disabled):hover,
-.wmp-corona-bottom-shell .wmp-next-btn:not(:disabled):focus:hover {
-    background-image: url('../assets/wmp/skin/btn_next_hover.png');
+.wmp-corona-bottom-shell button.wmp-next-btn:not(:disabled):hover,
+.wmp-corona-bottom-shell button.wmp-next-btn:not(:disabled):focus:hover {
+    background-position: 0 -24px;
 }
 
-.wmp-corona-bottom-shell .wmp-next-btn:not(:disabled):active,
-.wmp-corona-bottom-shell .wmp-next-btn:not(:disabled):focus:active {
-    background-image: url('../assets/wmp/skin/btn_next_down.png');
+.wmp-corona-bottom-shell button.wmp-next-btn:not(:disabled):active,
+.wmp-corona-bottom-shell button.wmp-next-btn:not(:disabled):focus:active {
+    background-position: 0 -48px;
 }
 
-.wmp-corona-bottom-shell .wmp-mute-btn {
+.wmp-corona-bottom-shell button.wmp-mute-btn {
     left: 145px;
     top: 42px;
-    background-image: url('../assets/wmp/skin/btn_sound_up.png');
+    width: 24px;
+    height: 24px;
+    background-image: url('../assets/wmp/skin/btn_sound.png');
+    background-position: 0 0;
 }
 
-.wmp-corona-bottom-shell .wmp-mute-btn:not(:disabled):hover,
-.wmp-corona-bottom-shell .wmp-mute-btn:not(:disabled):focus:hover {
-    background-image: url('../assets/wmp/skin/btn_sound_hover.png');
+.wmp-corona-bottom-shell button.wmp-mute-btn:not(:disabled):hover,
+.wmp-corona-bottom-shell button.wmp-mute-btn:not(:disabled):focus:hover {
+    background-position: 0 -24px;
 }
 
-.wmp-corona-bottom-shell .wmp-mute-btn:not(:disabled):active,
-.wmp-corona-bottom-shell .wmp-mute-btn:not(:disabled):focus:active,
-.wmp-corona-bottom-shell .wmp-mute-btn.active,
-.wmp-corona-bottom-shell .wmp-mute-btn.active:not(:disabled):hover {
-    background-image: url('../assets/wmp/skin/btn_sound_down.png');
+.wmp-corona-bottom-shell button.wmp-mute-btn:not(:disabled):active,
+.wmp-corona-bottom-shell button.wmp-mute-btn:not(:disabled):focus:active,
+.wmp-corona-bottom-shell button.wmp-mute-btn.active,
+.wmp-corona-bottom-shell button.wmp-mute-btn.active:not(:disabled):hover {
+    background-position: 0 -48px;
 }
 
-.wmp-corona-bottom-shell .wmp-shuffle-btn {
+.wmp-corona-bottom-shell button.wmp-shuffle-btn {
     left: 273px;
     top: 38px;
     width: 20px;
     height: 20px;
-    background-image: url('../assets/wmp/skin/btn_shuffle_up.png');
+    background-image: url('../assets/wmp/skin/btn_shuffle.png');
+    background-position: 0 0;
 }
 
-.wmp-corona-bottom-shell .wmp-shuffle-btn:not(:disabled):hover,
-.wmp-corona-bottom-shell .wmp-shuffle-btn:not(:disabled):focus:hover {
-    background-image: url('../assets/wmp/skin/btn_shuffle_hover.png');
+.wmp-corona-bottom-shell button.wmp-shuffle-btn:not(:disabled):hover,
+.wmp-corona-bottom-shell button.wmp-shuffle-btn:not(:disabled):focus:hover {
+    background-position: 0 -20px;
 }
 
-.wmp-corona-bottom-shell .wmp-shuffle-btn:not(:disabled):active,
-.wmp-corona-bottom-shell .wmp-shuffle-btn:not(:disabled):focus:active,
-.wmp-corona-bottom-shell .wmp-shuffle-btn.active,
-.wmp-corona-bottom-shell .wmp-shuffle-btn.active:not(:disabled):hover {
-    background-image: url('../assets/wmp/skin/btn_shuffle_down.png');
+.wmp-corona-bottom-shell button.wmp-shuffle-btn:not(:disabled):active,
+.wmp-corona-bottom-shell button.wmp-shuffle-btn:not(:disabled):focus:active,
+.wmp-corona-bottom-shell button.wmp-shuffle-btn.active,
+.wmp-corona-bottom-shell button.wmp-shuffle-btn.active:not(:disabled):hover {
+    background-position: 0 -40px;
 }
 
 .corona-grippy {
