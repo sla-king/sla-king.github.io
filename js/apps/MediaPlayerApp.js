@@ -14,11 +14,6 @@ import {
 
 const MUSIC_FOLDER_PATH = [...HOME_PATH, "My Documents", "My Music"];
 
-const PLAY_ICON_SRC = "assets/wmp/play.png";
-const PAUSE_ICON_SRC = "assets/wmp/pause.png";
-const SOUND_ICON_SRC = "assets/wmp/sound.png";
-const MUTE_ICON_SRC = "assets/wmp/mute.png";
-
 function extractYouTubeId(urlString) {
     if (typeof urlString !== "string") return "";
     let parsed;
@@ -43,7 +38,7 @@ function formatTime(totalSeconds) {
     const secs = Math.max(0, Math.floor(totalSeconds || 0));
     const mins = Math.floor(secs / 60);
     const rem = secs % 60;
-    return `${mins}:${String(rem).padStart(2, "0")}`;
+    return `${String(mins).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
 }
 
 function resolveTrackTarget(trackPath) {
@@ -83,7 +78,9 @@ class MediaPlayerApp extends XPWindow {
         this.playBtnEl = winEl.querySelector(".wmp-play-btn");
         this.muteBtnEl = winEl.querySelector(".wmp-mute-btn");
         this.shuffleBtnEl = winEl.querySelector(".wmp-shuffle-btn");
+        this.seekWrapEl = winEl.querySelector(".wmp-seek-wrap");
         this.seekEl = winEl.querySelector(".wmp-seek");
+        this.volumeWrapEl = winEl.querySelector(".wmp-volume-wrap");
         this.volumeEl = winEl.querySelector(".wmp-volume");
 
         this.currentTrack = null;
@@ -110,9 +107,13 @@ class MediaPlayerApp extends XPWindow {
         audioMixer.subscribe((audioState) => this.setMasterAudio(audioState));
         this.bindControls();
         this.updateShuffleButtonUI();
+        this.updateVolumeFillUI();
+        this.updateSeekFillUI();
     }
 
     onClose() {
+        this.seekEl?.classList.remove("is-thumb-hover");
+        this.volumeEl?.classList.remove("is-thumb-hover");
         this.currentTrack = null;
         this.shuffleOrder = [];
         this.shuffleIndex = -1;
@@ -184,6 +185,7 @@ class MediaPlayerApp extends XPWindow {
         });
 
         this.seekEl?.addEventListener("input", () => {
+            this.updateSeekFillUI();
             if (this.trackTimeEl) {
                 this.trackTimeEl.textContent = formatTime(Number(this.seekEl.value));
             }
@@ -214,10 +216,37 @@ class MediaPlayerApp extends XPWindow {
             if (this.currentVolume > 0 && this.isMuted) {
                 this.updateMuteButtonUI(false);
             }
+            this.updateVolumeFillUI();
             this.applyAudioSettings();
         });
 
+        this.bindThumbHover(this.seekEl, 25);
+        this.bindThumbHover(this.volumeEl, 9);
         this.bindModeDropdown();
+    }
+
+    bindThumbHover(inputEl, thumbWidth) {
+        if (!inputEl) return;
+        const updateHover = (e) => {
+            const rect = inputEl.getBoundingClientRect();
+            const min = Number(inputEl.min) || 0;
+            const max = Number(inputEl.max) || 0;
+            const val = Number(inputEl.value) || 0;
+            const ratio = max > min ? Math.max(0, Math.min(1, (val - min) / (max - min))) : 0;
+            const thumbLeft = rect.left + Math.max(0, rect.width - thumbWidth) * ratio;
+            const isOverThumb = (
+                e.clientX >= thumbLeft &&
+                e.clientX <= thumbLeft + thumbWidth &&
+                e.clientY >= rect.top &&
+                e.clientY <= rect.bottom
+            );
+            inputEl.classList.toggle("is-thumb-hover", isOverThumb);
+        };
+        const clearHover = () => inputEl.classList.remove("is-thumb-hover");
+        inputEl.addEventListener("pointermove", updateHover);
+        inputEl.addEventListener("pointerup", updateHover);
+        inputEl.addEventListener("pointerleave", clearHover);
+        inputEl.addEventListener("pointercancel", clearHover);
     }
 
     bindModeDropdown() {
@@ -234,6 +263,25 @@ class MediaPlayerApp extends XPWindow {
             modeBtn.setAttribute("aria-expanded", "false");
         };
 
+        this.setPlaylistVisible = (showPlaylist) => {
+            const visible = Boolean(showPlaylist);
+            if (this.playlistColEl) {
+                this.playlistColEl.hidden = !visible;
+            }
+            const targetView = visible ? "playlist" : "now-playing";
+            const matchedOpt = Array.from(modeOptions).find((opt) => opt.dataset.wmpView === targetView);
+            if (matchedOpt) {
+                if (modeIcon && matchedOpt.dataset.icon) {
+                    modeIcon.src = matchedOpt.dataset.icon;
+                }
+                if (modeLabel) {
+                    const labelSpan = matchedOpt.querySelector("span");
+                    modeLabel.textContent = labelSpan ? labelSpan.textContent : matchedOpt.textContent.trim();
+                }
+                modeOptions.forEach((item) => item.classList.toggle("active", item === matchedOpt));
+            }
+        };
+
         modeDropdown?.addEventListener("pointerdown", (e) => e.stopPropagation());
 
         modeBtn?.addEventListener("click", () => {
@@ -245,18 +293,7 @@ class MediaPlayerApp extends XPWindow {
 
         modeOptions.forEach((opt) => {
             opt.addEventListener("click", () => {
-                const showPlaylist = opt.dataset.wmpView === "playlist";
-                if (this.playlistColEl) {
-                    this.playlistColEl.hidden = !showPlaylist;
-                }
-                if (modeIcon && opt.dataset.icon) {
-                    modeIcon.src = opt.dataset.icon;
-                }
-                if (modeLabel) {
-                    const labelSpan = opt.querySelector("span");
-                    modeLabel.textContent = labelSpan ? labelSpan.textContent : opt.textContent.trim();
-                }
-                modeOptions.forEach((item) => item.classList.toggle("active", item === opt));
+                this.setPlaylistVisible(opt.dataset.wmpView === "playlist");
                 closeModeMenu();
             });
         });
@@ -301,25 +338,29 @@ class MediaPlayerApp extends XPWindow {
     updatePlayButtonUI(playing) {
         this.isPlaying = playing;
         if (!this.playBtnEl) return;
-        const icon = this.playBtnEl.querySelector("img");
-        if (icon) {
-            icon.src = playing ? PAUSE_ICON_SRC : PLAY_ICON_SRC;
-        }
+        this.playBtnEl.classList.toggle("is-playing", playing);
         this.playBtnEl.title = playing ? "Pause" : "Play";
         this.playBtnEl.setAttribute("aria-label", playing ? "Pause" : "Play");
+    }
+
+    updateVolumeFillUI() {
+        if (!this.volumeWrapEl) return;
+        const clamped = Math.max(0, Math.min(100, this.currentVolume));
+        let clipExpr = "0px";
+        if (!this.isMuted && clamped > 0) {
+            clipExpr = clamped >= 100 ? "100%" : `${(4.5 + 57 * (clamped / 100)).toFixed(2)}px`;
+        }
+        this.volumeWrapEl.style.setProperty("--wmp-vol", clipExpr);
     }
 
     updateMuteButtonUI(muted) {
         this.isMuted = muted;
         if (!this.muteBtnEl) return;
-        const icon = this.muteBtnEl.querySelector("img");
-        if (icon) {
-            icon.src = muted ? MUTE_ICON_SRC : SOUND_ICON_SRC;
-        }
         this.muteBtnEl.classList.toggle("active", muted);
         this.muteBtnEl.setAttribute("aria-pressed", String(muted));
-        this.muteBtnEl.title = muted ? "Unmute" : "Mute";
-        this.muteBtnEl.setAttribute("aria-label", muted ? "Unmute" : "Mute");
+        this.muteBtnEl.title = muted ? "Sound" : "Mute";
+        this.muteBtnEl.setAttribute("aria-label", muted ? "Sound" : "Mute");
+        this.updateVolumeFillUI();
     }
 
     updateShuffleButtonUI() {
@@ -490,7 +531,8 @@ class MediaPlayerApp extends XPWindow {
             this.updatePlayButtonUI(false);
             this.updateStatusUI("Stopped", "&#9632;");
             if (this.seekEl) this.seekEl.value = "0";
-            if (this.trackTimeEl) this.trackTimeEl.textContent = "0:00";
+            this.updateSeekFillUI();
+            if (this.trackTimeEl) this.trackTimeEl.textContent = formatTime(0);
         }
     }
 
@@ -501,6 +543,19 @@ class MediaPlayerApp extends XPWindow {
         }
     }
 
+    updateSeekFillUI() {
+        if (!this.seekWrapEl || !this.seekEl) return;
+        const max = Number(this.seekEl.max) || 0;
+        const val = Number(this.seekEl.value) || 0;
+        if (max <= 0 || val <= 0) {
+            this.seekWrapEl.style.setProperty("--wmp-seek", "0px");
+            return;
+        }
+        const ratio = Math.max(0, Math.min(1, val / max));
+        const widthExpr = ratio >= 1 ? "100%" : `calc(18.5px + (100% - 37px) * ${ratio})`;
+        this.seekWrapEl.style.setProperty("--wmp-seek", widthExpr);
+    }
+
     syncProgress() {
         if (!this.ytPlayer || !this.ytReady || this.isSeeking || this.isStopped) return;
         if (typeof this.ytPlayer.getCurrentTime !== "function") return;
@@ -509,6 +564,7 @@ class MediaPlayerApp extends XPWindow {
         if (this.seekEl && duration > 0) {
             this.seekEl.max = String(Math.floor(duration));
             this.seekEl.value = String(Math.min(duration, Math.floor(current)));
+            this.updateSeekFillUI();
         }
         if (this.trackTimeEl) {
             this.trackTimeEl.textContent = formatTime(current);
@@ -579,7 +635,7 @@ class MediaPlayerApp extends XPWindow {
         this.setStoppedScreen(true);
         this.updateStatusUI("Ready", "&#9632;");
         if (this.trackTimeEl) {
-            this.trackTimeEl.textContent = "0:00";
+            this.trackTimeEl.textContent = formatTime(0);
         }
         if (this.seekEl) {
             this.seekEl.max = "100";
