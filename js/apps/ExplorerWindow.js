@@ -39,7 +39,7 @@ const EXPLORER_STATUS_BAR_FIELDS = [
     {
         key: "message",
         className: "xp-status-message",
-        icon: "assets/file_internet_doc_16.png",
+        icon: "assets/shell/file_url_16.png",
         text: ""
     },
     {
@@ -56,7 +56,7 @@ const EXPLORER_STATUS_BAR_FIELDS = [
     {
         key: "info",
         className: "xp-status-info xp-status-my-computer",
-        icon: "assets/nav_internet.png",
+        icon: "assets/explorer/web_status.png",
         text: "Internet"
     }
 ];
@@ -153,7 +153,7 @@ class ExplorerWindow extends XPWindow {
         this.menuBar = new MenuBar({
             containerEl: this.bodyEl,
             insertBeforeEl: this.toolbarEl,
-            brandLogo: "assets/start_xp_logo.png",
+            brandLogo: "assets/images/xp_logo.png",
             menus: getExplorerMenus({
                 getSnapshot: () => this.session.getSnapshot(),
                 getFavorites: () => this.session.getFavorites(),

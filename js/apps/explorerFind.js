@@ -244,7 +244,7 @@ export class ExplorerFindDialog {
             showInfoDialog({
                 title: "Microsoft Internet Explorer",
                 message: "Finished searching the document.",
-                icon: "assets/find_warning.png",
+                icon: "assets/system/dialog_warning.png",
                 sound: SOUNDS.EXCLAMATION,
                 ownerId: dlg?.win.isVisible() ? dlg.win.id : this.explorer.id,
                 onAfterClose: () => {

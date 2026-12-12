@@ -58,12 +58,12 @@ test('ExplorerSession builds folder, computer, and web snapshots with status bar
     );
     const notepadExe = sys32.snapshot.folderItems.find((item) => item.label === 'notepad');
     assert.deepEqual(notepadExe.path, ['C:', 'WINDOWS', 'system32', 'notepad.exe']);
-    assert.equal(notepadExe.icon, 'assets/app_notepad.png');
+    assert.equal(notepadExe.icon, 'assets/apps/notepad.png');
     assert.match(notepadExe.tooltip, /^Type: Application/);
 
     const wallpaper = session.openFolder(['C:', 'WINDOWS', 'Web', 'Wallpaper']);
     assert.equal(wallpaper.snapshot.folderItems[0].label, 'Bliss.jpg');
-    assert.equal(wallpaper.snapshot.folderItems[0].icon, 'assets/file_image.png');
+    assert.equal(wallpaper.snapshot.folderItems[0].icon, 'assets/shell/file_image.png');
 });
 
 test('ExplorerSession tracks history, up navigation, jumpToHistory, and Favorites', () => {
@@ -96,7 +96,7 @@ test('ExplorerSession tracks history, up navigation, jumpToHistory, and Favorite
 
     // Desktop-scoped My Documents uses folder_documents_16 and goes straight up to Desktop
     const desktopDocs = session.openFolder(DEFAULT_FOLDER_PATH, { scope: 'desktop' });
-    assert.equal(desktopDocs.snapshot.windowIcon, 'assets/folder_documents_16.png');
+    assert.equal(desktopDocs.snapshot.windowIcon, 'assets/shell/folder_documents_16.png');
     assert.equal(desktopDocs.snapshot.addressValue, 'My Documents');
     const desktopMusic = session.openFolder(musicPath, { scope: 'desktop' });
     assert.equal(desktopMusic.snapshot.addressValue, 'C:\\Documents and Settings\\sla-king\\My Documents\\My Music');
@@ -105,13 +105,13 @@ test('ExplorerSession tracks history, up navigation, jumpToHistory, and Favorite
 
     // My Computer and disk paths use the normal folder icon and full path for My Documents
     const compDocs = session.openFolder(DEFAULT_FOLDER_PATH, { scope: 'computer' });
-    assert.equal(compDocs.snapshot.windowIcon, 'assets/folder_base_16.png');
+    assert.equal(compDocs.snapshot.windowIcon, 'assets/shell/folder_16.png');
     assert.equal(compDocs.snapshot.addressValue, 'C:\\Documents and Settings\\sla-king\\My Documents');
     assert.equal(session.goUp().snapshot.mode, 'computer');
 
     const diskProfile = session.openFolder(HOME_PATH, { scope: 'disk' });
     const myDocsDiskItem = diskProfile.snapshot.folderItems.find((item) => item.label === 'My Documents');
-    assert.equal(myDocsDiskItem.icon, 'assets/folder_base.png');
+    assert.equal(myDocsDiskItem.icon, 'assets/shell/folder.png');
 
     const jumped = session.jumpToHistory(0);
     assert.deepEqual(jumped.snapshot.path, musicPath);
@@ -125,21 +125,21 @@ test('ExplorerSession tracks history, up navigation, jumpToHistory, and Favorite
 
     const foldersTree = session.getFoldersTree();
     assert.deepEqual(foldersTree.map((node) => node.label), ['Desktop']);
-    assert.equal(foldersTree[0].icon, 'assets/folder_desktop_16.png');
+    assert.equal(foldersTree[0].icon, 'assets/shell/desktop_16.png');
     assert.deepEqual(
         foldersTree[0].children.map((node) => node.label),
         ['My Documents', 'My Computer']
     );
-    assert.equal(foldersTree[0].children[0].icon, 'assets/folder_documents_16.png');
+    assert.equal(foldersTree[0].children[0].icon, 'assets/shell/folder_documents_16.png');
 
     const myComputer = foldersTree[0].children[1];
     assert.deepEqual(
         myComputer.children.map((node) => node.label),
         ['Local Disk (C:)', 'Shared Documents', "sla-king's Documents"]
     );
-    assert.equal(myComputer.children[0].icon, 'assets/file_c_drive_16.png');
-    assert.equal(myComputer.children[1].icon, 'assets/folder_base_16.png');
-    assert.equal(myComputer.children[2].icon, 'assets/folder_base_16.png');
+    assert.equal(myComputer.children[0].icon, 'assets/shell/drive_local_16.png');
+    assert.equal(myComputer.children[1].icon, 'assets/shell/folder_16.png');
+    assert.equal(myComputer.children[2].icon, 'assets/shell/folder_16.png');
 
     const cDrive = myComputer.children[0];
     assert.deepEqual(
@@ -187,7 +187,7 @@ test('ExplorerSession resolves address bar inputs, web URLs, files, errors, and 
     const toMyDocs = session.navigateFromAddress('my documents');
     assert.equal(toMyDocs.snapshot.mode, 'folder');
     assert.equal(toMyDocs.snapshot.addressValue, 'My Documents');
-    assert.equal(toMyDocs.snapshot.windowIcon, 'assets/folder_documents_16.png');
+    assert.equal(toMyDocs.snapshot.windowIcon, 'assets/shell/folder_documents_16.png');
     assert.equal(session.goUp().snapshot.mode, 'desktop');
 
     const toMusic = session.navigateFromAddress('My Documents\\My Music');

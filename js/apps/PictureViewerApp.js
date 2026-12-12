@@ -3,7 +3,7 @@ import { define, open } from '../os/AppHost.js';
 import { getNode, getPathString, isFileNode, isImageFile, listFilesInFolder, resolvePath } from '../filesystem.js';
 
 const VIEWER_ID = "picture-viewer";
-const VIEWER_ICON = "assets/app_picture_viewer_16.png";
+const VIEWER_ICON = "assets/apps/picture_viewer_16.png";
 const ZOOM_STEP = 0.25;
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 4;

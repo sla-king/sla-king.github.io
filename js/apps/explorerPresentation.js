@@ -18,22 +18,22 @@ const MAX_TOOLTIP_LINE_LENGTH = 64;
 
 const SPECIAL_FOLDERS = {
     "my documents": {
-        large: "assets/folder_documents.png",
-        small: "assets/folder_documents_16.png"
+        large: "assets/shell/folder_documents.png",
+        small: "assets/shell/folder_documents_16.png"
     },
     "my music": {
-        large: "assets/folder_music.png",
-        small: "assets/folder_music_16.png",
+        large: "assets/shell/folder_music.png",
+        small: "assets/shell/folder_music_16.png",
         tooltip: "Contains music and other audio files"
     },
     "my pictures": {
-        large: "assets/folder_pictures.png",
-        small: "assets/folder_pictures_16.png",
+        large: "assets/shell/folder_pictures.png",
+        small: "assets/shell/folder_pictures_16.png",
         tooltip: "Contains digital photos, images, and graphic files."
     },
     "favorites": {
-        large: "assets/folder_favorites.png",
-        small: "assets/folder_favorites_16.png"
+        large: "assets/shell/folder_favorites.png",
+        small: "assets/shell/folder_favorites_16.png"
     }
 };
 
@@ -55,15 +55,15 @@ const FILE_TYPE_LABELS = {
 };
 
 const EXECUTABLE_ICONS = {
-    "iexplore.exe": "assets/app_explorer.png",
-    "msimn.exe": "assets/app_outlook.png",
-    "wmplayer.exe": "assets/app_media_player.png",
-    "explorer.exe": "assets/app_my_computer.png",
-    "cmd.exe": "assets/app_command_prompt.png",
-    "notepad.exe": "assets/app_notepad.png",
-    "mspaint.exe": "assets/app_mspaint.png",
-    "winmine.exe": "assets/app_minesweeper.png",
-    "sol.exe": "assets/app_solitaire.png"
+    "iexplore.exe": "assets/apps/internet_explorer.png",
+    "msimn.exe": "assets/apps/outlook_express.png",
+    "wmplayer.exe": "assets/apps/media_player.png",
+    "explorer.exe": "assets/shell/my_computer.png",
+    "cmd.exe": "assets/apps/command_prompt.png",
+    "notepad.exe": "assets/apps/notepad.png",
+    "mspaint.exe": "assets/apps/paint.png",
+    "winmine.exe": "assets/apps/minesweeper.png",
+    "sol.exe": "assets/apps/solitaire.png"
 };
 
 const HIDDEN_ROOT_FILES = new Set(["autoexec.bat", "config.sys"]);
@@ -94,20 +94,20 @@ function getSpecialFolder(path, scope = "disk") {
 
 export function getFolderIcon(path, small = false, scope = "disk") {
     if (path.length === 1 && path[0].toUpperCase() === "C:") {
-        return small ? "assets/file_c_drive_16.png" : "assets/file_c_drive.png";
+        return small ? "assets/shell/drive_local_16.png" : "assets/shell/drive_local.png";
     }
     const match = getSpecialFolder(path, scope);
     if (match) return small ? match.small : match.large;
-    return small ? "assets/folder_base_16.png" : "assets/folder_base.png";
+    return small ? "assets/shell/folder_16.png" : "assets/shell/folder.png";
 }
 
 export function getNodeIcon(itemPath, name, value) {
     if (isFolderNode(value)) return getFolderIcon(itemPath);
-    if (isAudioFile(name)) return "assets/file_sound.png";
-    if (isImageFile(name)) return "assets/file_image.png";
-    if (isUrlFile(name)) return "assets/file_internet_doc.png";
-    if (isExecutableFile(name)) return EXECUTABLE_ICONS[name.toLowerCase()] || "assets/file_text_doc.png";
-    return "assets/file_text_doc.png";
+    if (isAudioFile(name)) return "assets/shell/file_audio.png";
+    if (isImageFile(name)) return "assets/shell/file_image.png";
+    if (isUrlFile(name)) return "assets/shell/file_url.png";
+    if (isExecutableFile(name)) return EXECUTABLE_ICONS[name.toLowerCase()] || "assets/shell/file_text.png";
+    return "assets/shell/file_text.png";
 }
 
 export function isHiddenExplorerItem(parentPath, name, value) {

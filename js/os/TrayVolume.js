@@ -63,8 +63,8 @@ export class TrayVolume {
         }
         if (this.trayIcon) {
             this.trayIcon.src = effectivelyMuted
-                ? "assets/start_volume_muted.png"
-                : "assets/start_volume.png";
+                ? "assets/system/tray_volume_muted.png"
+                : "assets/system/tray_volume.png";
         }
         if (this.trayBtn) {
             this.trayBtn.title = effectivelyMuted ? "Volume (Muted)" : "Volume";

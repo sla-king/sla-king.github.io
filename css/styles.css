@@ -19,7 +19,7 @@ html {
 }
 
 body {
-    background: #245edb url('../assets/bliss.jpg') center center / cover no-repeat fixed;
+    background: #245edb url('../assets/images/bliss.jpg') center center / cover no-repeat fixed;
     margin: 0;
     padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
     box-sizing: border-box;

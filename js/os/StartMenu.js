@@ -176,7 +176,7 @@ export class StartMenu {
 
         for (const doc of docs) {
             this.recentDocumentsMenu.appendChild(
-                this.createSubmenuEntry(doc.displayName, "assets/file_text_doc_16.png", doc.filePath, () => {
+                this.createSubmenuEntry(doc.displayName, "assets/shell/file_text_16.png", doc.filePath, () => {
                     this.onOpenRecentDocument?.(doc);
                 })
             );

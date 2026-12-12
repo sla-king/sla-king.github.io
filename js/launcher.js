@@ -17,21 +17,21 @@ export const EXTERNAL_LINKS = {
     email: {
         name: "sla-king's Email",
         buttonText: "Open Email",
-        icon: "assets/app_outlook.png",
+        icon: "assets/apps/outlook_express.png",
         url: "mailto:alex.l.seidinger@gmail.com",
         matchPrefix: "mailto:"
     },
     linkedin: {
         name: "sla-king's LinkedIn",
         buttonText: "Visit LinkedIn",
-        icon: "assets/app_linkedin.png",
+        icon: "assets/apps/linkedin.png",
         url: "https://www.linkedin.com/in/alexanderseidinger",
         matchHost: "linkedin.com"
     },
     github: {
         name: "sla-king's GitHub",
         buttonText: "Visit GitHub",
-        icon: "assets/app_github.png",
+        icon: "assets/apps/github.png",
         url: "https://github.com/sla-king",
         matchHost: "github.com"
     }
@@ -41,61 +41,61 @@ export const EXTERNAL_LINKS = {
 export const APP_CATALOG = {
     "explorer-web": {
         name: "Internet Explorer",
-        icon: "assets/app_explorer_16.png",
+        icon: "assets/apps/internet_explorer_16.png",
         tooltip: "Opens your Internet browser.",
         open: (apps) => apps.openWebExplorer?.()
     },
     email: {
         name: "E-mail",
-        icon: "assets/app_outlook_16.png",
+        icon: "assets/apps/outlook_express_16.png",
         tooltip: "Opens your e-mail program so you can send or read a message.",
         isLinkDialog: true
     },
     cmd: {
         name: "Command Prompt",
-        icon: "assets/app_command_prompt_16.png",
+        icon: "assets/apps/command_prompt_16.png",
         tooltip: "Performs text-based (command-line) functions.",
         open: (apps) => apps.openTerminal?.()
     },
     notepad: {
         name: "Notepad",
-        icon: "assets/app_notepad_16.png",
+        icon: "assets/apps/notepad_16.png",
         tooltip: "Creates and edits text files using basic text formatting.",
         open: (apps) => apps.openBlankNotepad?.()
     },
     paint: {
         name: "Paint",
-        icon: "assets/app_mspaint_16.png",
+        icon: "assets/apps/paint_16.png",
         tooltip: "Creates and edits drawings, and displays and edits scanned photos.",
         open: (apps) => apps.openPaint?.()
     },
     "media-player": {
         name: "Windows Media Player",
-        icon: "assets/app_media_player_16.png",
+        icon: "assets/apps/media_player_16.png",
         tooltip: "Plays your digital media including music, videos, CDs, DVDs, and Internet Radio.",
         open: (apps) => apps.openMediaPlayer?.()
     },
     linkedin: {
         name: "LinkedIn",
-        icon: "assets/app_linkedin.png",
+        icon: "assets/apps/linkedin.png",
         tooltip: "Visit sla-king's LinkedIn profile.",
         isLinkDialog: true
     },
     github: {
         name: "GitHub",
-        icon: "assets/app_github.png",
+        icon: "assets/apps/github.png",
         tooltip: "Visit sla-king's GitHub profile.",
         isLinkDialog: true
     },
     minesweeper: {
         name: "Minesweeper",
-        icon: "assets/app_minesweeper_16.png",
+        icon: "assets/apps/minesweeper_16.png",
         tooltip: "Begins a game of Minesweeper.",
         open: (apps) => apps.openMinesweeper?.()
     },
     solitaire: {
         name: "Solitaire",
-        icon: "assets/app_solitaire_16.png",
+        icon: "assets/apps/solitaire_16.png",
         tooltip: "Begins the Solitaire card game.",
         open: (apps) => apps.openSolitaire?.()
     },

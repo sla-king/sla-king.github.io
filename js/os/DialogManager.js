@@ -20,14 +20,14 @@ const SHELL_ABOUT_APPS = {
     notepad: {
         title: "About Notepad",
         product: "Microsoft \u00ae Notepad",
-        icon: "assets/app_notepad.png"
+        icon: "assets/apps/notepad.png"
     },
     minesweeper: {
         title: "About Minesweeper",
         product: "Microsoft \u00ae Minesweeper",
         version: "Version 1.0+",
         copyright: "Minesweeper clone by Jon Ziebell",
-        icon: "assets/app_minesweeper.png",
+        icon: "assets/apps/minesweeper.png",
         credits: "GitHub: ",
         repoLabel: "github.com/ziebelje/minesweeper",
         repoUrl: "https://github.com/ziebelje/minesweeper"
@@ -37,7 +37,7 @@ const SHELL_ABOUT_APPS = {
         product: "Microsoft \u00ae Solitaire",
         version: "Version 1.0+",
         copyright: "Solitaire clone by Radovan Janjic",
-        icon: "assets/app_solitaire.png",
+        icon: "assets/apps/solitaire.png",
         credits: "GitHub: ",
         repoLabel: "github.com/rjanjic/js-solitaire",
         repoUrl: "https://github.com/rjanjic/js-solitaire/tree/master",
@@ -49,7 +49,7 @@ const SHELL_ABOUT_APPS = {
         product: "Microsoft \u00ae Paint",
         version: "Version 1.0+",
         copyright: "MS Paint clone by Isaiah Odhner",
-        icon: "assets/app_mspaint.png",
+        icon: "assets/apps/paint.png",
         credits: "GitHub: ",
         repoLabel: "github.com/1j01/jspaint",
         repoUrl: "https://github.com/1j01/jspaint",
@@ -305,7 +305,7 @@ class DialogManager {
         return {
             name: label || href,
             buttonText: "Visit Link",
-            icon: "assets/app_explorer.png",
+            icon: "assets/apps/internet_explorer.png",
             url: href
         };
     }
@@ -315,7 +315,7 @@ class DialogManager {
         message,
         ownerId,
         onAfterClose = null,
-        icon = "assets/nav_error.png",
+        icon = "assets/system/dialog_error.png",
         sound = SOUNDS.CRITICAL_STOP
     }) {
         this.init();
@@ -459,7 +459,7 @@ export function showErrorDialog(options) {
 
 export function showInfoDialog({
     title = "Information",
-    icon = "assets/find_info.png",
+    icon = "assets/system/dialog_info.png",
     sound = SOUNDS.ERROR,
     ...rest
 }) {

@@ -9,14 +9,14 @@ const POWER_DIALOGS = {
             {
                 action: "switch-user",
                 label: "Switch User",
-                icon: "assets/start_switch_user.png",
+                icon: "assets/system/power_switch_user.png",
                 disabled: false,
                 tooltip: "Lets another user log on while your programs and files remain open."
             },
             {
                 action: "logoff",
                 label: "Log Off",
-                icon: "assets/start_logoff.png",
+                icon: "assets/system/power_logoff.png",
                 disabled: false,
                 tooltip: "Closes your programs and ends your Windows session."
             }
@@ -28,14 +28,14 @@ const POWER_DIALOGS = {
             {
                 action: "turnoff",
                 label: "Turn Off",
-                icon: "assets/start_turnoff.png",
+                icon: "assets/system/power_turn_off.png",
                 disabled: false,
                 tooltip: "Shuts down Windows so that you can safely turn off the computer."
             },
             {
                 action: "restart",
                 label: "Restart",
-                icon: "assets/start_restart.png",
+                icon: "assets/system/power_restart.png",
                 disabled: false,
                 tooltip: "Shuts down Windows and then starts Windows again."
             }

@@ -14,10 +14,10 @@ import {
 
 const MUSIC_FOLDER_PATH = [...HOME_PATH, "My Documents", "My Music"];
 
-const PLAY_ICON_SRC = "assets/wmp_play.png";
-const PAUSE_ICON_SRC = "assets/wmp_pause.png";
-const SOUND_ICON_SRC = "assets/wmp_sound.png";
-const MUTE_ICON_SRC = "assets/wmp_mute.png";
+const PLAY_ICON_SRC = "assets/wmp/play.png";
+const PAUSE_ICON_SRC = "assets/wmp/pause.png";
+const SOUND_ICON_SRC = "assets/wmp/sound.png";
+const MUTE_ICON_SRC = "assets/wmp/mute.png";
 
 function extractYouTubeId(urlString) {
     if (typeof urlString !== "string") return "";

@@ -216,7 +216,7 @@ export class ExplorerSidebar {
                     toggleIcon.className = "explorer-tree-toggle-icon";
                     toggleIcon.alt = "";
                     toggleIcon.draggable = false;
-                    toggleIcon.src = expanded ? "assets/nav_collapse.png" : "assets/nav_expand.png";
+                    toggleIcon.src = expanded ? "assets/explorer/tree_collapse.png" : "assets/explorer/tree_expand.png";
                     toggleBtn.appendChild(toggleIcon);
 
                     toggleBtn.addEventListener("click", (e) => {

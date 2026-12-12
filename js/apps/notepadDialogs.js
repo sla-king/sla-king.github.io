@@ -86,7 +86,7 @@ export class NotepadDialogs {
         titleEl.className = "xp-power-balloon-title";
         const iconEl = document.createElement("img");
         iconEl.className = "notepad-number-balloon-icon";
-        iconEl.src = "assets/nav_error.png";
+        iconEl.src = "assets/system/dialog_error.png";
         iconEl.alt = "";
         titleEl.append(iconEl, "Unacceptable Character");
 

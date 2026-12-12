@@ -36,14 +36,14 @@ const COMPUTER_SECTIONS = [
         items: [
             {
                 label: "Shared Documents",
-                icon: "assets/folder_base.png",
+                icon: "assets/shell/folder.png",
                 tooltip: truncateTooltipLines(SHARED_DOCUMENTS_TOOLTIP),
                 path: SHARED_DOCS_PATH,
                 scope: "computer"
             },
             {
                 label: "sla-king's Documents",
-                icon: "assets/folder_base.png",
+                icon: "assets/shell/folder.png",
                 tooltip: truncateTooltipLines(MY_DOCUMENTS_TOOLTIP),
                 path: DEFAULT_FOLDER_PATH,
                 scope: "computer"
@@ -55,7 +55,7 @@ const COMPUTER_SECTIONS = [
         items: [
             {
                 label: "Local Disk (C:)",
-                icon: "assets/file_c_drive.png",
+                icon: "assets/shell/drive_local.png",
                 tooltip: truncateTooltipLines(getDriveTooltip("C:")),
                 path: ["C:"],
                 scope: "disk"
@@ -146,7 +146,7 @@ function buildFavoritesTree(folderPath = FAVORITES_PATH) {
             return {
                 kind: "folder",
                 label: name,
-                icon: "assets/folder_base_16.png",
+                icon: "assets/shell/folder_16.png",
                 children: buildFavoritesTree(entryPath)
             };
         }
@@ -154,14 +154,14 @@ function buildFavoritesTree(folderPath = FAVORITES_PATH) {
             return {
                 kind: "url",
                 label: name.replace(/\.url$/i, ""),
-                icon: "assets/file_internet_doc_16.png",
+                icon: "assets/shell/file_url_16.png",
                 url: parseUrlFileContent(value.content)
             };
         }
         return {
             kind: "file",
             label: name,
-            icon: "assets/file_text_doc_16.png",
+            icon: "assets/shell/file_text_16.png",
             path: entryPath,
             node: value
         };
@@ -256,7 +256,7 @@ export class ExplorerSession {
         const systemItems = [
             {
                 label: "My Documents",
-                icon: "assets/folder_documents.png",
+                icon: "assets/shell/folder_documents.png",
                 tooltip: truncateTooltipLines(MY_DOCUMENTS_TOOLTIP),
                 kind: "folder",
                 path: DEFAULT_FOLDER_PATH,
@@ -264,7 +264,7 @@ export class ExplorerSession {
             },
             {
                 label: "My Computer",
-                icon: "assets/app_my_computer.png",
+                icon: "assets/shell/my_computer.png",
                 tooltip: "Shows the disk drives and hardware connected to this computer.",
                 kind: "computer"
             }
@@ -292,9 +292,9 @@ export class ExplorerSession {
                 title: this.isWebError
                     ? "Cannot find server - Microsoft Internet Explorer"
                     : `${this.webUrl} - Microsoft Internet Explorer`,
-                windowIcon: "assets/file_internet_doc_16.png",
+                windowIcon: "assets/shell/file_url_16.png",
                 addressValue: this.webUrl,
-                addressIcon: "assets/file_internet_doc_16.png",
+                addressIcon: "assets/shell/file_url_16.png",
                 web: {
                     url: this.webUrl,
                     frameSrc: this.webFrameSrc,
@@ -304,10 +304,10 @@ export class ExplorerSession {
                 statusBar: {
                     isWeb: true,
                     text: this.isWebError ? "The page cannot be displayed" : "Done",
-                    icon: "assets/file_internet_doc_16.png",
+                    icon: "assets/shell/file_url_16.png",
                     bytesText: "",
                     infoText: "Internet",
-                    infoIcon: "assets/nav_internet.png"
+                    infoIcon: "assets/explorer/web_status.png"
                 }
             };
         }
@@ -317,9 +317,9 @@ export class ExplorerSession {
             return {
                 mode: "desktop",
                 title: "Desktop",
-                windowIcon: "assets/folder_desktop_16.png",
+                windowIcon: "assets/shell/desktop_16.png",
                 addressValue: "Desktop",
-                addressIcon: "assets/folder_desktop_16.png",
+                addressIcon: "assets/shell/desktop_16.png",
                 folderItems,
                 nav,
                 statusBar: {
@@ -338,9 +338,9 @@ export class ExplorerSession {
             return {
                 mode: "computer",
                 title: "My Computer",
-                windowIcon: "assets/app_my_computer_16.png",
+                windowIcon: "assets/shell/my_computer_16.png",
                 addressValue: "My Computer",
-                addressIcon: "assets/app_my_computer_16.png",
+                addressIcon: "assets/shell/my_computer_16.png",
                 computerSections: COMPUTER_SECTIONS,
                 nav,
                 statusBar: {
@@ -349,7 +349,7 @@ export class ExplorerSession {
                     icon: "",
                     bytesText: "",
                     infoText: "My Computer",
-                    infoIcon: "assets/app_my_computer_16.png"
+                    infoIcon: "assets/shell/my_computer_16.png"
                 }
             };
         }
@@ -376,7 +376,7 @@ export class ExplorerSession {
                 icon: "",
                 bytesText: `${bytes.toLocaleString("en-US")} bytes`,
                 infoText: "My Computer",
-                infoIcon: "assets/app_my_computer_16.png"
+                infoIcon: "assets/shell/my_computer_16.png"
             }
         };
     }
@@ -658,14 +658,14 @@ export class ExplorerSession {
             id: "desktop",
             kind: "desktop",
             label: "Desktop",
-            icon: "assets/folder_desktop_16.png",
+            icon: "assets/shell/desktop_16.png",
             children: [
                 createFolderRootNode("root:my-documents", "My Documents", DEFAULT_FOLDER_PATH, { scope: "desktop" }),
                 {
                     id: "computer",
                     kind: "computer",
                     label: "My Computer",
-                    icon: "assets/app_my_computer_16.png",
+                    icon: "assets/shell/my_computer_16.png",
                     children: [
                         createFolderRootNode("path:c:", "Local Disk (C:)", ["C:"], { scope: "disk" }),
                         createFolderRootNode("shortcut:shared-documents", "Shared Documents", SHARED_DOCS_PATH, { scope: "computer" }),
