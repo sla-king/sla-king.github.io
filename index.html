@@ -6,7 +6,6 @@
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
     <meta name="theme-color" content="#245edb">
     <title>sla-king's homepage</title>
-    <link rel="stylesheet" href="https://unpkg.com/xp.css">
     <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -683,7 +682,7 @@
                 <div class="start-menu-divider start-menu-divider-left start-all-programs-divider" role="separator"></div>
                 <div class="menu-item menu-item-has-submenu start-all-programs" data-action="all-programs">
                     <span class="start-all-programs-label">All Programs</span>
-                    <img src="assets/system/all_programs_arrow.png" class="start-all-programs-arrow" alt="">
+                    <span class="start-all-programs-arrow" aria-hidden="true"></span>
                     <div class="start-submenu start-submenu-bottom" id="all-programs-menu"></div>
                 </div>
             </div>
@@ -723,11 +722,11 @@
         </div>
         <div class="start-menu-footer">
             <button type="button" class="xp-reset-btn start-footer-btn" data-power-action="logoff" title="Provides options for closing your programs and logging off, or for leaving your programs running and switching to another user.">
-                <img src="assets/system/power_logoff.png" class="start-footer-icon" alt="">
+                <span class="start-footer-icon is-footer-logoff" aria-hidden="true"></span>
                 <span>Log Off</span>
             </button>
             <button type="button" class="xp-reset-btn start-footer-btn" data-power-action="turnoff" title="Provides options for turning off or restarting your computer, or for activating Stand By or Hibernate modes.">
-                <img src="assets/system/power_turn_off.png" class="start-footer-icon" alt="">
+                <span class="start-footer-icon is-footer-turnoff" aria-hidden="true"></span>
                 <span>Turn Off Computer</span>
             </button>
         </div>

@@ -32,28 +32,16 @@ body {
     -webkit-user-select: none;
 }
 
-/* Reset xp.css button styles for custom buttons */
-button.xp-reset-btn,
-button.xp-reset-btn:not(:disabled) {
-    min-width: 0;
-    min-height: 0;
+.xp-reset-btn {
     padding: 0;
     margin: 0;
     border: none;
     background: transparent;
-    box-shadow: none;
     font-family: 'Tahoma', sans-serif;
     cursor: pointer;
 }
 
-.xp-reset-btn:hover,
-.xp-reset-btn:not(:disabled):hover,
-.xp-reset-btn:focus,
-.xp-reset-btn:focus:hover,
-.xp-reset-btn:active,
-.xp-reset-btn:focus:active {
-    background: transparent;
-    box-shadow: none;
+.xp-reset-btn:focus {
     outline: none;
 }
 
@@ -70,6 +58,9 @@ button.xp-reset-btn:not(:disabled) {
     display: flex;
     flex-direction: column;
     background-color: #0831d9;
+    border-radius: 8px 8px 0 0;
+    padding: 0 0 3px 0;
+    box-shadow: inset -1px -1px #00138c, inset 1px 1px #0942ff, inset -2px -2px #001ea0, inset 2px 2px #1652ff, 2px 2px 10px rgba(0, 0, 0, 0.35);
     box-sizing: border-box;
 }
 
@@ -81,18 +72,22 @@ button.xp-reset-btn:not(:disabled) {
     border-radius: 0;
 }
 
+.window.maximized .title-bar {
+    border-radius: 0;
+}
+
 .window.maximized .resize-handle {
     display: none;
 }
 
-.window .window-body {
+.window-body {
     flex: 1;
     min-height: 0;
     margin: 0 3px;
     box-sizing: border-box;
 }
 
-/* Shared XP-style window status bar */
+/* Status bar */
 .xp-window-status-bar {
     flex: 0 0 auto;
     display: flex;
@@ -112,7 +107,7 @@ button.xp-reset-btn:not(:disabled) {
 }
 
 .xp-window-status-bar[hidden] {
-    display: none !important;
+    display: none;
 }
 
 .xp-window-status-bar .xp-status-field[hidden] {
@@ -158,7 +153,7 @@ button.xp-reset-btn:not(:disabled) {
     min-width: 96px;
 }
 
-/* Notepad: 75% blank left pane / 25% clipped Ln,Col right pane */
+/* Notepad Status Bar */
 .notepad-window .xp-window-status-bar .xp-status-message {
     flex: 1 1 75%;
 }
@@ -166,11 +161,9 @@ button.xp-reset-btn:not(:disabled) {
 .notepad-window .xp-window-status-bar .xp-status-info {
     flex: 1 1 25%;
     min-width: 0;
-    max-width: none;
-    margin-left: 0;
 }
 
-/* Explorer: flexible left pane, fixed middle panes, 170px fixed right pane */
+/* Explorer Status Bar */
 .explorer-window .xp-window-status-bar .xp-status-message {
     flex: 1 1 auto;
     min-width: 0;
@@ -179,10 +172,6 @@ button.xp-reset-btn:not(:disabled) {
 .explorer-window .xp-window-status-bar .xp-status-info,
 .explorer-window .xp-window-status-bar .xp-status-my-computer {
     flex: 0 0 170px;
-    width: 170px;
-    min-width: 170px;
-    max-width: none;
-    margin-left: 0;
 }
 
 .explorer-window .xp-status-bar-web {
@@ -213,16 +202,10 @@ button.xp-reset-btn:not(:disabled) {
 
 .explorer-window .xp-status-bar-web .xp-status-pane {
     flex: 0 0 28px;
-    width: 28px;
-    min-width: 28px;
-    max-width: 28px;
 }
 
 .explorer-window .xp-status-bar-folder .xp-status-pane-bytes {
     flex: 0 0 90px;
-    width: 90px;
-    min-width: 90px;
-    max-width: 90px;
 }
 
 /* Window Resize Handles */
@@ -241,11 +224,27 @@ button.xp-reset-btn:not(:disabled) {
 .resize-ne { top: -4px; right: -4px; width: 10px; height: 10px; cursor: nesw-resize; }
 .resize-sw { bottom: -4px; left: -4px; width: 10px; height: 10px; cursor: nesw-resize; }
 
+/* Title Bar */
 .title-bar {
+    height: 28px;
+    padding: 0 4px 0 6px;
+    margin: 0;
+    border-radius: 7px 7px 0 0;
+    background: linear-gradient(180deg, #0058ee 0%, #3593ff 4%, #288eff 6%, #1274ff 8%, #0054e3 12%, #0046cc 88%, #0038a8 94%, #002b85 100%);
+    box-shadow: inset 0 1px 0 #76b6ff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: #ffffff;
+    font-family: 'Tahoma', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    text-shadow: 1px 1px 0 #0f1089;
     flex-shrink: 0;
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
+    box-sizing: border-box;
 }
 
 .title-bar-text {
@@ -267,21 +266,106 @@ button.xp-reset-btn:not(:disabled) {
 }
 
 .title-bar-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
     flex-shrink: 0;
 }
 
-.title-bar-controls button[disabled] {
-    opacity: 0.5;
+.title-bar:not(.wmp-corona-top) .title-bar-controls button {
+    --btn-base: 0px;
+    --glyph-base: 0px;
+    --btn-state: 0px;
+    --glyph-state: 0px;
+    position: relative;
+    width: 21px;
+    height: 21px;
+    padding: 0;
+    margin: 0;
+    border: none;
+    border-radius: 3px;
+    background-color: transparent;
+    background-repeat: no-repeat;
+    background-position: 0 calc(var(--btn-base) + var(--btn-state));
+    outline: none;
+    cursor: pointer;
+}
+
+.title-bar:not(.wmp-corona-top) .title-bar-controls button[aria-label="Minimize"],
+.title-bar:not(.wmp-corona-top) .title-bar-controls button[aria-label="Maximize"],
+.title-bar:not(.wmp-corona-top) .title-bar-controls button[aria-label="Restore"],
+.title-bar:not(.wmp-corona-top) .title-bar-controls button[aria-label="Help"] {
+    background-image: url('../assets/system/btn_caption.png');
+}
+
+.title-bar:not(.wmp-corona-top) .title-bar-controls button[aria-label="Close"] {
+    background-image: url('../assets/system/btn_close.png');
+}
+
+.title-bar:not(.wmp-corona-top) .title-bar-controls button::after {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 4px;
+    width: 13px;
+    height: 13px;
+    background-repeat: no-repeat;
+    background-position: 0 calc(var(--glyph-base) + var(--glyph-state));
+    pointer-events: none;
+}
+
+.title-bar:not(.wmp-corona-top) .title-bar-controls button[aria-label="Minimize"]::after {
+    background-image: url('../assets/system/glyph_minimize.png');
+}
+
+.title-bar:not(.wmp-corona-top) .title-bar-controls button[aria-label="Maximize"]::after {
+    background-image: url('../assets/system/glyph_maximize.png');
+}
+
+.title-bar:not(.wmp-corona-top) .title-bar-controls button[aria-label="Restore"]::after,
+.window.maximized .title-bar:not(.wmp-corona-top) .title-bar-controls button[aria-label="Maximize"]::after {
+    background-image: url('../assets/system/glyph_restore.png');
+}
+
+.title-bar:not(.wmp-corona-top) .title-bar-controls button[aria-label="Close"]::after {
+    background-image: url('../assets/system/glyph_close.png');
+}
+
+.title-bar:not(.wmp-corona-top) .title-bar-controls button[aria-label="Help"]::after {
+    background-image: url('../assets/system/glyph_help.png');
+}
+
+.title-bar:not(.wmp-corona-top) .title-bar-controls button:not(:disabled):hover,
+.title-bar:not(.wmp-corona-top) .title-bar-controls button:not(:disabled):focus-visible {
+    --btn-state: -21px;
+    --glyph-state: -13px;
+}
+
+.title-bar:not(.wmp-corona-top) .title-bar-controls button:not(:disabled):active {
+    --btn-state: -42px;
+    --glyph-state: -26px;
+}
+
+.title-bar:not(.wmp-corona-top) .title-bar-controls button:disabled {
+    --btn-state: -63px;
+    --glyph-state: -39px;
     cursor: default;
 }
 
 .window.unfocused {
     background-color: #7586dc;
-    box-shadow: inset 1px 1px #5b68cd, inset -1px -1px #4f53bc, inset -2px -2px #6d74cd;
+    box-shadow: inset -1px -1px #3b4b9c, inset 1px 1px #8c9cf0, inset -2px -2px #4c5cb0, inset 2px 2px #9aa9f7, 2px 2px 10px rgba(0, 0, 0, 0.25);
 }
 
-.window.unfocused .title-bar {
-    filter: saturate(0.48) contrast(0.55) brightness(1.55);
+.window.unfocused .title-bar:not(.wmp-corona-top) {
+    background: linear-gradient(180deg, #7697e7 0%, #8aa8ef 5%, #7999e6 12%, #7191df 88%, #6787d6 100%);
+    box-shadow: inset 0 1px 0 #a8c1f7;
+    text-shadow: 1px 1px 0 #4d63a8;
+}
+
+.window.unfocused .title-bar:not(.wmp-corona-top) .title-bar-controls button {
+    --btn-base: -84px;
+    --glyph-base: -52px;
 }
 
 .window.modal-blocked * {
@@ -544,11 +628,16 @@ button.xp-reset-btn:not(:disabled) {
 }
 
 .start-all-programs-arrow {
-    width: 12px;
-    height: 12px;
-    object-fit: contain;
-    display: block;
+    width: 16px;
+    height: 24px;
+    background: transparent url('../assets/system/all_programs_arrow.png') no-repeat 0 0;
     flex-shrink: 0;
+}
+
+.start-all-programs:hover .start-all-programs-arrow,
+.start-all-programs:focus-visible .start-all-programs-arrow,
+.start-all-programs.submenu-open .start-all-programs-arrow {
+    background-position: 0 -24px;
 }
 
 .menu-item-has-submenu.submenu-open > .start-submenu {
@@ -602,51 +691,55 @@ button.xp-reset-btn:not(:disabled) {
 
 .start-menu-footer {
     flex-shrink: 0;
-    height: 38px;
-    padding: 0 10px;
+    height: 40px;
+    padding: 0;
     background: linear-gradient(to bottom, #3f8cf3 0%, #245edb 100%);
     border-top: 1px solid #002ea3;
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: 6px;
 }
 
 .start-menu-footer .start-footer-btn {
-    padding: 4px 8px;
-    border-radius: 1px;
+    flex: 0 0 auto;
+    height: 32px;
+    padding: 0 8px 0 4px;
     color: #ffffff;
     font-size: 11px;
     font-weight: normal;
+    line-height: 1;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    justify-content: flex-start;
+    gap: 4px;
     touch-action: manipulation;
 }
 
 .start-menu-footer .start-footer-btn:hover,
-.start-menu-footer .start-footer-btn:focus:hover,
-.start-menu-footer .start-footer-btn:active,
-.start-menu-footer .start-footer-btn:focus:active {
+.start-menu-footer .start-footer-btn:active {
     background: #316ac5;
-    box-shadow: none;
 }
 
-.start-menu-footer .start-footer-btn:hover .start-footer-icon {
-    filter: brightness(1.06) drop-shadow(1px 1px 1px rgba(0, 0, 0, 0.35));
-}
-
-.start-menu-footer .start-footer-btn:focus-visible {
-    outline: 1px dotted #ffffff;
-    outline-offset: -2px;
+.start-menu-footer .start-footer-btn:hover .start-footer-icon,
+.start-menu-footer .start-footer-btn:focus-visible .start-footer-icon {
+    background-position: 0 -24px;
 }
 
 .start-footer-icon {
-    width: 22px;
-    height: 22px;
-    object-fit: contain;
+    width: 24px;
+    height: 24px;
     display: block;
-    filter: drop-shadow(1px 1px 1px rgba(0, 0, 0, 0.35));
+    flex-shrink: 0;
+    background-repeat: no-repeat;
+    background-position: 0 0;
+}
+
+.start-footer-icon.is-footer-logoff {
+    background-image: url('../assets/system/power_logoff_24.png');
+}
+
+.start-footer-icon.is-footer-turnoff {
+    background-image: url('../assets/system/power_turn_off_24.png');
 }
 
 @media (max-height: 460px) {
@@ -816,10 +909,6 @@ button.xp-reset-btn:not(:disabled) {
 .xp-power-cancel {
     min-width: 64px;
     min-height: 22px;
-    padding: 0 12px;
-    font-family: 'Tahoma', sans-serif;
-    font-size: 11px;
-    cursor: pointer;
 }
 
 .xp-power-balloon {
@@ -1067,8 +1156,7 @@ body.xp-wallpaper-only .window {
     transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-.xp-logon-right .xp-logon-user-btn:hover,
-.xp-logon-right .xp-logon-user-btn:focus:hover {
+.xp-logon-right .xp-logon-user-btn:hover {
     background: linear-gradient(90deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.04) 100%);
     border-color: rgba(255, 255, 255, 0.45);
 }
@@ -1130,8 +1218,7 @@ body.xp-wallpaper-only .window {
     font-size: 15px;
 }
 
-.xp-logon-footer .xp-logon-turnoff-btn:hover,
-.xp-logon-footer .xp-logon-turnoff-btn:focus:hover {
+.xp-logon-footer .xp-logon-turnoff-btn:hover {
     background: rgba(255, 255, 255, 0.14);
 }
 
@@ -1252,8 +1339,7 @@ body.xp-wallpaper-only .window {
     gap: 8px;
 }
 
-#xp-poweroff-view .xp-poweron-btn:hover,
-#xp-poweroff-view .xp-poweron-btn:focus:hover {
+#xp-poweroff-view .xp-poweron-btn:hover {
     border-color: #7a7a7a;
     background: #222222;
     color: #ffffff;
@@ -1386,18 +1472,6 @@ body.xp-wallpaper-only .window {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-}
-
-.system-tray .tray-icon-btn,
-.system-tray .tray-icon-btn:hover,
-.system-tray .tray-icon-btn:focus,
-.system-tray .tray-icon-btn:focus:hover,
-.system-tray .tray-icon-btn:active,
-.system-tray .tray-icon-btn:focus:active,
-.system-tray .tray-icon-btn.active {
-    background: transparent;
-    box-shadow: none;
-    outline: none;
 }
 
 .tray-icon {
@@ -1607,7 +1681,6 @@ body.xp-wallpaper-only .window {
     margin: 0;
     padding: 0;
     border: none;
-    box-shadow: none;
     white-space: pre-wrap;
     word-wrap: break-word;
     text-align: left;
@@ -1630,7 +1703,6 @@ body.xp-wallpaper-only .window {
     flex: 1;
     background: transparent;
     border: none;
-    box-shadow: none;
     outline: none;
     color: inherit;
     font: inherit;
@@ -1640,7 +1712,7 @@ body.xp-wallpaper-only .window {
 }
 
 /* File Explorer */
-.window .explorer-body {
+.explorer-body {
     background-color: #ffffff;
     color: #000000;
     padding: 0;
@@ -1666,8 +1738,6 @@ body.xp-wallpaper-only .window {
 
 .explorer-toolbar .explorer-nav-btn,
 .explorer-address-bar .explorer-go-btn {
-    min-width: 0;
-    min-height: 0;
     height: 24px;
     padding: 0 5px;
     margin: 0;
@@ -1677,7 +1747,6 @@ body.xp-wallpaper-only .window {
     background: transparent;
     border: 1px solid transparent;
     border-radius: 3px;
-    box-shadow: none;
     font-family: 'Tahoma', sans-serif;
     font-size: 11px;
     color: #000000;
@@ -1767,7 +1836,6 @@ body.xp-wallpaper-only .window {
 .explorer-address-bar .explorer-go-btn:hover {
     border-color: #cecec3;
     background: linear-gradient(180deg, #ffffff 0%, #f1efe2 100%);
-    box-shadow: none;
 }
 
 .explorer-toolbar .explorer-nav-btn:not(:disabled):active,
@@ -1786,7 +1854,6 @@ body.xp-wallpaper-only .window {
 .explorer-toolbar .explorer-nav-btn:focus,
 .explorer-address-bar .explorer-go-btn:focus {
     outline: none;
-    box-shadow: none;
 }
 
 .explorer-toolbar .explorer-nav-btn:focus-visible,
@@ -1800,9 +1867,6 @@ body.xp-wallpaper-only .window {
     color: #8d8b80;
     opacity: 0.55;
     filter: grayscale(1);
-    background: transparent;
-    border-color: transparent;
-    box-shadow: none;
 }
 
 .explorer-toolbar[hidden],
@@ -2099,18 +2163,6 @@ body.xp-wallpaper-only .window {
 .xp-link-actions {
     justify-content: flex-end;
     gap: 8px;
-}
-
-#xp-error-ok,
-#xp-link-cancel,
-#xp-link-visit,
-#xp-about-ie-ok,
-#xp-about-win-ok {
-    min-width: 75px;
-    min-height: 23px;
-    font-family: 'Tahoma', sans-serif;
-    font-size: 11px;
-    color: #000000;
 }
 
 /* Shell About Dialog (Windows, Notepad, Minesweeper, Solitaire) */
@@ -2449,15 +2501,10 @@ body.xp-wallpaper-only .window {
     display: flex;
 }
 
-.xp-menubar button.xp-menubar-btn,
-.xp-menubar button.xp-menubar-btn:not(:disabled),
-.xp-menubar button.xp-menubar-btn:focus,
-.xp-menubar button.xp-menubar-btn:not(:disabled):active {
+.xp-menubar-btn {
     padding: 4px 8px;
     border: none;
-    border-radius: 0;
     background: transparent;
-    box-shadow: none;
     outline: none;
     font-family: 'Tahoma', sans-serif;
     font-size: 11px;
@@ -2467,17 +2514,10 @@ body.xp-wallpaper-only .window {
     cursor: default;
 }
 
-.xp-menubar button.xp-menubar-btn:hover,
-.xp-menubar button.xp-menubar-btn:not(:disabled):hover,
-.xp-menubar button.xp-menubar-btn:focus:hover,
-.xp-menubar button.xp-menubar-btn:not(:disabled):active:hover,
-.xp-menubar button.xp-menubar-btn[aria-expanded="true"],
-.xp-menubar button.xp-menubar-btn[aria-expanded="true"]:focus,
-.xp-menubar button.xp-menubar-btn[aria-expanded="true"]:active {
+.xp-menubar-btn:hover,
+.xp-menubar-btn[aria-expanded="true"] {
     background: #316ac5;
     color: #ffffff;
-    box-shadow: none;
-    outline: none;
 }
 
 .xp-menubar-menu {
@@ -2506,10 +2546,7 @@ body.xp-wallpaper-only .window {
     min-width: 140px;
 }
 
-.xp-menubar-menu button.xp-menubar-item,
-.xp-menubar-menu button.xp-menubar-item:not(:disabled),
-.xp-menubar-menu button.xp-menubar-item:focus,
-.xp-menubar-menu button.xp-menubar-item:not(:disabled):active {
+.xp-menubar-item {
     position: relative;
     display: flex;
     align-items: center;
@@ -2519,9 +2556,7 @@ body.xp-wallpaper-only .window {
     text-align: left;
     padding: 2px 8px 2px 24px;
     border: none;
-    border-radius: 0;
     background: transparent;
-    box-shadow: none;
     outline: none;
     font-family: 'Tahoma', sans-serif;
     font-size: 11px;
@@ -2542,12 +2577,11 @@ body.xp-wallpaper-only .window {
     opacity: 0;
 }
 
-.xp-menubar-menu button.xp-menubar-item.is-checked .xp-menubar-item-check {
+.xp-menubar-item.is-checked .xp-menubar-item-check {
     opacity: 1;
 }
 
-.xp-menubar-menu button.xp-menubar-item.has-icon,
-.xp-menubar-menu button.xp-menubar-item.has-icon:not(:disabled) {
+.xp-menubar-item.has-icon {
     padding-left: 4px;
 }
 
@@ -2580,24 +2614,15 @@ body.xp-wallpaper-only .window {
     flex-shrink: 0;
 }
 
-.xp-menubar-menu button.xp-menubar-item:not(:disabled):hover,
-.xp-menubar-menu button.xp-menubar-item:not(:disabled):focus:hover,
-.xp-menubar-menu button.xp-menubar-item:not(:disabled):active,
-.xp-menubar-menu button.xp-menubar-item[aria-expanded="true"] {
+.xp-menubar-item:not(:disabled):hover,
+.xp-menubar-item:not(:disabled):active,
+.xp-menubar-item[aria-expanded="true"] {
     background: #316ac5;
     color: #ffffff;
-    box-shadow: none;
-    outline: none;
 }
 
-.xp-menubar-menu button.xp-menubar-item:disabled,
-.xp-menubar-menu button.xp-menubar-item:disabled:hover {
-    background: transparent;
+.xp-menubar-item:disabled {
     color: #8d8b80;
-    opacity: 1;
-    text-shadow: none;
-    box-shadow: none;
-    cursor: default;
 }
 
 .xp-menubar-divider {
@@ -2607,7 +2632,7 @@ body.xp-wallpaper-only .window {
 }
 
 /* Notepad */
-.window .notepad-body {
+.notepad-body {
     padding: 0;
     background-color: #ece9d8;
     display: flex;
@@ -2723,6 +2748,10 @@ body.xp-wallpaper-only .window {
     height: 21px;
     padding: 2px 4px;
     box-sizing: border-box;
+    border: 1px solid #7f9db9;
+    background-color: #ffffff;
+    color: #000000;
+    outline: none;
     font-family: 'Tahoma', sans-serif;
     font-size: 11px;
 }
@@ -2745,14 +2774,21 @@ body.xp-wallpaper-only .window {
     align-items: center;
 }
 
+.notepad-checkbox-wrap label,
+.notepad-radio-wrap label {
+    cursor: pointer;
+}
+
 .notepad-direction-box {
     margin: 0;
     padding: 4px 10px 7px;
+    border: 1px solid #d0d0bf;
     border-radius: 3px;
     background: transparent;
 }
 
 .notepad-direction-box legend {
+    padding: 0 3px;
     color: #0046d5;
     font-size: 11px;
 }
@@ -2768,25 +2804,6 @@ body.xp-wallpaper-only .window {
     flex-direction: column;
     gap: 6px;
     flex-shrink: 0;
-}
-
-.notepad-dialog-buttons button,
-.notepad-goto-actions button {
-    min-width: 75px;
-    min-height: 23px;
-    font-family: 'Tahoma', sans-serif;
-    font-size: 11px;
-}
-
-.notepad-dialog-buttons button:not(:disabled),
-.notepad-goto-actions button:not(:disabled) {
-    color: #000000;
-}
-
-.notepad-dialog-buttons button:disabled,
-.notepad-goto-actions button:disabled {
-    color: #a0a099;
-    cursor: default;
 }
 
 .notepad-goto-row {
@@ -2901,7 +2918,7 @@ body.xp-wallpaper-only .window {
     flex-shrink: 0;
 }
 
-.explorer-sidebar-pane .explorer-sidebar-close {
+.explorer-sidebar-close {
     min-width: 17px;
     min-height: 17px;
     padding: 0;
@@ -2909,7 +2926,6 @@ body.xp-wallpaper-only .window {
     background: transparent;
     border: 1px solid transparent;
     border-radius: 2px;
-    box-shadow: none;
     color: #000000;
     font-family: 'Tahoma', sans-serif;
     font-size: 13px;
@@ -2917,13 +2933,12 @@ body.xp-wallpaper-only .window {
     cursor: pointer;
 }
 
-.explorer-sidebar-pane .explorer-sidebar-close:not(:disabled):hover {
+.explorer-sidebar-close:not(:disabled):hover {
     border-color: #cecec3;
     background: linear-gradient(180deg, #ffffff 0%, #f1efe2 100%);
-    box-shadow: none;
 }
 
-.explorer-sidebar-pane .explorer-sidebar-close:not(:disabled):active {
+.explorer-sidebar-close:not(:disabled):active {
     border-color: #9e9c92;
     background: #e1dfd0;
     box-shadow: inset 1px 1px 1px rgba(0, 0, 0, 0.12);
@@ -2941,7 +2956,6 @@ body.xp-wallpaper-only .window {
 }
 
 .explorer-favorites-actions button {
-    min-width: 0;
     min-height: 20px;
     padding: 0 6px;
     margin: 0;
@@ -2950,7 +2964,6 @@ body.xp-wallpaper-only .window {
     gap: 4px;
     background: transparent;
     border: 1px solid transparent;
-    box-shadow: none;
     font-family: 'Tahoma', sans-serif;
     font-size: 11px;
     color: #000000;
@@ -2958,9 +2971,6 @@ body.xp-wallpaper-only .window {
 
 .explorer-favorites-actions button:disabled {
     color: #8d8b80;
-    background: transparent;
-    border-color: transparent;
-    box-shadow: none;
     cursor: default;
 }
 
@@ -2985,20 +2995,13 @@ body.xp-wallpaper-only .window {
     min-height: 18px;
 }
 
-.explorer-sidebar-pane .explorer-tree-toggle {
+.explorer-tree-toggle {
     width: 16px;
     height: 16px;
-    min-width: 16px;
-    min-height: 16px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border: none;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
     flex-shrink: 0;
-    cursor: pointer;
 }
 
 .explorer-tree-toggle-icon {
@@ -3008,40 +3011,20 @@ body.xp-wallpaper-only .window {
     display: block;
 }
 
-.explorer-sidebar-pane .explorer-tree-toggle:not(:disabled):hover,
-.explorer-sidebar-pane .explorer-tree-toggle:not(:disabled):active {
-    background: transparent;
-    border: none;
-    box-shadow: none;
-}
-
 .explorer-tree-spacer {
     width: 16px;
     height: 16px;
     flex-shrink: 0;
 }
 
-.explorer-sidebar-pane .explorer-tree-node {
-    min-width: 0;
+.explorer-tree-node {
     min-height: 18px;
     padding: 0 2px;
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    background: transparent;
-    border: none;
-    border-radius: 0;
-    box-shadow: none;
-    font-family: 'Tahoma', sans-serif;
     font-size: 11px;
     color: #000000;
-    cursor: pointer;
-}
-
-.explorer-sidebar-pane .explorer-tree-node:not(:disabled):hover,
-.explorer-sidebar-pane .explorer-tree-node:not(:disabled):active {
-    background: transparent;
-    box-shadow: none;
 }
 
 .explorer-tree-label {
@@ -3049,18 +3032,16 @@ body.xp-wallpaper-only .window {
     white-space: nowrap;
 }
 
-.explorer-sidebar-pane .explorer-tree-node:not(:disabled):hover .explorer-tree-label {
+.explorer-tree-node:hover .explorer-tree-label {
     text-decoration: underline;
 }
 
-.explorer-sidebar-pane .explorer-tree-node.is-selected .explorer-tree-label,
-.explorer-sidebar-pane .explorer-tree-node.is-selected:not(:disabled):hover .explorer-tree-label,
-.explorer-sidebar-pane .explorer-tree-node.is-selected:not(:disabled):active .explorer-tree-label {
+.explorer-tree-node.is-selected .explorer-tree-label {
     background-color: #316ac5;
     color: #ffffff;
 }
 
-.explorer-sidebar-pane .explorer-tree-node:not(:disabled):focus-visible .explorer-tree-label {
+.explorer-tree-node:focus-visible .explorer-tree-label {
     outline: 1px dotted #000000;
     outline-offset: -1px;
 }
@@ -3074,7 +3055,6 @@ body.xp-wallpaper-only .window {
 
 .explorer-fav-item {
     width: 100%;
-    min-width: 0;
     min-height: 20px;
     padding: 2px 6px;
     margin: 0;
@@ -3083,8 +3063,6 @@ body.xp-wallpaper-only .window {
     gap: 5px;
     background: transparent;
     border: none;
-    border-radius: 0;
-    box-shadow: none;
     font-family: 'Tahoma', sans-serif;
     font-size: 11px;
     color: #000000;
@@ -3092,33 +3070,22 @@ body.xp-wallpaper-only .window {
     cursor: pointer;
 }
 
-.explorer-sidebar-pane .explorer-fav-item:not(:disabled):active {
-    background: transparent;
-    box-shadow: none;
-}
-
-.explorer-sidebar-pane .explorer-fav-item.is-selected,
-.explorer-sidebar-pane .explorer-fav-item.is-selected:not(:disabled):hover,
-.explorer-sidebar-pane .explorer-fav-item.is-selected:not(:disabled):active {
+.explorer-fav-item.is-selected {
     background: #316ac5;
     color: #ffffff;
-    box-shadow: none;
 }
 
-.explorer-sidebar-pane .explorer-fav-item:not(.is-selected):not(:disabled):hover {
-    background: transparent;
+.explorer-fav-item:not(.is-selected):hover {
     color: #0046d5;
-    box-shadow: none;
 }
 
-.explorer-sidebar-pane .explorer-fav-item:not(:disabled):hover .explorer-fav-item-label {
+.explorer-fav-item:hover .explorer-fav-item-label {
     text-decoration: underline;
 }
 
-.explorer-sidebar-pane .explorer-fav-item:not(:disabled):focus-visible {
+.explorer-fav-item:focus-visible {
     outline: 1px dotted currentColor;
     outline-offset: -2px;
-    box-shadow: none;
 }
 
 .explorer-fav-item-icon,
@@ -3199,9 +3166,9 @@ body.xp-wallpaper-only .window {
     display: block;
 }
 
-.window .minesweeper-body,
-.window .solitaire-body,
-.window .paint-body {
+.minesweeper-body,
+.solitaire-body,
+.paint-body {
     padding: 0;
     background-color: #bdbdbd;
     display: flex;
@@ -3209,12 +3176,12 @@ body.xp-wallpaper-only .window {
     overflow: visible;
 }
 
-.window .solitaire-body,
+.solitaire-body,
 .solitaire-frame {
     background-color: #008000;
 }
 
-.window .paint-body,
+.paint-body,
 .paint-frame {
     background-color: #808080;
 }
@@ -3285,15 +3252,12 @@ body.xp-wallpaper-only .window {
     padding: 4px 6px;
     background: transparent;
     border: none;
-    box-shadow: none;
     display: flex;
     align-items: center;
     gap: 2px;
 }
 
 .picviewer-toolbar .picviewer-btn {
-    min-width: 24px;
-    min-height: 22px;
     width: 24px;
     height: 22px;
     padding: 0;
@@ -3301,7 +3265,6 @@ body.xp-wallpaper-only .window {
     border: 1px solid transparent;
     border-radius: 3px;
     background: transparent;
-    box-shadow: none;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -3328,7 +3291,6 @@ body.xp-wallpaper-only .window {
 
 .picviewer-toolbar .picviewer-btn:focus {
     outline: none;
-    box-shadow: none;
 }
 
 .picviewer-toolbar .picviewer-btn:disabled {
@@ -3379,10 +3341,6 @@ body.xp-wallpaper-only .window {
     white-space: nowrap;
 }
 
-#media-player-window.unfocused .title-bar.wmp-corona-top {
-    filter: none;
-}
-
 .title-bar.wmp-corona-top {
     height: 36px;
     padding: 0;
@@ -3428,16 +3386,14 @@ body.xp-wallpaper-only .window {
     flex-shrink: 0;
 }
 
-.wmp-corona-top .wmp-mode-select {
+.wmp-mode-select {
     min-width: 138px;
-    min-height: 23px;
     height: 23px;
     padding: 0 7px;
     margin: 0;
     border-radius: 3px;
     border: 1px solid #96add2;
     background: linear-gradient(180deg, #ffffff 0%, #edf4fe 55%, #d3e1f6 100%);
-    box-shadow: none;
     font-family: 'Tahoma', sans-serif;
     font-size: 12px;
     color: #102a5c;
@@ -3447,11 +3403,10 @@ body.xp-wallpaper-only .window {
     cursor: pointer;
 }
 
-.wmp-corona-top .wmp-mode-select:hover,
-.wmp-corona-top .wmp-mode-select:focus {
+.wmp-mode-select:hover,
+.wmp-mode-select:focus {
     border-color: #5b86ce;
     background: linear-gradient(180deg, #ffffff 0%, #f4f8ff 55%, #dce9fb 100%);
-    box-shadow: none;
     outline: none;
 }
 
@@ -3488,15 +3443,12 @@ body.xp-wallpaper-only .window {
     display: none;
 }
 
-.wmp-corona-top .wmp-mode-option {
-    min-width: 0;
+.wmp-mode-option {
     min-height: 20px;
     padding: 2px 6px;
     margin: 0;
     border: none;
-    border-radius: 0;
     background: transparent;
-    box-shadow: none;
     font-family: 'Tahoma', sans-serif;
     font-size: 11px;
     color: #000000;
@@ -3507,12 +3459,11 @@ body.xp-wallpaper-only .window {
     cursor: pointer;
 }
 
-.wmp-corona-top .wmp-mode-option:hover,
-.wmp-corona-top .wmp-mode-option:focus,
-.wmp-corona-top .wmp-mode-option.active {
+.wmp-mode-option:hover,
+.wmp-mode-option:focus,
+.wmp-mode-option.active {
     background-color: #316ac5;
     color: #ffffff;
-    box-shadow: none;
     outline: none;
 }
 
@@ -3531,23 +3482,20 @@ body.xp-wallpaper-only .window {
 }
 
 .wmp-corona-winbtns button {
-    min-width: 15px;
-    min-height: 15px;
     width: 15px;
     height: 15px;
     padding: 0;
     margin: 0;
     border: 1px solid transparent;
     border-radius: 2px;
-    background: transparent !important;
-    box-shadow: none !important;
+    background: transparent;
     position: relative;
     cursor: pointer;
 }
 
 .wmp-corona-winbtns button:hover {
     border-color: #9bb4dc;
-    background: rgba(255, 255, 255, 0.7) !important;
+    background: rgba(255, 255, 255, 0.7);
 }
 
 .wmp-corona-winbtns button[aria-label="Minimize"]::before {
@@ -3580,7 +3528,7 @@ body.xp-wallpaper-only .window {
 }
 
 /* Video Screen & Playlist */
-.window .wmp-corona-body {
+.wmp-corona-body {
     margin: 0;
     padding: 0;
     background: transparent;
@@ -3797,24 +3745,19 @@ body.xp-wallpaper-only .window {
 .wmp-corona-bottom-shell .wmp-mini-pill {
     position: relative;
     z-index: 2;
-    min-width: 0;
-    min-height: 0;
     width: 34px;
     height: 11px;
     padding: 0;
     border: none;
-    border-radius: 0;
     background-color: transparent;
     background-repeat: no-repeat;
-    background-position: center;
-    box-shadow: none;
+    background-position: 0 0;
     cursor: pointer;
     flex-shrink: 0;
 }
 
 .wmp-corona-bottom-shell .wmp-mini-pill:focus {
     outline: none;
-    box-shadow: none;
 }
 
 .wmp-corona-bottom-shell .wmp-mini-pill:focus-visible {
@@ -3822,44 +3765,20 @@ body.xp-wallpaper-only .window {
     outline-offset: -1px;
 }
 
-.wmp-corona-bottom-shell .wmp-mini-pill:not(:disabled):hover,
-.wmp-corona-bottom-shell .wmp-mini-pill:not(:disabled):focus:hover,
-.wmp-corona-bottom-shell .wmp-mini-pill:not(:disabled):active,
-.wmp-corona-bottom-shell .wmp-mini-pill:not(:disabled):focus:active {
-    background-color: transparent;
-    background-repeat: no-repeat;
-    background-position: center;
-    box-shadow: none;
+.wmp-corona-bottom-shell .wmp-mini-pill:hover {
+    background-position: 0 -11px;
 }
 
-.wmp-corona-bottom-shell button.wmp-rew-btn {
+.wmp-corona-bottom-shell .wmp-mini-pill:active {
+    background-position: 0 -22px;
+}
+
+.wmp-corona-bottom-shell .wmp-rew-btn {
     background-image: url('../assets/wmp/skin/btn_rewind.png');
-    background-position: 0 0;
 }
 
-.wmp-corona-bottom-shell button.wmp-rew-btn:not(:disabled):hover,
-.wmp-corona-bottom-shell button.wmp-rew-btn:not(:disabled):focus:hover {
-    background-position: 0 -11px;
-}
-
-.wmp-corona-bottom-shell button.wmp-rew-btn:not(:disabled):active,
-.wmp-corona-bottom-shell button.wmp-rew-btn:not(:disabled):focus:active {
-    background-position: 0 -22px;
-}
-
-.wmp-corona-bottom-shell button.wmp-ff-btn {
+.wmp-corona-bottom-shell .wmp-ff-btn {
     background-image: url('../assets/wmp/skin/btn_fast_forward.png');
-    background-position: 0 0;
-}
-
-.wmp-corona-bottom-shell button.wmp-ff-btn:not(:disabled):hover,
-.wmp-corona-bottom-shell button.wmp-ff-btn:not(:disabled):focus:hover {
-    background-position: 0 -11px;
-}
-
-.wmp-corona-bottom-shell button.wmp-ff-btn:not(:disabled):active,
-.wmp-corona-bottom-shell button.wmp-ff-btn:not(:disabled):focus:active {
-    background-position: 0 -22px;
 }
 
 .wmp-seek-wrap {
@@ -3886,25 +3805,23 @@ body.xp-wallpaper-only .window {
     z-index: 0;
 }
 
-.wmp-corona-bottom-shell input[type="range"].wmp-seek,
-.wmp-corona-bottom-shell input[type="range"].wmp-volume {
+.wmp-corona-bottom-shell .wmp-seek,
+.wmp-corona-bottom-shell .wmp-volume {
     -webkit-appearance: none;
     appearance: none;
     background: transparent;
     border: none;
-    box-shadow: none;
     margin: 0;
     padding: 0;
     cursor: pointer;
 }
 
-.wmp-corona-bottom-shell input[type="range"].wmp-seek:focus,
-.wmp-corona-bottom-shell input[type="range"].wmp-volume:focus {
+.wmp-corona-bottom-shell .wmp-seek:focus,
+.wmp-corona-bottom-shell .wmp-volume:focus {
     outline: none;
-    box-shadow: none;
 }
 
-.wmp-corona-bottom-shell input[type="range"].wmp-seek {
+.wmp-corona-bottom-shell .wmp-seek {
     position: relative;
     z-index: 1;
     width: 100%;
@@ -3935,7 +3852,7 @@ body.xp-wallpaper-only .window {
     z-index: 0;
 }
 
-.wmp-corona-bottom-shell input[type="range"].wmp-volume {
+.wmp-corona-bottom-shell .wmp-volume {
     position: relative;
     z-index: 1;
     width: 100%;
@@ -3943,145 +3860,112 @@ body.xp-wallpaper-only .window {
     display: block;
 }
 
-.wmp-corona-bottom-shell input[type="range"].wmp-seek::-webkit-slider-runnable-track {
+.wmp-corona-bottom-shell .wmp-seek::-webkit-slider-runnable-track {
     box-sizing: border-box;
     height: 13px;
     background: transparent;
-    border: none;
-    box-shadow: none;
 }
 
-.wmp-corona-bottom-shell input[type="range"].wmp-volume::-webkit-slider-runnable-track {
+.wmp-corona-bottom-shell .wmp-volume::-webkit-slider-runnable-track {
     box-sizing: border-box;
     height: 17px;
     background: transparent;
-    border: none;
-    box-shadow: none;
 }
 
-.wmp-corona-bottom-shell input[type="range"].wmp-seek::-webkit-slider-thumb {
+.wmp-corona-bottom-shell .wmp-seek::-webkit-slider-thumb {
     -webkit-appearance: none;
     width: 25px;
     height: 13px;
-    margin-top: 0;
-    transform: none;
     border: none;
-    border-radius: 0;
-    box-shadow: none;
-    background-color: transparent;
-    background-image: url('../assets/wmp/skin/thumb_seek.png');
-    background-repeat: no-repeat;
-    background-position: 0 0;
+    background: url('../assets/wmp/skin/thumb_seek.png') no-repeat 0 0;
 }
 
-.wmp-corona-bottom-shell input[type="range"].wmp-seek.is-thumb-hover::-webkit-slider-thumb {
+.wmp-corona-bottom-shell .wmp-seek.is-thumb-hover::-webkit-slider-thumb {
     background-position: 0 -13px;
 }
 
-.wmp-corona-bottom-shell input[type="range"].wmp-seek:active::-webkit-slider-thumb {
+.wmp-corona-bottom-shell .wmp-seek:active::-webkit-slider-thumb {
     background-position: 0 -26px;
 }
 
-.wmp-corona-bottom-shell input[type="range"].wmp-volume::-webkit-slider-thumb {
+.wmp-corona-bottom-shell .wmp-volume::-webkit-slider-thumb {
     -webkit-appearance: none;
     width: 9px;
     height: 17px;
-    margin-top: 0;
-    transform: none;
     border: none;
-    border-radius: 0;
-    box-shadow: none;
-    background-color: transparent;
-    background-image: url('../assets/wmp/skin/thumb_volume.png');
-    background-repeat: no-repeat;
-    background-position: 0 0;
+    background: url('../assets/wmp/skin/thumb_volume.png') no-repeat 0 0;
 }
 
-.wmp-corona-bottom-shell input[type="range"].wmp-volume.is-thumb-hover::-webkit-slider-thumb {
+.wmp-corona-bottom-shell .wmp-volume.is-thumb-hover::-webkit-slider-thumb {
     background-position: 0 -17px;
 }
 
-.wmp-corona-bottom-shell input[type="range"].wmp-volume:active::-webkit-slider-thumb {
+.wmp-corona-bottom-shell .wmp-volume:active::-webkit-slider-thumb {
     background-position: 0 -34px;
 }
 
-.wmp-corona-bottom-shell input[type="range"].wmp-seek::-moz-range-track {
+.wmp-corona-bottom-shell .wmp-seek::-moz-range-track {
     box-sizing: border-box;
     height: 13px;
     background: transparent;
     border: none;
-    box-shadow: none;
 }
 
-.wmp-corona-bottom-shell input[type="range"].wmp-volume::-moz-range-track {
+.wmp-corona-bottom-shell .wmp-volume::-moz-range-track {
     box-sizing: border-box;
     height: 17px;
     background: transparent;
     border: none;
-    box-shadow: none;
 }
 
-.wmp-corona-bottom-shell input[type="range"].wmp-seek::-moz-range-thumb {
+.wmp-corona-bottom-shell .wmp-seek::-moz-range-thumb {
     width: 25px;
     height: 13px;
     border: none;
     border-radius: 0;
-    box-shadow: none;
-    background-color: transparent;
-    background-image: url('../assets/wmp/skin/thumb_seek.png');
-    background-repeat: no-repeat;
-    background-position: 0 0;
+    background: url('../assets/wmp/skin/thumb_seek.png') no-repeat 0 0;
 }
 
-.wmp-corona-bottom-shell input[type="range"].wmp-seek.is-thumb-hover::-moz-range-thumb {
+.wmp-corona-bottom-shell .wmp-seek.is-thumb-hover::-moz-range-thumb {
     background-position: 0 -13px;
 }
 
-.wmp-corona-bottom-shell input[type="range"].wmp-seek:active::-moz-range-thumb {
+.wmp-corona-bottom-shell .wmp-seek:active::-moz-range-thumb {
     background-position: 0 -26px;
 }
 
-.wmp-corona-bottom-shell input[type="range"].wmp-volume::-moz-range-thumb {
+.wmp-corona-bottom-shell .wmp-volume::-moz-range-thumb {
     width: 9px;
     height: 17px;
     border: none;
     border-radius: 0;
-    box-shadow: none;
-    background-color: transparent;
-    background-image: url('../assets/wmp/skin/thumb_volume.png');
-    background-repeat: no-repeat;
-    background-position: 0 0;
+    background: url('../assets/wmp/skin/thumb_volume.png') no-repeat 0 0;
 }
 
-.wmp-corona-bottom-shell input[type="range"].wmp-volume.is-thumb-hover::-moz-range-thumb {
+.wmp-corona-bottom-shell .wmp-volume.is-thumb-hover::-moz-range-thumb {
     background-position: 0 -17px;
 }
 
-.wmp-corona-bottom-shell input[type="range"].wmp-volume:active::-moz-range-thumb {
+.wmp-corona-bottom-shell .wmp-volume:active::-moz-range-thumb {
     background-position: 0 -34px;
 }
 
 .wmp-corona-bottom-shell .wmp-btn {
     position: absolute;
     z-index: 2;
-    min-width: 0;
-    min-height: 0;
     width: 24px;
     height: 24px;
     padding: 0;
     margin: 0;
     border: none;
-    border-radius: 0;
     background-color: transparent;
     background-repeat: no-repeat;
-    background-position: center;
-    box-shadow: none;
+    background-position: 0 0;
     cursor: pointer;
 }
 
 .wmp-corona-bottom-shell .wmp-btn:focus {
     outline: none;
-    box-shadow: none;
 }
 
 .wmp-corona-bottom-shell .wmp-btn:focus-visible {
@@ -4089,147 +3973,87 @@ body.xp-wallpaper-only .window {
     outline-offset: -2px;
 }
 
-.wmp-corona-bottom-shell .wmp-btn:not(:disabled):hover,
-.wmp-corona-bottom-shell .wmp-btn:not(:disabled):focus:hover,
-.wmp-corona-bottom-shell .wmp-btn:not(:disabled):active,
-.wmp-corona-bottom-shell .wmp-btn:not(:disabled):focus:active,
-.wmp-corona-bottom-shell .wmp-btn.active,
-.wmp-corona-bottom-shell .wmp-btn.active:not(:disabled):hover {
-    background-color: transparent;
-    background-repeat: no-repeat;
-    background-position: center;
-    box-shadow: none;
-}
-
-.wmp-corona-bottom-shell button.wmp-play-btn {
+.wmp-corona-bottom-shell .wmp-play-btn {
     left: 9px;
     top: 37px;
     width: 34px;
     height: 34px;
     background-image: url('../assets/wmp/skin/btn_play.png');
-    background-position: 0 0;
 }
 
-.wmp-corona-bottom-shell button.wmp-play-btn:not(:disabled):hover,
-.wmp-corona-bottom-shell button.wmp-play-btn:not(:disabled):focus:hover {
+.wmp-corona-bottom-shell .wmp-play-btn:hover {
     background-position: 0 -34px;
 }
 
-.wmp-corona-bottom-shell button.wmp-play-btn:not(:disabled):active,
-.wmp-corona-bottom-shell button.wmp-play-btn:not(:disabled):focus:active {
+.wmp-corona-bottom-shell .wmp-play-btn:active {
     background-position: 0 -68px;
 }
 
-.wmp-corona-bottom-shell button.wmp-play-btn.is-playing {
+.wmp-corona-bottom-shell .wmp-play-btn.is-playing {
     background-position: -34px 0;
 }
 
-.wmp-corona-bottom-shell button.wmp-play-btn.is-playing:not(:disabled):hover,
-.wmp-corona-bottom-shell button.wmp-play-btn.is-playing:not(:disabled):focus:hover {
+.wmp-corona-bottom-shell .wmp-play-btn.is-playing:hover {
     background-position: -34px -34px;
 }
 
-.wmp-corona-bottom-shell button.wmp-play-btn.is-playing:not(:disabled):active,
-.wmp-corona-bottom-shell button.wmp-play-btn.is-playing:not(:disabled):focus:active {
+.wmp-corona-bottom-shell .wmp-play-btn.is-playing:active {
     background-position: -34px -68px;
 }
 
-.wmp-corona-bottom-shell button.wmp-stop-btn {
+.wmp-corona-bottom-shell .wmp-stop-btn {
     left: 44px;
     top: 42px;
-    width: 24px;
-    height: 24px;
     background-image: url('../assets/wmp/skin/btn_stop.png');
-    background-position: 0 0;
 }
 
-.wmp-corona-bottom-shell button.wmp-stop-btn:not(:disabled):hover,
-.wmp-corona-bottom-shell button.wmp-stop-btn:not(:disabled):focus:hover {
-    background-position: 0 -24px;
-}
-
-.wmp-corona-bottom-shell button.wmp-stop-btn:not(:disabled):active,
-.wmp-corona-bottom-shell button.wmp-stop-btn:not(:disabled):focus:active {
-    background-position: 0 -48px;
-}
-
-.wmp-corona-bottom-shell button.wmp-prev-btn {
+.wmp-corona-bottom-shell .wmp-prev-btn {
     left: 82px;
     top: 42px;
-    width: 24px;
-    height: 24px;
     background-image: url('../assets/wmp/skin/btn_prev.png');
-    background-position: 0 0;
 }
 
-.wmp-corona-bottom-shell button.wmp-prev-btn:not(:disabled):hover,
-.wmp-corona-bottom-shell button.wmp-prev-btn:not(:disabled):focus:hover {
-    background-position: 0 -24px;
-}
-
-.wmp-corona-bottom-shell button.wmp-prev-btn:not(:disabled):active,
-.wmp-corona-bottom-shell button.wmp-prev-btn:not(:disabled):focus:active {
-    background-position: 0 -48px;
-}
-
-.wmp-corona-bottom-shell button.wmp-next-btn {
+.wmp-corona-bottom-shell .wmp-next-btn {
     left: 107px;
     top: 42px;
-    width: 24px;
-    height: 24px;
     background-image: url('../assets/wmp/skin/btn_next.png');
-    background-position: 0 0;
 }
 
-.wmp-corona-bottom-shell button.wmp-next-btn:not(:disabled):hover,
-.wmp-corona-bottom-shell button.wmp-next-btn:not(:disabled):focus:hover {
-    background-position: 0 -24px;
-}
-
-.wmp-corona-bottom-shell button.wmp-next-btn:not(:disabled):active,
-.wmp-corona-bottom-shell button.wmp-next-btn:not(:disabled):focus:active {
-    background-position: 0 -48px;
-}
-
-.wmp-corona-bottom-shell button.wmp-mute-btn {
+.wmp-corona-bottom-shell .wmp-mute-btn {
     left: 145px;
     top: 42px;
-    width: 24px;
-    height: 24px;
     background-image: url('../assets/wmp/skin/btn_sound.png');
-    background-position: 0 0;
 }
 
-.wmp-corona-bottom-shell button.wmp-mute-btn:not(:disabled):hover,
-.wmp-corona-bottom-shell button.wmp-mute-btn:not(:disabled):focus:hover {
+.wmp-corona-bottom-shell .wmp-stop-btn:hover,
+.wmp-corona-bottom-shell .wmp-prev-btn:hover,
+.wmp-corona-bottom-shell .wmp-next-btn:hover,
+.wmp-corona-bottom-shell .wmp-mute-btn:hover {
     background-position: 0 -24px;
 }
 
-.wmp-corona-bottom-shell button.wmp-mute-btn:not(:disabled):active,
-.wmp-corona-bottom-shell button.wmp-mute-btn:not(:disabled):focus:active,
-.wmp-corona-bottom-shell button.wmp-mute-btn.active,
-.wmp-corona-bottom-shell button.wmp-mute-btn.active:not(:disabled):hover {
+.wmp-corona-bottom-shell .wmp-stop-btn:active,
+.wmp-corona-bottom-shell .wmp-prev-btn:active,
+.wmp-corona-bottom-shell .wmp-next-btn:active,
+.wmp-corona-bottom-shell .wmp-mute-btn:active,
+.wmp-corona-bottom-shell .wmp-mute-btn.active {
     background-position: 0 -48px;
 }
 
-.wmp-corona-bottom-shell button.wmp-shuffle-btn {
+.wmp-corona-bottom-shell .wmp-shuffle-btn {
     left: 273px;
     top: 38px;
     width: 20px;
     height: 20px;
     background-image: url('../assets/wmp/skin/btn_shuffle.png');
-    background-position: 0 0;
 }
 
-.wmp-corona-bottom-shell button.wmp-shuffle-btn:not(:disabled):hover,
-.wmp-corona-bottom-shell button.wmp-shuffle-btn:not(:disabled):focus:hover {
+.wmp-corona-bottom-shell .wmp-shuffle-btn:hover {
     background-position: 0 -20px;
 }
 
-.wmp-corona-bottom-shell button.wmp-shuffle-btn:not(:disabled):active,
-.wmp-corona-bottom-shell button.wmp-shuffle-btn:not(:disabled):focus:active,
-.wmp-corona-bottom-shell button.wmp-shuffle-btn.active,
-.wmp-corona-bottom-shell button.wmp-shuffle-btn.active:not(:disabled):hover {
+.wmp-corona-bottom-shell .wmp-shuffle-btn:active,
+.wmp-corona-bottom-shell .wmp-shuffle-btn.active {
     background-position: 0 -40px;
 }
 
