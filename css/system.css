@@ -358,18 +358,13 @@
     --glyph-base: -52px;
 }
 
-#drag-outline,
 #selection-box {
     position: fixed;
     box-sizing: border-box;
     border: 1px dotted #ffffff;
-    z-index: 9999;
+    z-index: 5;
     pointer-events: none;
     display: none;
-}
-
-#selection-box {
-    z-index: 5;
 }
 
 /* Window Menu Bar */

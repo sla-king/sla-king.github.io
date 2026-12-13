@@ -1,6 +1,5 @@
 import { SOUNDS, playSound } from './AudioMixer.js';
 
-let outline = null;
 let taskbarApps = null;
 let initialized = false;
 
@@ -9,6 +8,7 @@ let zIndexCounter = 10;
 let pointerInteraction = null;
 
 const TASKBAR_HEIGHT = 30;
+const TITLE_BAR_HEIGHT = 29;
 const MIN_WIDTH = 360;
 const MIN_HEIGHT = 240;
 const DRAG_THRESHOLD_PX = 4;
@@ -17,7 +17,7 @@ const RESIZE_DIRS = ["n", "s", "e", "w", "ne", "nw", "se", "sw"];
 function getTitleBarDragRect(winEl, appEntry, pointerX) {
     const rect = winEl.getBoundingClientRect();
     if (!winEl.classList.contains("maximized")) {
-        return { rect, geometryKeys: ["left", "top"] };
+        return { rect, wasMaximized: false };
     }
     const restoreRect = appEntry.savedRect || getDefaultRestoreRect(winEl);
     const ratioX = rect.width > 0
@@ -30,12 +30,11 @@ function getTitleBarDragRect(winEl, appEntry, pointerX) {
             width: restoreRect.width,
             height: restoreRect.height
         },
-        geometryKeys: ["left", "top", "width", "height"]
+        wasMaximized: true
     };
 }
 
-function updateResizeOutline(dir, startRect, dx, dy) {
-    if (!outline) return;
+function applyResizeRect(winEl, dir, startRect, dx, dy) {
     const bounds = getSafeViewportBounds();
     const minWidth = Math.min(MIN_WIDTH, bounds.width);
     const minHeight = Math.min(MIN_HEIGHT, bounds.height);
@@ -56,22 +55,11 @@ function updateResizeOutline(dir, startRect, dx, dy) {
         height = startRect.bottom - top;
     }
 
-    Object.assign(outline.style, {
+    Object.assign(winEl.style, {
         left: `${left}px`,
         top: `${top}px`,
         width: `${width}px`,
         height: `${height}px`
-    });
-}
-
-function showDragOutline(rect) {
-    if (!outline) return;
-    Object.assign(outline.style, {
-        width: `${rect.width}px`,
-        height: `${rect.height}px`,
-        left: `${rect.left}px`,
-        top: `${rect.top}px`,
-        display: "block"
     });
 }
 
@@ -681,7 +669,7 @@ export function registerWindow({
         toggleMaximize(id);
     });
 
-    const beginOutlineInteraction = (targetEl, e, { rect, geometryKeys, onMove }) => {
+    const beginWindowInteraction = (targetEl, e, { rect, wasMaximized = false, isResize = false, onMove }) => {
         bringToFront(id);
         targetEl.setPointerCapture(e.pointerId);
         pointerInteraction = {
@@ -691,7 +679,8 @@ export function registerWindow({
             startX: e.clientX,
             startY: e.clientY,
             initialRect: rect,
-            geometryKeys,
+            wasMaximized,
+            isResize,
             onMove
         };
     };
@@ -699,14 +688,15 @@ export function registerWindow({
     titleBar.addEventListener("pointerdown", (e) => {
         if (e.button !== 0 || e.target.closest(".title-bar-controls")) return;
         e.preventDefault();
-        const { rect, geometryKeys } = getTitleBarDragRect(winEl, appEntry, e.clientX);
-        beginOutlineInteraction(titleBar, e, {
+        const { rect, wasMaximized } = getTitleBarDragRect(winEl, appEntry, e.clientX);
+        beginWindowInteraction(titleBar, e, {
             rect,
-            geometryKeys,
+            wasMaximized,
             onMove: (dx, dy) => {
-                if (!outline) return;
-                outline.style.left = `${rect.left + dx}px`;
-                outline.style.top = `${rect.top + dy}px`;
+                const bounds = getSafeViewportBounds();
+                const maxTop = Math.max(bounds.top, bounds.bottom - TITLE_BAR_HEIGHT);
+                winEl.style.left = `${rect.left + dx}px`;
+                winEl.style.top = `${Math.max(bounds.top, Math.min(rect.top + dy, maxTop))}px`;
             }
         });
     });
@@ -718,10 +708,10 @@ export function registerWindow({
             e.stopPropagation();
             e.preventDefault();
             const rect = winEl.getBoundingClientRect();
-            beginOutlineInteraction(handle, e, {
+            beginWindowInteraction(handle, e, {
                 rect,
-                geometryKeys: ["left", "top", "width", "height"],
-                onMove: (dx, dy) => updateResizeOutline(dir, rect, dx, dy)
+                isResize: true,
+                onMove: (dx, dy) => applyResizeRect(winEl, dir, rect, dx, dy)
             });
         });
     };
@@ -762,7 +752,6 @@ export function registerWindow({
 export function initWindowManager() {
     if (initialized) return;
     initialized = true;
-    outline = document.getElementById("drag-outline");
     taskbarApps = document.getElementById("taskbar-apps");
 
     document.addEventListener("pointermove", (e) => {
@@ -772,7 +761,24 @@ export function initWindowManager() {
         if (!pointerInteraction.active) {
             if (Math.hypot(dx, dy) <= DRAG_THRESHOLD_PX) return;
             pointerInteraction.active = true;
-            showDragOutline(pointerInteraction.initialRect);
+
+            const app = windows.get(pointerInteraction.id);
+            clearTimeout(app?.animTimer);
+            Object.assign(pointerInteraction.winEl.style, {
+                transition: "none",
+                transform: "none"
+            });
+
+            if (pointerInteraction.wasMaximized) {
+                pointerInteraction.winEl.classList.remove("maximized");
+                app?.btnMax?.setAttribute("aria-label", "Maximize");
+                Object.assign(pointerInteraction.winEl.style, {
+                    left: `${pointerInteraction.initialRect.left}px`,
+                    top: `${pointerInteraction.initialRect.top}px`,
+                    width: `${pointerInteraction.initialRect.width}px`,
+                    height: `${pointerInteraction.initialRect.height}px`
+                });
+            }
         }
         pointerInteraction.onMove(dx, dy);
     });
@@ -782,20 +788,24 @@ export function initWindowManager() {
         pointerInteraction = null;
         if (!state?.active) return;
 
-        if (outline) {
-            outline.style.display = "none";
-        }
-        if (!commit) return;
+        if (commit) return;
 
         const app = windows.get(state.id);
-        clearTimeout(app?.animTimer);
-        state.winEl.classList.remove("maximized");
-        app?.btnMax?.setAttribute("aria-label", "Maximize");
-        state.winEl.style.transition = "none";
-        state.winEl.style.transform = "none";
-        if (outline) {
-            for (const key of state.geometryKeys) {
-                state.winEl.style[key] = outline.style[key];
+        if (state.wasMaximized) {
+            state.winEl.classList.add("maximized");
+            app?.btnMax?.setAttribute("aria-label", "Restore");
+            Object.assign(state.winEl.style, {
+                left: "",
+                top: "",
+                width: "",
+                height: ""
+            });
+        } else {
+            state.winEl.style.left = `${state.initialRect.left}px`;
+            state.winEl.style.top = `${state.initialRect.top}px`;
+            if (state.isResize) {
+                state.winEl.style.width = `${state.initialRect.width}px`;
+                state.winEl.style.height = `${state.initialRect.height}px`;
             }
         }
     };
