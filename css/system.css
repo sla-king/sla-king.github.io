@@ -1239,7 +1239,8 @@
 
 .menu-submenu-arrow {
     margin-left: auto;
-    padding-left: 6px;
+    padding-left: 2px;
+    padding-right: 2px;
     font-size: 8px;
     line-height: 1;
     flex-shrink: 0;
@@ -1250,7 +1251,7 @@
     position: fixed;
     left: 0;
     top: 0;
-    min-width: 140px;
+    width: max-content;
     max-width: min(240px, calc(100% - var(--safe-left) - var(--safe-right) - 8px));
     max-height: calc(var(--safe-desktop-h) - 8px);
     overflow-y: auto;
@@ -1259,10 +1260,16 @@
     background-color: #ffffff;
     color: #000000;
     font-weight: normal;
-    border: 1px solid var(--xp-border);
-    border-left: 3px solid #7ba2e7;
+    border-style: solid;
+    border-width: 1px 1px 1px 6px;
+    border-color: #55a1ff #347ee2 #55a1ff #3882e3;
+    border-image: url('../assets/system/start_submenu_bg.png') 1 1 1 6 fill stretch;
     box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.28);
     z-index: 1001;
+}
+
+.start-all-programs-divider {
+    margin-top: auto;
 }
 
 .start-all-programs {
@@ -1293,9 +1300,12 @@
 .start-submenu-empty {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 4px 10px 4px 6px;
+    gap: 8px;
+    height: 23px;
+    box-sizing: border-box;
+    padding: 5px 22px 2px 5px;
     font-size: 11px;
+    line-height: 16px;
     white-space: nowrap;
 }
 

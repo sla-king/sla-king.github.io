@@ -193,13 +193,15 @@ export class StartMenu {
         if (!menuItemEl || !submenuEl) return;
         const bounds = getSafeViewportBounds();
         const itemRect = menuItemEl.getBoundingClientRect();
+        const arrowEl = menuItemEl.querySelector(".start-all-programs-arrow");
+        const anchorRight = arrowEl ? arrowEl.getBoundingClientRect().right + 4 : itemRect.right;
         const subW = submenuEl.offsetWidth || 140;
         const subH = submenuEl.offsetHeight || 0;
         const margin = 4;
 
         let left;
-        if (itemRect.right + subW <= bounds.right - margin) {
-            left = itemRect.right;
+        if (anchorRight + subW <= bounds.right - margin) {
+            left = anchorRight;
         } else if (menuItemEl.closest(".start-menu-right")) {
             left = Math.max(bounds.left + margin, itemRect.left - subW);
         } else {
