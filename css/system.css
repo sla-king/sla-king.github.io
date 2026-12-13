@@ -795,8 +795,36 @@
     height: calc(var(--taskbar-h) + var(--safe-bottom));
     padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
     box-sizing: border-box;
-    background: #245edb url('../assets/system/taskbar_bg.png') repeat-x left top;
-    background-size: auto var(--taskbar-h);
+    background: linear-gradient(
+        180deg,
+        #3168d5 0px 1px,
+        #3888e9 1px 2px,
+        #4993e6 2px 3px,
+        #307be5 3px 4px,
+        #286add 4px 5px,
+        #245dd7 5px 6px,
+        #2359d6 6px 7px,
+        #2257d5 7px 9px,
+        #2257d6 9px 10px,
+        #2157d7 10px 11px,
+        #2259d7 11px 12px,
+        #225ad9 12px 13px,
+        #235bd9 13px 14px,
+        #235cdb 14px 15px,
+        #245ddb 15px 16px,
+        #245edc 16px 17px,
+        #245ddb 17px 18px,
+        #245edc 18px 19px,
+        #255fdc 19px 20px,
+        #2660dd 20px 21px,
+        #2661dd 21px 22px,
+        #2662df 22px 24px,
+        #2663e0 24px 26px,
+        #2561de 26px 27px,
+        #235bd9 27px 28px,
+        #1e50c4 28px 29px,
+        #1941a5 29px 30px
+    );
     display: flex;
     align-items: center;
     z-index: 1000;
@@ -804,7 +832,7 @@
 
 .start-button {
     width: 99px;
-    height: 33px;
+    height: 30px;
     padding-left: 8px;
     background: transparent url('../assets/system/taskbar_start.png') no-repeat 0 0;
     display: flex;
@@ -820,12 +848,12 @@
 }
 
 .start-button:hover {
-    background-position: 0 -33px;
+    background-position: 0 -30px;
 }
 
 .start-button:active,
 .start-button.active {
-    background-position: 0 -66px;
+    background-position: 0 -60px;
 }
 
 .start-icon {
@@ -854,8 +882,8 @@
 
 .taskbar-item {
     --tb-sheet: url('../assets/system/taskband_button.png');
-    --tb-frame-h: 28px;
-    --tb-sprite-w: 26px;
+    --tb-frame-h: 30px;
+    --tb-sprite-w: 28px;
     --tb-cap-w: 5px;
     --tb-y: 0px;
 
@@ -939,7 +967,8 @@
 .system-tray {
     margin-left: auto;
     height: 100%;
-    padding: 0 10px 0 12px;
+    padding: 0 18px 0 12px;
+    box-sizing: border-box;
     border-style: solid;
     border-width: 0 0 0 8px;
     border-image: url('../assets/system/taskbar_tray.png') 0 0 0 8 fill stretch;
@@ -953,9 +982,9 @@
 }
 
 .tray-icon-btn {
-    width: 18px;
-    height: 18px;
-    padding: 1px;
+    width: 16px;
+    height: 16px;
+    padding: 0;
     border-radius: 2px;
     display: inline-flex;
     align-items: center;
