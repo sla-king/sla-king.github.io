@@ -293,6 +293,7 @@ export class MenuBar {
                 itemEl.setAttribute("aria-expanded", "false");
 
                 const openSubmenu = () => {
+                    if (!subMenuEl.hidden) return;
                     this.closeSubmenus(submenuEntries);
                     if (itemEl.disabled) return;
                     this.syncItems(subRecords);

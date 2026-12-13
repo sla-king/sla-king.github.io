@@ -48,7 +48,7 @@ export const APP_CATALOG = {
     email: {
         name: "E-mail",
         icon: "assets/apps/outlook_express_16.png",
-        tooltip: "Opens your e-mail program so you can send or read a message.",
+        tooltip: "Visit sla-king's e-mail.",
         isLinkDialog: true
     },
     cmd: {
@@ -133,9 +133,8 @@ const EXECUTABLE_ACTIONS = {
 };
 
 export const ALL_PROGRAMS_SECTIONS = [
-    ["cmd", "explorer-web", "notepad", "media-player"],
     ["email", "linkedin", "github"],
-    ["minesweeper", "paint", "solitaire"]
+    ["cmd", "explorer-web", "media-player", "minesweeper", "notepad", "paint", "solitaire"]
 ];
 
 export function createLauncher({ openLink, apps = {}, playMenuSound } = {}) {
