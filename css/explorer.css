@@ -26,6 +26,10 @@
     overflow: hidden;
 }
 
+.explorer-window .xp-status-bar-web.xp-status-bar-narrow {
+    --xp-web-right-w: 334px;
+}
+
 .explorer-window .xp-status-bar-web .xp-status-message {
     position: absolute;
     left: 0;

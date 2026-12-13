@@ -2,14 +2,13 @@
 
 /* Window Frame */
 .window {
-    --safe-w: calc(100% - var(--safe-left) - var(--safe-right));
-    --w: min(var(--win-w, 680px), calc(var(--safe-w) * 0.95));
-    --h: min(var(--win-h, 390px), calc(var(--safe-desktop-h) - 16px));
+    --w: min(var(--win-w, 680px), 95%);
+    --h: min(var(--win-h, 390px), calc(var(--desktop-h) - 16px));
     width: var(--w);
     height: var(--h);
     position: absolute;
-    top: calc(var(--safe-top) + ((var(--safe-desktop-h) - var(--h)) / 2));
-    left: calc(var(--safe-left) + ((var(--safe-w) - var(--w)) / 2));
+    top: calc((var(--desktop-h) - var(--h)) / 2);
+    left: calc((100% - var(--w)) / 2);
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
@@ -62,10 +61,10 @@
 }
 
 .window.maximized {
-    top: var(--safe-top);
-    left: var(--safe-left);
-    width: var(--safe-w);
-    height: var(--safe-desktop-h);
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: var(--desktop-h);
     border-radius: 0;
 }
 
@@ -536,7 +535,7 @@
 #xp-error-window {
     width: fit-content;
     min-width: 175px;
-    max-width: min(420px, calc(var(--safe-w) * 0.95));
+    max-width: min(420px, 95%);
     height: auto;
 }
 
@@ -882,8 +881,7 @@
     bottom: 0;
     left: 0;
     width: 100%;
-    height: calc(var(--taskbar-h) + var(--safe-bottom));
-    padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
+    height: var(--taskbar-h);
     box-sizing: border-box;
     background: #245edb url('../assets/system/taskbar_bg.png') repeat-x left top;
     background-size: auto 30px;
@@ -1064,8 +1062,8 @@
 /* Taskbar Volume Slider */
 .xp-volume-popup {
     position: fixed;
-    bottom: calc(var(--taskbar-h) + var(--safe-bottom) + 2px);
-    right: calc(var(--safe-right) + 24px);
+    bottom: calc(var(--taskbar-h) + 2px);
+    right: 24px;
     width: 92px;
     padding: 10px 10px 12px;
     background-color: var(--xp-face);
@@ -1167,10 +1165,10 @@
 .start-menu {
     display: none;
     position: fixed;
-    bottom: calc(var(--taskbar-h) + var(--safe-bottom));
-    left: var(--safe-left);
-    width: min(380px, calc(100% - var(--safe-left) - var(--safe-right)));
-    max-height: var(--safe-desktop-h);
+    bottom: var(--taskbar-h);
+    left: 0;
+    width: min(380px, 100%);
+    max-height: var(--desktop-h);
     box-sizing: border-box;
     z-index: 999;
 }
@@ -1214,36 +1212,73 @@
     border-radius: 0;
 }
 
-.start-menu-body {
-    display: flex;
+.start-menu-frame {
+    position: relative;
     flex: 1 1 auto;
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    min-height: 0;
+    display: flex;
+    padding: 3px 4px 1px 2px;
+    box-sizing: border-box;
 }
 
-.start-menu-left,
-.start-menu-right {
+.start-menu-frame::before,
+.start-menu-frame::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
     width: 50%;
-    display: flex;
-    flex-direction: column;
     box-sizing: border-box;
-    padding: 8px;
-    gap: 4px;
     border-style: solid;
     border-color: #245edb;
+    pointer-events: none;
 }
 
-.start-menu-left {
+.start-menu-frame::before {
+    left: 0;
     background-color: #ffffff;
     border-width: 3px 0 1px 2px;
     border-image: url('../assets/system/start_left_bg.png') 3 0 1 2 fill stretch;
 }
 
-.start-menu-right {
+.start-menu-frame::after {
+    right: 0;
     background-color: #d3e5fa;
     border-width: 3px 4px 1px 1px;
     border-left-color: #95bdee;
     border-image: url('../assets/system/start_right_bg.png') 3 4 1 1 fill stretch;
+}
+
+.start-menu-body {
+    position: relative;
+    z-index: 1;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.start-menu-columns {
+    display: flex;
+    min-height: 100%;
+}
+
+.start-menu-left,
+.start-menu-right {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    padding: 8px;
+    gap: 4px;
+}
+
+.start-menu-left {
+    width: calc(50% + 1px);
+}
+
+.start-menu-right {
+    width: calc(50% - 1px);
+    padding-left: 9px;
 }
 
 .menu-item {
@@ -1342,8 +1377,8 @@
     left: 0;
     top: 0;
     width: max-content;
-    max-width: min(240px, calc(100% - var(--safe-left) - var(--safe-right) - 8px));
-    max-height: calc(var(--safe-desktop-h) - 8px);
+    max-width: min(240px, calc(100% - 8px));
+    max-height: calc(var(--desktop-h) - 8px);
     overflow-y: auto;
     overscroll-behavior: contain;
     box-sizing: border-box;
@@ -1493,39 +1528,6 @@
 
 .start-footer-icon.is-footer-turnoff {
     background-image: url('../assets/system/power_turn_off_24.png');
-}
-
-@media (max-height: 460px) {
-    .start-menu-header {
-        padding: 0 4px 4px 2px;
-        font-size: 13px;
-    }
-
-    .user-avatar {
-        width: 32px;
-        height: 32px;
-        margin-right: 8px;
-    }
-
-    .menu-item {
-        padding: 4px 8px;
-    }
-
-    .start-menu-left .menu-icon {
-        width: 24px;
-        height: 24px;
-    }
-
-    .start-menu-right .menu-icon {
-        width: 20px;
-        height: 20px;
-        margin-right: 6px;
-    }
-
-    .start-menu-footer {
-        height: 32px;
-        padding: 1px 0;
-    }
 }
 
 /* === Power Dialogs & System Screens === */

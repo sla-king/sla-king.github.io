@@ -8,6 +8,8 @@ import {
 } from './windowManager.js';
 
 const instanceCounters = new Map();
+export const SHORT_SCREEN_ON_LOAD = window.innerHeight <= 500;
+export const NARROW_SCREEN_ON_LOAD = window.innerWidth <= 500;
 
 // Base class for XP windows (handles opening, closing, titles, and templates)
 export class XPWindow {
@@ -126,6 +128,7 @@ export class XPWindow {
             this.winEl.appendChild(barEl);
         }
 
+        barEl.hidden = SHORT_SCREEN_ON_LOAD;
         this.statusBarEl = barEl;
     }
 

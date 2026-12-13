@@ -1,4 +1,4 @@
-import { XPWindow } from '../os/XPWindow.js';
+import { NARROW_SCREEN_ON_LOAD, SHORT_SCREEN_ON_LOAD, XPWindow } from '../os/XPWindow.js';
 import { MenuBar } from '../os/MenuBar.js';
 import { Autocomplete } from '../os/Autocomplete.js';
 import { define, open } from '../os/AppHost.js';
@@ -47,7 +47,7 @@ const EXPLORER_STATUS_BAR_FIELDS = [
         className: "xp-status-pane xp-status-pane-bytes xp-status-extra",
         keepEmpty: true
     },
-    ...Array.from({ length: 5 }, (_unused, index) => ({
+    ...Array.from({ length: NARROW_SCREEN_ON_LOAD ? 4 : 5 }, (_unused, index) => ({
         key: `web-pane-${index}`,
         group: "web-pane",
         className: "xp-status-pane",
@@ -188,6 +188,10 @@ class ExplorerWindow extends XPWindow {
         });
 
         this.explorerFrame?.addEventListener("load", () => this.attachWebFrame());
+        this.statusBarEl?.classList.toggle("xp-status-bar-narrow", NARROW_SCREEN_ON_LOAD);
+        if (SHORT_SCREEN_ON_LOAD && this.toolbarEl) {
+            this.toolbarEl.hidden = true;
+        }
         this.bindEvents();
     }
 
