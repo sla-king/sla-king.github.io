@@ -13,6 +13,12 @@
     --xp-highlight: #316ac5;
     --xp-border: #7f9db9;
     --xp-disabled: #8d8b80;
+
+    --xp-control-border: 1px solid #1d5281;
+    --xp-control-border-disabled: 1px solid #cac8bb;
+    --xp-control-bg: linear-gradient(135deg, #dcdcd7 0%, #ffffff 100%);
+    --xp-control-bg-active: linear-gradient(135deg, #b0b0a7 0%, #e3e1d2 100%);
+    --xp-control-hover: inset -2px -2px #f8b636, inset 2px 2px #fedf9c;
 }
 
 html {
@@ -51,6 +57,147 @@ body {
 
 .xp-reset-btn:focus {
     outline: none;
+}
+
+.xp-btn {
+    min-width: 75px;
+    min-height: 23px;
+    padding: 0 12px;
+    box-sizing: border-box;
+    font-family: var(--xp-font);
+    font-size: 11px;
+    color: #000000;
+    background: linear-gradient(180deg, #ffffff 0%, #ecebe5 86%, #d8d0c4 100%);
+    border: 1px solid #003c74;
+    border-radius: 3px;
+    cursor: pointer;
+}
+
+.xp-btn:focus,
+.xp-btn:not(:disabled):active {
+    box-shadow: inset -1px 1px #cee7ff, inset 1px 2px #98b8ea, inset -2px 2px #bcd4f6, inset 1px -1px #89ade4, inset 2px -2px #89ade4;
+    outline: 1px dotted #000000;
+    outline-offset: -4px;
+}
+
+.xp-btn:not(:disabled):hover {
+    box-shadow: inset -1px 1px #fff0cf, inset 1px 2px #fdd889, inset -2px 2px #fbc761, inset 2px -2px #e5a01a;
+}
+
+.xp-btn:not(:disabled):active {
+    background: linear-gradient(180deg, #cdcac3 0%, #e3e3db 8%, #e5e5de 94%, #f2f2f1 100%);
+    box-shadow: inset 1px 1px 1px rgba(0, 0, 0, 0.16);
+}
+
+.xp-btn:disabled {
+    background: #f5f4ea;
+    border-color: #c9c7ba;
+    color: #a1a192;
+    cursor: default;
+}
+
+/* XP Checkboxes & Radio Buttons */
+input[type="checkbox"],
+input[type="radio"] {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+    margin: 0;
+    pointer-events: none;
+}
+
+input[type="checkbox"] + label,
+input[type="radio"] + label {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    padding-left: 19px;
+    min-height: 15px;
+    line-height: 15px;
+}
+
+input[type="checkbox"] + label::before,
+input[type="radio"] + label::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 13px;
+    height: 13px;
+    box-sizing: border-box;
+    border: var(--xp-control-border);
+    background: var(--xp-control-bg);
+}
+
+input[type="radio"] + label::before {
+    border-radius: 50%;
+}
+
+input[type="checkbox"]:not(:disabled):not(:active) + label:hover::before,
+input[type="radio"]:not(:disabled):not(:active) + label:hover::before {
+    box-shadow: var(--xp-control-hover);
+}
+
+input[type="checkbox"]:not(:disabled):active + label::before,
+input[type="checkbox"]:not(:disabled) + label:active::before,
+input[type="radio"]:not(:disabled):active + label::before,
+input[type="radio"]:not(:disabled) + label:active::before {
+    background: var(--xp-control-bg-active);
+}
+
+input[type="checkbox"]:focus + label,
+input[type="radio"]:focus + label {
+    outline: 1px dotted #000000;
+    outline-offset: 1px;
+}
+
+input[type="checkbox"]:checked + label::after,
+input[type="radio"]:checked + label::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+input[type="checkbox"]:checked + label::after {
+    left: 1px;
+    width: 11px;
+    height: 11px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11'%3E%3Cpath d='M1.5 5.4L4.2 8.1L9.5 2.4' fill='none' stroke='%2321a121' stroke-width='2'/%3E%3C/svg%3E") no-repeat center;
+}
+
+input[type="radio"]:checked + label::after {
+    left: 4px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #73d273 0%, #21a121 55%, #167a16 100%);
+}
+
+input[type="checkbox"]:disabled + label,
+input[type="radio"]:disabled + label {
+    color: var(--xp-disabled);
+    cursor: default;
+}
+
+input[type="checkbox"]:disabled + label::before,
+input[type="radio"]:disabled + label::before {
+    border: var(--xp-control-border-disabled);
+    background: #ffffff;
+    box-shadow: none;
+}
+
+input[type="checkbox"]:disabled:checked + label::after {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11'%3E%3Cpath d='M1.5 5.4L4.2 8.1L9.5 2.4' fill='none' stroke='%23aca899' stroke-width='2'/%3E%3C/svg%3E");
+}
+
+input[type="radio"]:disabled:checked + label::after {
+    background: var(--xp-shadow);
 }
 
 /* No-JavaScript BSOD fallback */

@@ -303,8 +303,7 @@ export class PowerSessionManager {
         this.powerBalloonBody.textContent = option.tooltip;
         this.powerBalloon.hidden = false;
 
-        const iconEl = btn.querySelector(".xp-power-option-icon") || btn;
-        const anchorRect = iconEl.getBoundingClientRect();
+        const anchorRect = btn.getBoundingClientRect();
         const balloonWidth = this.powerBalloon.offsetWidth || 240;
         const left = Math.max(
             6,
@@ -333,21 +332,21 @@ export class PowerSessionManager {
         this.powerOptions.innerHTML = "";
 
         for (const option of config.options) {
+            const item = document.createElement("div");
+            item.className = "xp-power-option";
+
             const btn = document.createElement("button");
             btn.type = "button";
-            btn.className = "xp-reset-btn xp-power-option";
+            btn.className = "xp-reset-btn xp-power-option-icon";
             btn.disabled = Boolean(option.disabled);
-
-            const icon = document.createElement("img");
-            icon.className = "xp-power-option-icon";
-            icon.src = option.icon;
-            icon.alt = "";
+            btn.setAttribute("aria-label", option.label);
+            btn.style.backgroundImage = `url('${option.icon}')`;
 
             const label = document.createElement("span");
             label.className = "xp-power-option-label";
             label.textContent = option.label;
 
-            btn.append(icon, label);
+            item.append(btn, label);
             if (!option.disabled) {
                 btn.addEventListener("click", () => {
                     this.hideBalloon();
@@ -360,8 +359,10 @@ export class PowerSessionManager {
                     }, 280);
                 });
                 btn.addEventListener("pointerleave", () => this.hideBalloon());
+            } else {
+                item.classList.add("is-disabled");
             }
-            this.powerOptions.appendChild(btn);
+            this.powerOptions.appendChild(item);
         }
 
         this.powerBackdrop.classList.remove("desaturated");

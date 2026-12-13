@@ -805,7 +805,8 @@
 .start-button {
     width: 99px;
     height: 30px;
-    padding-left: 8px;
+    box-sizing: border-box;
+    padding: 4px 0 4px 8px;
     background: transparent url('../assets/system/taskbar_start.png') no-repeat 0 0;
     display: flex;
     align-items: center;
@@ -819,7 +820,7 @@
     flex-shrink: 0;
 }
 
-.start-button:hover {
+.start-button:not(.active):hover {
     background-position: 0 -30px;
 }
 
@@ -829,11 +830,10 @@
 }
 
 .start-icon {
-    width: 24px;
-    height: 24px;
+    width: 25px;
+    height: 20px;
     display: block;
     object-fit: contain;
-    margin-right: 6px;
     flex-shrink: 0;
 }
 
@@ -1346,10 +1346,12 @@
 
 .start-menu-footer {
     flex-shrink: 0;
-    height: 39px;
+    height: 40px;
+    box-sizing: border-box;
+    padding: 0;
     background-color: #245edb;
     border-style: solid;
-    border-width: 0 5px;
+    border-width: 0 2px;
     border-color: #245edb;
     border-image: url('../assets/system/start_logoff_bg.png') 0 5 0 5 fill stretch;
     display: flex;
@@ -1359,8 +1361,9 @@
 
 .start-footer-btn {
     flex: 0 0 auto;
-    height: 32px;
-    padding: 0 8px 0 4px;
+    height: 30px;
+    box-sizing: border-box;
+    padding: 3px 8px 3px 3px;
     color: #ffffff;
     font-size: 11px;
     font-weight: normal;
@@ -1374,6 +1377,10 @@
 .start-footer-btn:hover,
 .start-footer-btn:active {
     background: var(--xp-highlight);
+}
+
+.start-footer-btn:active > * {
+    transform: translate(1px, 1px);
 }
 
 .start-footer-btn:hover .start-footer-icon,
@@ -1427,6 +1434,7 @@
 
     .start-menu-footer {
         height: 32px;
+        padding: 1px 0;
     }
 }
 
@@ -1443,7 +1451,7 @@
     backdrop-filter: grayscale(0%) brightness(1);
     -webkit-backdrop-filter: grayscale(0%) brightness(1);
     background-color: rgba(0, 0, 0, 0);
-    transition: backdrop-filter 2.2s ease 0.25s, -webkit-backdrop-filter 2.2s ease 0.25s, background-color 2.2s ease 0.25s;
+    transition: backdrop-filter 4s ease 4s, -webkit-backdrop-filter 4s ease 4s, background-color 4s ease 4s;
 }
 
 .xp-power-backdrop.show {
@@ -1457,17 +1465,17 @@
 }
 
 .xp-power-dialog {
-    width: min(314px, 92vw);
+    width: min(313px, 92vw);
     border: 1px solid #001875;
     border-radius: 2px;
     overflow: hidden;
+    background: #003399 url('../assets/system/power_bg.png') center / 100% 100% no-repeat;
     box-shadow: 2px 4px 14px rgba(0, 0, 0, 0.55);
 }
 
 .xp-power-header {
-    height: 44px;
-    padding: 0 12px;
-    background: #003399;
+    height: 43px;
+    padding: 0 2px 0 12px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1481,20 +1489,18 @@
 }
 
 .xp-power-logo {
-    height: 26px;
-    width: auto;
+    width: 48px;
+    height: 40px;
     display: block;
 }
 
 .xp-power-streak {
     height: 2px;
-    background: linear-gradient(90deg, rgba(255, 255, 255, 0.25) 0%, #ffffff 35%, #ffffff 65%, rgba(255, 255, 255, 0.25) 100%);
 }
 
 .xp-power-body {
-    height: 118px;
+    height: 111px;
     padding: 0 24px;
-    background: radial-gradient(circle at 22% 18%, #85adf2 0%, #618be0 48%, #4b74cf 100%);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1512,44 +1518,40 @@
     color: #ffffff;
 }
 
-.xp-power-option:not(:disabled):hover .xp-power-option-icon {
-    filter: brightness(1.12) drop-shadow(0 0 6px rgba(255, 255, 255, 0.55));
+.xp-power-option-icon {
+    width: 32px;
+    height: 32px;
+    display: block;
+    background-repeat: no-repeat;
+    background-position: 0 0;
 }
 
-.xp-power-option:not(:disabled):hover .xp-power-option-label {
-    text-decoration: underline;
+.xp-power-option-icon:not(:disabled):hover {
+    background-position: 0 -32px;
 }
 
-.xp-power-option:focus-visible .xp-power-option-label {
+.xp-power-option-icon:not(:disabled):active {
+    background-position: 0 -64px;
+}
+
+.xp-power-option-icon:focus-visible {
     outline: 1px dotted #ffffff;
     outline-offset: 2px;
 }
 
-.xp-power-option:disabled {
+.xp-power-option-icon:disabled {
     cursor: default;
     pointer-events: none;
-}
-
-.xp-power-option-icon {
-    width: 36px;
-    height: 36px;
-    object-fit: contain;
-    display: block;
-    transition: filter 0.12s ease;
-}
-
-.xp-power-option:disabled .xp-power-option-icon {
     filter: grayscale(100%) opacity(0.55);
 }
 
-.xp-power-option:disabled .xp-power-option-label {
+.xp-power-option.is-disabled .xp-power-option-label {
     color: rgba(235, 241, 252, 0.55);
 }
 
 .xp-power-footer {
     height: 42px;
     padding: 0 12px;
-    background: #003399;
     display: flex;
     align-items: center;
     justify-content: flex-end;
@@ -1850,11 +1852,26 @@ body.xp-wallpaper-only .window {
     background: rgba(255, 255, 255, 0.14);
 }
 
+.xp-logon-turnoff-icon,
+.xp-poweron-icon {
+    display: block;
+    flex-shrink: 0;
+    background: url('../assets/system/power_turn_off.png') 0 0% / 100% 300% no-repeat;
+}
+
 .xp-logon-turnoff-icon {
     width: 28px;
     height: 28px;
-    object-fit: contain;
-    display: block;
+}
+
+.xp-logon-turnoff-btn:hover .xp-logon-turnoff-icon,
+.xp-poweron-btn:hover .xp-poweron-icon {
+    background-position-y: 50%;
+}
+
+.xp-logon-turnoff-btn:active .xp-logon-turnoff-icon,
+.xp-poweron-btn:active .xp-poweron-icon {
+    background-position-y: 100%;
 }
 
 .xp-logon-hint {
@@ -1972,6 +1989,4 @@ body.xp-wallpaper-only .window {
 .xp-poweron-icon {
     width: 20px;
     height: 20px;
-    object-fit: contain;
-    display: block;
 }

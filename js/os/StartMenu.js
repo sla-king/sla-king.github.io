@@ -34,15 +34,11 @@ export class StartMenu {
     init() {
         if (!this.startButton || !this.startMenu) return;
 
-        this.startButton.addEventListener("click", (e) => {
+        this.startButton.addEventListener("pointerdown", (e) => {
+            if (e.button !== 0) return;
             e.stopPropagation();
-            const willShow = !this.startMenu.classList.contains("show");
-            if (willShow) {
-                blurAllWindows();
-                this.renderRecentDocumentsMenu();
-                this.startMenu.classList.add("show");
-                this.startMenu.style.zIndex = nextZIndex();
-                if (this.startMenuBody) this.startMenuBody.scrollTop = 0;
+            if (!this.isOpen()) {
+                this.open();
             } else {
                 this.close();
             }
@@ -112,9 +108,20 @@ export class StartMenu {
         }
     }
 
+    open() {
+        if (!this.startMenu) return;
+        blurAllWindows();
+        this.renderRecentDocumentsMenu();
+        this.startMenu.classList.add("show");
+        this.startButton?.classList.add("active");
+        this.startMenu.style.zIndex = nextZIndex();
+        if (this.startMenuBody) this.startMenuBody.scrollTop = 0;
+    }
+
     close() {
         this.closeOtherSubmenus(null);
         this.startMenu?.classList.remove("show");
+        this.startButton?.classList.remove("active");
     }
 
     createSubmenuEntry(labelText, iconSrc, tooltip, onClick) {

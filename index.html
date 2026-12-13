@@ -161,7 +161,7 @@
                 <p id="xp-error-message"></p>
             </div>
             <div class="xp-error-actions">
-                <button id="xp-error-ok" type="button">OK</button>
+                <button id="xp-error-ok" class="xp-btn" type="button">OK</button>
             </div>
         </div>
     </div>
@@ -179,8 +179,8 @@
                 <p id="xp-link-message"></p>
             </div>
             <div class="xp-error-actions xp-link-actions">
-                <button id="xp-link-cancel" type="button">Cancel</button>
-                <button id="xp-link-visit" type="button"></button>
+                <button id="xp-link-cancel" class="xp-btn" type="button">Cancel</button>
+                <button id="xp-link-visit" class="xp-btn" type="button"></button>
             </div>
         </div>
     </div>
@@ -239,7 +239,7 @@
             <div class="xp-about-ie-footer">
                 <img src="assets/images/xp_logo.png" class="xp-about-ie-flag" alt="">
                 <div class="xp-about-ie-copyright">Copyright &copy;1995-2004 Microsoft Corp.</div>
-                <button id="xp-about-ie-ok" type="button">OK</button>
+                <button id="xp-about-ie-ok" class="xp-btn" type="button">OK</button>
             </div>
         </div>
     </div>
@@ -286,7 +286,7 @@
                 </div>
             </div>
             <div class="xp-about-win-actions">
-                <button id="xp-about-win-ok" type="button">OK</button>
+                <button id="xp-about-win-ok" class="xp-btn" type="button">OK</button>
             </div>
         </div>
     </div>
@@ -431,8 +431,8 @@
                         </div>
                     </div>
                     <div class="notepad-dialog-buttons">
-                        <button type="button" class="notepad-btn-find-next" disabled>Find Next</button>
-                        <button type="button" class="notepad-btn-cancel">Cancel</button>
+                        <button type="button" class="xp-btn notepad-btn-find-next" disabled>Find Next</button>
+                        <button type="button" class="xp-btn notepad-btn-cancel">Cancel</button>
                     </div>
                 </div>
             </div>
@@ -467,10 +467,10 @@
                         </div>
                     </div>
                     <div class="notepad-dialog-buttons">
-                        <button type="button" class="notepad-btn-find-next" disabled>Find Next</button>
-                        <button type="button" class="notepad-btn-replace" disabled>Replace</button>
-                        <button type="button" class="notepad-btn-replace-all" disabled>Replace All</button>
-                        <button type="button" class="notepad-btn-cancel">Cancel</button>
+                        <button type="button" class="xp-btn notepad-btn-find-next" disabled>Find Next</button>
+                        <button type="button" class="xp-btn notepad-btn-replace" disabled>Replace</button>
+                        <button type="button" class="xp-btn notepad-btn-replace-all" disabled>Replace All</button>
+                        <button type="button" class="xp-btn notepad-btn-cancel">Cancel</button>
                     </div>
                 </div>
             </div>
@@ -492,8 +492,8 @@
                     <input type="text" class="notepad-goto-input">
                 </label>
                 <div class="notepad-goto-actions">
-                    <button type="button" class="notepad-btn-ok">OK</button>
-                    <button type="button" class="notepad-btn-cancel">Cancel</button>
+                    <button type="button" class="xp-btn notepad-btn-ok">OK</button>
+                    <button type="button" class="xp-btn notepad-btn-cancel">Cancel</button>
                 </div>
             </div>
         </div>
@@ -545,8 +545,8 @@
                         </div>
                     </div>
                     <div class="notepad-dialog-buttons">
-                        <button type="button" class="notepad-btn-find-next" disabled>Find Next</button>
-                        <button type="button" class="notepad-btn-cancel">Cancel</button>
+                        <button type="button" class="xp-btn notepad-btn-find-next" disabled>Find Next</button>
+                        <button type="button" class="xp-btn notepad-btn-cancel">Cancel</button>
                     </div>
                 </div>
             </div>
@@ -739,12 +739,12 @@
         <div id="xp-power-dialog" class="xp-power-dialog" role="dialog" aria-modal="true" aria-labelledby="xp-power-title">
             <div class="xp-power-header">
                 <span id="xp-power-title" class="xp-power-title"></span>
-                <img src="assets/images/xp_logo.png" class="xp-power-logo" alt="">
+                <img src="assets/system/power_xplogo.png" class="xp-power-logo" alt="">
             </div>
             <div class="xp-power-streak" aria-hidden="true"></div>
             <div id="xp-power-options" class="xp-power-body"></div>
             <div class="xp-power-footer">
-                <button type="button" id="xp-power-cancel" class="xp-power-cancel">Cancel</button>
+                <button type="button" id="xp-power-cancel" class="xp-btn xp-power-cancel">Cancel</button>
             </div>
         </div>
         <div id="xp-power-balloon" class="xp-power-balloon" role="tooltip" hidden>
@@ -807,7 +807,7 @@
             <div class="xp-luna-streak xp-luna-streak-bottom" aria-hidden="true"></div>
             <div class="xp-luna-band xp-luna-bottom xp-logon-footer">
                 <button type="button" id="xp-logon-turnoff" class="xp-reset-btn xp-logon-turnoff-btn">
-                    <img src="assets/system/power_turn_off.png" class="xp-logon-turnoff-icon" alt="">
+                    <span class="xp-logon-turnoff-icon" aria-hidden="true"></span>
                     <span>Turn off computer</span>
                 </button>
                 <span class="xp-logon-hint">After you log on, you can add or change accounts.<br>Just go to Control Panel and click User Accounts.</span>
@@ -836,7 +836,7 @@
             <div class="xp-poweroff-center">
                 <p class="xp-poweroff-text">Computer is powered off.</p>
                 <button type="button" id="xp-poweron-btn" class="xp-reset-btn xp-poweron-btn">
-                    <img src="assets/system/power_turn_off.png" class="xp-poweron-icon" alt="">
+                    <span class="xp-poweron-icon" aria-hidden="true"></span>
                     <span>Power on</span>
                 </button>
             </div>
@@ -856,7 +856,7 @@
 
     <div class="taskbar">
         <div class="start-button" id="start-button" title="Click this to begin">
-            <img src="assets/images/xp_logo.png" class="start-icon" alt="">
+            <img src="assets/system/start_xplogo.png" class="start-icon" alt="">
             start
         </div>
 
