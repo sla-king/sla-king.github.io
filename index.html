@@ -38,8 +38,7 @@
         <div class="window-body" id="console-body">
             <pre id="console-output"></pre>
             <div class="input-line">
-                <span id="prompt-text">C:\Documents and Settings\sla-king&gt;</span>
-                <input type="text" id="cmd-input" autocomplete="off" spellcheck="false" autofocus>
+                <span id="prompt-text">C:\Documents and Settings\sla-king&gt;</span><span id="cmd-input" contenteditable="plaintext-only" role="textbox" aria-label="Command input" spellcheck="false"></span>
             </div>
         </div>
     </div>
@@ -683,7 +682,6 @@
                 <div class="menu-item menu-item-has-submenu start-all-programs" data-action="all-programs">
                     <span class="start-all-programs-label">All Programs</span>
                     <span class="start-all-programs-arrow" aria-hidden="true"></span>
-                    <div class="start-submenu start-submenu-bottom" id="all-programs-menu"></div>
                 </div>
             </div>
             <div class="start-menu-right">
@@ -695,7 +693,6 @@
                     <img src="assets/shell/recent_documents.png" class="menu-icon" alt="">
                     <span>My Recent Documents</span>
                     <span class="menu-submenu-arrow" aria-hidden="true">&#9654;</span>
-                    <div class="start-submenu" id="recent-documents-menu"></div>
                 </div>
                 <div class="menu-item right-item" data-action="pictures">
                     <img src="assets/shell/folder_pictures.png" class="menu-icon" alt="">
@@ -737,6 +734,9 @@
             </button>
         </div>
     </div>
+
+    <div class="start-submenu start-submenu-bottom" id="all-programs-menu"></div>
+    <div class="start-submenu" id="recent-documents-menu"></div>
 
     <div id="xp-power-backdrop" class="xp-power-backdrop" hidden>
         <div id="xp-power-dialog" class="xp-power-dialog" role="dialog" aria-modal="true" aria-labelledby="xp-power-title">

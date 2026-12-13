@@ -8,8 +8,15 @@ import {
 } from './windowManager.js';
 
 const instanceCounters = new Map();
-export const SHORT_SCREEN_ON_LOAD = window.innerHeight <= 500;
-export const NARROW_SCREEN_ON_LOAD = window.innerWidth <= 500;
+const COMPACT_VIEWPORT_PX = 500;
+
+export function isShortScreen() {
+    return (document.body?.clientHeight || window.innerHeight) <= COMPACT_VIEWPORT_PX;
+}
+
+export function isNarrowScreen() {
+    return (document.documentElement?.clientWidth || window.innerWidth) <= COMPACT_VIEWPORT_PX;
+}
 
 // Base class for XP windows (handles opening, closing, titles, and templates)
 export class XPWindow {
@@ -22,6 +29,9 @@ export class XPWindow {
         classNames = [],
         resizable = true,
         maximizable = true,
+        minWidth = null,
+        minHeight = null,
+        hardMinWidth = false,
         showInTaskbar = true,
         statusBar = null,
         statusBarFields = null,
@@ -58,6 +68,7 @@ export class XPWindow {
         }
 
         this.winEl = element;
+        this.statusBarOverridden = false;
 
         // Regular taskbar windows get a status bar unless opted out
         const shouldCreateStatusBar = statusBar === true ||
@@ -77,9 +88,13 @@ export class XPWindow {
             modal,
             resizable,
             maximizable,
+            minWidth,
+            minHeight,
+            hardMinWidth,
             showInTaskbar,
             onClose: (closedOwnerId) => this.handleClose(closedOwnerId),
             onBlur: () => this.onBlur(),
+            onResize: () => this.onResize(),
             onBlockedFocus: () => this.onBlockedFocus()
         });
     }
@@ -128,7 +143,7 @@ export class XPWindow {
             this.winEl.appendChild(barEl);
         }
 
-        barEl.hidden = SHORT_SCREEN_ON_LOAD;
+        barEl.hidden = isShortScreen();
         this.statusBarEl = barEl;
     }
 
@@ -190,6 +205,7 @@ export class XPWindow {
     }
 
     toggleStatusBar() {
+        this.statusBarOverridden = true;
         const visible = !this.isStatusBarVisible();
         this.setStatusBarVisible(visible);
         return visible;
@@ -200,6 +216,12 @@ export class XPWindow {
     onClose() {}
 
     onBlur() {}
+
+    onResize() {
+        if (this.statusBarEl && !this.statusBarOverridden) {
+            this.statusBarEl.hidden = isShortScreen();
+        }
+    }
 
     onBlockedFocus() {}
 
@@ -214,6 +236,7 @@ export class XPWindow {
 
     open(options = {}) {
         openWindow(this.id, options);
+        this.onResize();
         this.onOpen();
     }
 

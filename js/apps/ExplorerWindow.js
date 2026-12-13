@@ -1,4 +1,4 @@
-import { NARROW_SCREEN_ON_LOAD, SHORT_SCREEN_ON_LOAD, XPWindow } from '../os/XPWindow.js';
+import { XPWindow, isNarrowScreen, isShortScreen } from '../os/XPWindow.js';
 import { MenuBar } from '../os/MenuBar.js';
 import { Autocomplete } from '../os/Autocomplete.js';
 import { define, open } from '../os/AppHost.js';
@@ -47,7 +47,7 @@ const EXPLORER_STATUS_BAR_FIELDS = [
         className: "xp-status-pane xp-status-pane-bytes xp-status-extra",
         keepEmpty: true
     },
-    ...Array.from({ length: NARROW_SCREEN_ON_LOAD ? 4 : 5 }, (_unused, index) => ({
+    ...Array.from({ length: 5 }, (_unused, index) => ({
         key: `web-pane-${index}`,
         group: "web-pane",
         className: "xp-status-pane",
@@ -188,11 +188,37 @@ class ExplorerWindow extends XPWindow {
         });
 
         this.explorerFrame?.addEventListener("load", () => this.attachWebFrame());
-        this.statusBarEl?.classList.toggle("xp-status-bar-narrow", NARROW_SCREEN_ON_LOAD);
-        if (SHORT_SCREEN_ON_LOAD && this.toolbarEl) {
-            this.toolbarEl.hidden = true;
-        }
+        this.toolbarOverridden = false;
+        this.syncViewportLayout();
         this.bindEvents();
+    }
+
+    onResize() {
+        super.onResize();
+        this.syncViewportLayout();
+    }
+
+    syncWebStatusPanes(isWeb) {
+        this.setStatusGroupVisible("web-pane", isWeb);
+        if (!isWeb) return;
+        const narrow = isNarrowScreen();
+        for (const key of ["web-pane-3", "web-pane-4"]) {
+            const pane = this.statusFields?.find((entry) => entry.key === key);
+            if (pane) {
+                pane.fieldEl.hidden = narrow;
+            }
+        }
+    }
+
+    syncViewportLayout() {
+        this.statusBarEl?.classList.toggle("xp-status-bar-narrow", isNarrowScreen());
+        this.syncWebStatusPanes(this.session.mode === "web");
+        if (this.toolbarEl && !this.toolbarOverridden) {
+            this.toolbarEl.hidden = isShortScreen();
+            if (this.toolbarEl.hidden) {
+                this.closeHistoryMenus();
+            }
+        }
     }
 
     onBlur() {
@@ -400,6 +426,9 @@ class ExplorerWindow extends XPWindow {
 
     toggleBar(barEl, onHide) {
         if (!barEl) return;
+        if (barEl === this.toolbarEl) {
+            this.toolbarOverridden = true;
+        }
         barEl.hidden = !barEl.hidden;
         if (barEl.hidden) onHide?.();
     }
@@ -479,7 +508,7 @@ class ExplorerWindow extends XPWindow {
     renderStatusBar(status) {
         this.statusBarEl?.classList.toggle("xp-status-bar-web", status.isWeb);
         this.statusBarEl?.classList.toggle("xp-status-bar-folder", !status.isWeb);
-        this.setStatusGroupVisible("web-pane", status.isWeb);
+        this.syncWebStatusPanes(status.isWeb);
         this.setStatusText(status.text, status.icon);
         this.setStatusField("bytes", status.bytesText);
         const bytesField = this.statusFields?.find((entry) => entry.key === "bytes");

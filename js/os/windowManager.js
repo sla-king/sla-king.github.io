@@ -9,35 +9,55 @@ let pointerInteraction = null;
 
 const TASKBAR_HEIGHT = 30;
 const TITLE_BAR_HEIGHT = 29;
-const MIN_WIDTH = 360;
+const MIN_WIDTH = 320;
 const MIN_HEIGHT = 240;
 const DRAG_THRESHOLD_PX = 4;
 const RESIZE_DIRS = ["n", "s", "e", "w", "ne", "nw", "se", "sw"];
+
+function getClampMinWidth(app, bounds) {
+    const minWidth = app?.minWidth || 0;
+    return app?.hardMinWidth ? minWidth : Math.min(minWidth, bounds.width);
+}
+
+function clampRectToBounds(rect, bounds, app = null) {
+    const effectiveMinW = getClampMinWidth(app, bounds);
+    const effectiveMinH = Math.min(app?.minHeight || 0, bounds.height);
+    const width = Math.max(effectiveMinW, Math.min(rect.width, bounds.width));
+    const height = Math.max(effectiveMinH, Math.min(rect.height, bounds.height));
+    const maxLeft = Math.max(bounds.left, bounds.right - width);
+    const maxTop = Math.max(bounds.top, bounds.bottom - height);
+    return {
+        left: Math.max(bounds.left, Math.min(rect.left, maxLeft)),
+        top: Math.max(bounds.top, Math.min(rect.top, maxTop)),
+        width,
+        height
+    };
+}
 
 function getTitleBarDragRect(winEl, appEntry, pointerX) {
     const rect = winEl.getBoundingClientRect();
     if (!winEl.classList.contains("maximized")) {
         return { rect, wasMaximized: false };
     }
-    const restoreRect = appEntry.savedRect || getDefaultRestoreRect(winEl);
+    const bounds = getSafeViewportBounds();
+    const restoreRect = appEntry.savedRect || getDefaultRestoreRect(winEl, appEntry);
+    const effectiveMinW = getClampMinWidth(appEntry, bounds);
+    const width = Math.max(effectiveMinW, Math.min(restoreRect.width, bounds.width));
     const ratioX = rect.width > 0
         ? Math.max(0, Math.min(1, (pointerX - rect.left) / rect.width))
         : 0.5;
-    return {
-        rect: {
-            left: pointerX - ratioX * restoreRect.width,
-            top: rect.top,
-            width: restoreRect.width,
-            height: restoreRect.height
-        },
-        wasMaximized: true
-    };
+    const clamped = clampRectToBounds({
+        ...restoreRect,
+        left: pointerX - ratioX * width,
+        top: rect.top
+    }, bounds, appEntry);
+    return { rect: clamped, wasMaximized: true };
 }
 
-function applyResizeRect(winEl, dir, startRect, dx, dy) {
+function applyResizeRect(winEl, dir, startRect, dx, dy, appEntry) {
     const bounds = getSafeViewportBounds();
-    const minWidth = Math.min(MIN_WIDTH, bounds.width);
-    const minHeight = Math.min(MIN_HEIGHT, bounds.height);
+    const minWidth = Math.min(appEntry.minWidth, startRect.width);
+    const minHeight = Math.min(appEntry.minHeight, startRect.height);
 
     let { left, top, width, height } = startRect;
     if (dir.includes("e")) {
@@ -47,11 +67,13 @@ function applyResizeRect(winEl, dir, startRect, dx, dy) {
         height = Math.max(minHeight, Math.min(startRect.height + dy, bounds.bottom - top));
     }
     if (dir.includes("w")) {
-        left = Math.max(bounds.left, Math.min(startRect.left + dx, startRect.right - minWidth));
+        const minLeft = Math.min(bounds.left, startRect.right - minWidth);
+        left = Math.max(minLeft, Math.min(startRect.left + dx, startRect.right - minWidth));
         width = startRect.right - left;
     }
     if (dir.includes("n")) {
-        top = Math.max(bounds.top, Math.min(startRect.top + dy, startRect.bottom - minHeight));
+        const minTop = Math.min(bounds.top, startRect.bottom - minHeight);
+        top = Math.max(minTop, Math.min(startRect.top + dy, startRect.bottom - minHeight));
         height = startRect.bottom - top;
     }
 
@@ -121,14 +143,37 @@ export function bridgeIframePointerDown(frameEl) {
     return { attach, detach };
 }
 
+export function onViewportResize(handler) {
+    let rafId = 0;
+    const run = () => {
+        handler();
+        cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(() => {
+            rafId = 0;
+            handler();
+        });
+    };
+    window.addEventListener("resize", run);
+    window.addEventListener("orientationchange", run);
+    window.visualViewport?.addEventListener("resize", run);
+    return () => {
+        cancelAnimationFrame(rafId);
+        window.removeEventListener("resize", run);
+        window.removeEventListener("orientationchange", run);
+        window.visualViewport?.removeEventListener("resize", run);
+    };
+}
+
 export function getSafeViewportBounds() {
     const styles = getComputedStyle(document.body);
     const left = parseFloat(styles.paddingLeft) || 0;
     const rightInset = parseFloat(styles.paddingRight) || 0;
     const top = parseFloat(styles.paddingTop) || 0;
     const bottomInset = parseFloat(styles.paddingBottom) || 0;
-    const right = Math.max(left, window.innerWidth - rightInset);
-    const bottom = Math.max(top, window.innerHeight - bottomInset - TASKBAR_HEIGHT);
+    const viewportWidth = document.documentElement?.clientWidth || window.innerWidth;
+    const viewportHeight = document.body?.clientHeight || window.innerHeight;
+    const right = Math.max(left, viewportWidth - rightInset);
+    const bottom = Math.max(top, viewportHeight - bottomInset - TASKBAR_HEIGHT);
     return {
         left,
         top,
@@ -139,9 +184,28 @@ export function getSafeViewportBounds() {
     };
 }
 
-function clampToScreen(winEl) {
-    const rect = winEl.getBoundingClientRect();
+function clampToScreen(app) {
+    const { winEl, minHeight = 0 } = app;
+    if (winEl.classList.contains("maximized")) return;
     const bounds = getSafeViewportBounds();
+    const effectiveMinW = getClampMinWidth(app, bounds);
+    const effectiveMinH = Math.min(minHeight, bounds.height);
+    if (winEl.style.width) {
+        const maxW = Math.max(effectiveMinW, bounds.width);
+        if (winEl.offsetWidth > maxW) {
+            winEl.style.width = `${maxW}px`;
+        } else if (effectiveMinW > 0 && winEl.offsetWidth < effectiveMinW) {
+            winEl.style.width = `${effectiveMinW}px`;
+        }
+    }
+    if (winEl.style.height) {
+        if (winEl.offsetHeight > bounds.height) {
+            winEl.style.height = `${bounds.height}px`;
+        } else if (effectiveMinH > 0 && winEl.offsetHeight < effectiveMinH) {
+            winEl.style.height = `${effectiveMinH}px`;
+        }
+    }
+    const rect = winEl.getBoundingClientRect();
     const maxX = Math.max(bounds.left, bounds.right - winEl.offsetWidth);
     const maxY = Math.max(bounds.top, bounds.bottom - winEl.offsetHeight);
     winEl.style.left = `${Math.max(bounds.left, Math.min(rect.left, maxX))}px`;
@@ -158,13 +222,15 @@ function getTaskbarTransform(winEl, taskEl) {
     return `translate(${deltaX}px, ${deltaY}px) scale(${scale})`;
 }
 
-function getDefaultRestoreRect(winEl) {
+function getDefaultRestoreRect(winEl, appEntry = null) {
     const styles = getComputedStyle(winEl);
     const bounds = getSafeViewportBounds();
     const cssW = parseInt(styles.getPropertyValue("--win-w")) || 680;
     const cssH = parseInt(styles.getPropertyValue("--win-h")) || 390;
-    const width = Math.min(cssW, bounds.width * 0.95);
-    const height = Math.min(cssH, Math.max(0, bounds.height - 16));
+    const minWidth = getClampMinWidth(appEntry, bounds);
+    const minHeight = Math.min(appEntry?.minHeight || 0, bounds.height);
+    const width = Math.max(minWidth, Math.min(cssW, bounds.width * 0.95));
+    const height = Math.max(minHeight, Math.min(cssH, Math.max(0, bounds.height - 16)));
     return {
         width,
         height,
@@ -400,7 +466,11 @@ export function toggleMaximize(id) {
             height: ""
         });
     } else {
-        const target = app.savedRect || getDefaultRestoreRect(winEl);
+        const target = clampRectToBounds(
+            app.savedRect || getDefaultRestoreRect(winEl, app),
+            getSafeViewportBounds(),
+            app
+        );
         Object.assign(winEl.style, {
             left: `${target.left}px`,
             top: `${target.top}px`,
@@ -429,7 +499,7 @@ function setOwnedWindowsHidden(ownerId, hide) {
         } else if (child.hiddenByOwner) {
             child.hiddenByOwner = false;
             child.winEl.style.display = "flex";
-            clampToScreen(child.winEl);
+            clampToScreen(child);
             setOwnedWindowsHidden(childId, false);
         }
     }
@@ -470,7 +540,7 @@ export function restoreWindow(id) {
     winEl.style.transform = "none";
     winEl.style.opacity = "1";
     winEl.style.transition = "none";
-    clampToScreen(winEl);
+    clampToScreen(app);
 
     winEl.style.opacity = "0";
     winEl.style.transformOrigin = "center center";
@@ -508,7 +578,7 @@ export function openWindow(id, options = {}) {
             winEl.style.left = `${rect.left + options.cascadeOffset}px`;
             winEl.style.top = `${rect.top + options.cascadeOffset}px`;
         }
-        clampToScreen(winEl);
+        clampToScreen(app);
 
         if (taskEl && taskEl.style.display === "none") {
             taskbarApps.appendChild(taskEl);
@@ -596,11 +666,15 @@ export function registerWindow({
     winEl,
     onClose,
     onBlur,
+    onResize,
     onBlockedFocus,
     ownerId = null,
     modal = true,
     resizable = true,
     maximizable = true,
+    minWidth = null,
+    minHeight = null,
+    hardMinWidth = false,
     showInTaskbar = true
 }) {
     initWindowManager();
@@ -625,12 +699,17 @@ export function registerWindow({
         btnMax.setAttribute("aria-label", winEl.classList.contains("maximized") ? "Restore" : "Maximize");
     }
 
+    const isResizable = Array.isArray(resizable) ? resizable.length > 0 : Boolean(resizable);
+
     const appEntry = {
         winEl,
         taskEl,
         taskLabel,
         btnMax,
         maximizable: canMaximize,
+        minWidth: Number.isFinite(minWidth) ? minWidth : (isResizable ? MIN_WIDTH : 0),
+        minHeight: Number.isFinite(minHeight) ? minHeight : (isResizable ? MIN_HEIGHT : 0),
+        hardMinWidth: Boolean(hardMinWidth),
         ownerId,
         modal: Boolean(modal),
         activeOwnerId: null,
@@ -640,6 +719,7 @@ export function registerWindow({
         blockedBy: null,
         onClose,
         onBlur,
+        onResize,
         onBlockedFocus,
         animTimer: null,
         savedRect: null
@@ -711,7 +791,7 @@ export function registerWindow({
             beginWindowInteraction(handle, e, {
                 rect,
                 isResize: true,
-                onMove: (dx, dy) => applyResizeRect(winEl, dir, rect, dx, dy)
+                onMove: (dx, dy) => applyResizeRect(winEl, dir, rect, dx, dy, appEntry)
             });
         });
     };
@@ -812,10 +892,12 @@ export function initWindowManager() {
 
     document.addEventListener("pointerup", () => endPointerInteraction(true));
     document.addEventListener("pointercancel", () => endPointerInteraction(false));
-    window.addEventListener("resize", () => {
-        for (const { winEl } of windows.values()) {
-            if (winEl.style.display !== "none" && !winEl.classList.contains("maximized")) {
-                clampToScreen(winEl);
+
+    onViewportResize(() => {
+        for (const app of windows.values()) {
+            app.onResize?.();
+            if (app.winEl.style.display !== "none") {
+                clampToScreen(app);
             }
         }
     });

@@ -2,6 +2,7 @@
 #media-player-window {
     --win-w: 620px;
     --win-h: 510px;
+    min-width: 350px;
     background: transparent;
     box-shadow: none;
     padding: 0;
@@ -328,6 +329,35 @@
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+}
+
+.wmp-playlist::-webkit-scrollbar {
+    width: 11px;
+    height: 11px;
+}
+
+.wmp-playlist::-webkit-scrollbar-track,
+.wmp-playlist::-webkit-scrollbar-corner {
+    background: #16203a;
+}
+
+.wmp-playlist::-webkit-scrollbar-thumb {
+    background: #395285;
+    border: 1px solid #16203a;
+    border-radius: 2px;
+    box-shadow: inset 1px 1px 0 #4e6ca8;
+}
+
+.wmp-playlist::-webkit-scrollbar-thumb:hover {
+    background: #4665a1;
+}
+
+.wmp-playlist::-webkit-scrollbar-thumb:active {
+    background: #5275b8;
+}
+
+.wmp-playlist::-webkit-scrollbar-button:single-button {
+    display: none;
 }
 
 .wmp-playlist-item {

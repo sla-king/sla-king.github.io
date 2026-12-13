@@ -3,7 +3,7 @@
     background-color: #000000;
     color: #c0c0c0;
     font-family: 'Perfect DOS VGA 437', 'Terminal', 'Fixedsys', 'Lucida Console', monospace;
-    font-size: clamp(12px, 2vw, 14px);
+    font-size: 14px;
     line-height: 1.2;
     -webkit-font-smoothing: none;
     padding: 12px 8px 12px 12px;
@@ -17,32 +17,36 @@
     font: inherit;
     margin: 0;
     white-space: pre-wrap;
-    overflow-wrap: break-word;
+    overflow-wrap: anywhere;
     text-align: left;
     cursor: default;
 }
 
 .input-line {
-    display: flex;
-    align-items: flex-start;
-    height: 1.2em;
-}
-
-#prompt-text {
-    white-space: pre;
+    text-align: left;
     line-height: inherit;
     cursor: default;
 }
 
+#prompt-text,
 #cmd-input {
-    flex: 1;
-    background: transparent;
-    border: none;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: inherit;
+}
+
+#prompt-text {
+    cursor: default;
+}
+
+#cmd-input {
+    display: inline;
+    padding-right: 1px;
     outline: none;
     color: inherit;
     font: inherit;
-    padding: 0;
-    height: 1.2em;
+    cursor: text;
+    caret-color: #c0c0c0;
 }
 
 /* Iframe Apps (Minesweeper, Solitaire, Paint) */

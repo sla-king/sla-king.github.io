@@ -1,5 +1,5 @@
 import { SOUNDS, audioMixer, playSound } from './AudioMixer.js';
-import { blurAllWindows, getSafeViewportBounds, registerDismissiblePopup } from './windowManager.js';
+import { blurAllWindows, getSafeViewportBounds, onViewportResize, registerDismissiblePopup } from './windowManager.js';
 
 // Handles the taskbar volume icon and popup slider
 export class TrayVolume {
@@ -38,6 +38,10 @@ export class TrayVolume {
             audioMixer.setState({ muted: Boolean(this.muteCheckbox.checked) });
         });
 
+        onViewportResize(() => {
+            if (this.isOpen()) this.positionPopup();
+        });
+
         registerDismissiblePopup({
             isOpen: () => this.isOpen(),
             containsTarget: (target) => this.containsTarget(target),
@@ -71,12 +75,8 @@ export class TrayVolume {
         }
     }
 
-    open() {
+    positionPopup() {
         if (!this.popup || !this.trayBtn) return;
-        this.popup.hidden = false;
-        this.trayBtn.classList.add("active");
-        this.trayBtn.setAttribute("aria-expanded", "true");
-
         const btnRect = this.trayBtn.getBoundingClientRect();
         const bounds = getSafeViewportBounds();
         const popupWidth = this.popup.offsetWidth || 92;
@@ -86,6 +86,14 @@ export class TrayVolume {
         );
         this.popup.style.left = `${Math.round(left)}px`;
         this.popup.style.right = "auto";
+    }
+
+    open() {
+        if (!this.popup || !this.trayBtn) return;
+        this.popup.hidden = false;
+        this.trayBtn.classList.add("active");
+        this.trayBtn.setAttribute("aria-expanded", "true");
+        this.positionPopup();
         this.slider?.focus({ preventScroll: true });
     }
 

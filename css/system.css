@@ -443,7 +443,7 @@
 }
 
 .xp-menubar-submenu:not([hidden]),
-.menu-item-has-submenu.submenu-open > .start-submenu {
+.start-submenu.show {
     animation: xpMenuFadeIn 0.15s ease-out;
 }
 
@@ -1381,6 +1381,7 @@
     max-height: calc(var(--desktop-h) - 8px);
     overflow-y: auto;
     overscroll-behavior: contain;
+    touch-action: pan-y;
     box-sizing: border-box;
     background-color: #ffffff;
     color: #000000;
@@ -1417,7 +1418,7 @@
     background-position: 0 -24px;
 }
 
-.menu-item-has-submenu.submenu-open > .start-submenu {
+.start-submenu.show {
     display: block;
 }
 
@@ -1437,7 +1438,7 @@
 .start-submenu-item {
     color: #000000;
     cursor: pointer;
-    touch-action: manipulation;
+    touch-action: pan-y;
 }
 
 .start-submenu-item span {

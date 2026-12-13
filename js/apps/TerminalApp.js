@@ -60,7 +60,71 @@ class TerminalApp extends XPWindow {
     }
 
     onOpen() {
-        this.cmdInput?.focus({ preventScroll: true });
+        this.focusInput({ toEnd: true });
+    }
+
+    getInputValue() {
+        return (this.cmdInput?.textContent || "").replace(/[\r\n]+/g, "");
+    }
+
+    setInputValue(text, cursorPos = null) {
+        if (!this.cmdInput) return;
+        this.cmdInput.textContent = String(text ?? "").replace(/[\r\n]+/g, "");
+        if (cursorPos !== null) {
+            this.setCaretOffset(cursorPos);
+        }
+    }
+
+    getCaretOffset() {
+        if (!this.cmdInput) return 0;
+        const sel = window.getSelection();
+        if (!sel || sel.rangeCount === 0) return this.getInputValue().length;
+        const range = sel.getRangeAt(0);
+        if (!this.cmdInput.contains(range.startContainer)) {
+            return this.getInputValue().length;
+        }
+        const preRange = document.createRange();
+        preRange.selectNodeContents(this.cmdInput);
+        preRange.setEnd(range.startContainer, range.startOffset);
+        return preRange.toString().length;
+    }
+
+    setCaretOffset(offset) {
+        if (!this.cmdInput) return;
+        const text = this.getInputValue();
+        const targetOffset = Math.max(0, Math.min(offset, text.length));
+        const sel = window.getSelection();
+        if (!sel) return;
+        const range = document.createRange();
+        let remaining = targetOffset;
+        const walker = document.createTreeWalker(this.cmdInput, NodeFilter.SHOW_TEXT);
+        let placed = false;
+        let node;
+        while ((node = walker.nextNode())) {
+            const len = node.nodeValue.length;
+            if (remaining <= len) {
+                range.setStart(node, remaining);
+                placed = true;
+                break;
+            }
+            remaining -= len;
+        }
+        if (!placed) {
+            range.selectNodeContents(this.cmdInput);
+            range.collapse(false);
+        } else {
+            range.collapse(true);
+        }
+        sel.removeAllRanges();
+        sel.addRange(range);
+    }
+
+    focusInput({ toEnd = false } = {}) {
+        if (!this.cmdInput) return;
+        this.cmdInput.focus({ preventScroll: true });
+        if (toEnd) {
+            this.setCaretOffset(this.getInputValue().length);
+        }
     }
 
     onClose() {
@@ -109,7 +173,7 @@ class TerminalApp extends XPWindow {
     reset() {
         this.clearScreen();
         this.consoleOutput.textContent = INITIAL_TEXT;
-        this.cmdInput.value = "";
+        this.setInputValue("");
         this.cwd = [...HOME_PATH];
         this.commandHistory = [];
         this.historyIndex = 0;
@@ -125,14 +189,14 @@ class TerminalApp extends XPWindow {
         if (!ctx.isCommand && completion.includes(" ")) {
             completion = `"${completion.replace(/"/g, "")}"`;
         }
-        this.cmdInput.value = ctx.beforeWord + completion + ctx.afterWord;
+        const nextValue = ctx.beforeWord + completion + ctx.afterWord;
         const newPos = ctx.beforeWord.length + completion.length;
-        this.cmdInput.setSelectionRange(newPos, newPos);
+        this.setInputValue(nextValue, newPos);
     }
 
     handleTab(shiftKey) {
-        const val = this.cmdInput.value;
-        const cursorPos = this.cmdInput.selectionStart;
+        const val = this.getInputValue();
+        const cursorPos = this.getCaretOffset();
         const textBeforeCursor = val.substring(0, cursorPos);
         const ctx = this.autocomplete.context;
 
@@ -187,11 +251,25 @@ class TerminalApp extends XPWindow {
     bindEvents() {
         this.consoleBody?.addEventListener("click", (e) => {
             if (window.getSelection().toString().length > 0) return;
+            if (e.target === this.cmdInput || this.cmdInput?.contains(e.target)) {
+                return;
+            }
             if (window.matchMedia("(pointer: fine)").matches || e.target.closest(".input-line")) {
                 if (!this.winEl.classList.contains("unfocused")) {
-                    this.cmdInput.focus({ preventScroll: true });
+                    this.focusInput({ toEnd: true });
                 }
             }
+        });
+
+        this.cmdInput?.addEventListener("input", (e) => {
+            if (!e.isComposing) {
+                const rawText = this.cmdInput.textContent || "";
+                if (/[\r\n]/.test(rawText) || this.cmdInput.firstElementChild) {
+                    const caret = this.getCaretOffset();
+                    this.setInputValue(rawText, caret);
+                }
+            }
+            this.scrollToBottom();
         });
 
         this.cmdInput?.addEventListener("keydown", async (e) => {
@@ -203,17 +281,17 @@ class TerminalApp extends XPWindow {
             if (e.key === "ArrowUp" || e.key === "ArrowDown") {
                 e.preventDefault();
                 if (e.key === "ArrowUp" && this.historyIndex > 0) {
-                    this.cmdInput.value = this.commandHistory[--this.historyIndex];
+                    const nextVal = this.commandHistory[--this.historyIndex];
+                    this.setInputValue(nextVal, nextVal.length);
                 } else if (e.key === "ArrowDown") {
                     if (this.historyIndex < this.commandHistory.length - 1) {
-                        this.cmdInput.value = this.commandHistory[++this.historyIndex];
+                        const nextVal = this.commandHistory[++this.historyIndex];
+                        this.setInputValue(nextVal, nextVal.length);
                     } else if (this.historyIndex === this.commandHistory.length - 1) {
                         this.historyIndex++;
-                        this.cmdInput.value = "";
+                        this.setInputValue("", 0);
                     }
                 }
-                const len = this.cmdInput.value.length;
-                this.cmdInput.setSelectionRange(len, len);
                 this.autocomplete.reset();
                 return;
             }
@@ -225,9 +303,10 @@ class TerminalApp extends XPWindow {
             }
 
             if (e.key === "Enter") {
+                e.preventDefault();
                 this.isProcessing = true;
                 try {
-                    const rawInput = this.cmdInput.value;
+                    const rawInput = this.getInputValue();
                     const trimmedInput = rawInput.trim();
 
                     if (trimmedInput) {
@@ -235,7 +314,7 @@ class TerminalApp extends XPWindow {
                         if (this.commandHistory.length > 50) this.commandHistory.shift();
                     }
                     this.historyIndex = this.commandHistory.length;
-                    this.cmdInput.value = "";
+                    this.setInputValue("");
                     this.autocomplete.reset();
 
                     this.consoleOutput.textContent += `${this.promptText.textContent}${rawInput}\n`;
@@ -256,7 +335,7 @@ class TerminalApp extends XPWindow {
                 } finally {
                     this.isProcessing = false;
                     if (!this.winEl.classList.contains("unfocused")) {
-                        this.cmdInput.focus({ preventScroll: true });
+                        this.focusInput({ toEnd: true });
                     }
                 }
             }

@@ -1,5 +1,5 @@
 import { SOUNDS, playSound } from './AudioMixer.js';
-import { blurAllWindows, getSafeViewportBounds, nextZIndex, registerDismissiblePopup } from './windowManager.js';
+import { blurAllWindows, getSafeViewportBounds, nextZIndex, onViewportResize, registerDismissiblePopup } from './windowManager.js';
 
 const SUBMENU_DELAY_MS = 350;
 
@@ -29,6 +29,11 @@ export class StartMenu {
         this.allProgramsMenu = document.getElementById("all-programs-menu");
         this.submenuTimers = new Map();
         this.pinnedSubmenu = null;
+        this.activeSubmenuDrag = null;
+        this.submenuPairs = [
+            [this.recentMenuItem, this.recentDocumentsMenu],
+            [this.allProgramsMenuItem, this.allProgramsMenu]
+        ];
     }
 
     init() {
@@ -44,8 +49,25 @@ export class StartMenu {
             }
         });
 
-        this.startMenuBody?.addEventListener("scroll", () => this.repositionOpenSubmenu());
-        window.addEventListener("resize", () => this.repositionOpenSubmenu());
+        this.startMenuBody?.addEventListener("scroll", () => {
+            if (this.activeSubmenuDrag) return;
+            this.repositionOpenSubmenu();
+        });
+        this.startMenuBody?.addEventListener("touchmove", (e) => {
+            if (this.activeSubmenuDrag) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+
+        onViewportResize(() => this.repositionOpenSubmenu());
+
+        const clearSubmenuDrag = () => {
+            this.activeSubmenuDrag = null;
+        };
+        document.addEventListener("pointerup", clearSubmenuDrag);
+        document.addEventListener("pointercancel", clearSubmenuDrag);
+        document.addEventListener("touchend", clearSubmenuDrag);
+        document.addEventListener("touchcancel", clearSubmenuDrag);
 
         this.startMenu.addEventListener("pointerdown", (e) => {
             e.stopPropagation();
@@ -53,6 +75,7 @@ export class StartMenu {
         });
 
         this.startMenu.addEventListener("pointerover", (e) => {
+            if (this.activeSubmenuDrag) return;
             const item = e.target.closest(".menu-item");
             if (item && !this.pinnedSubmenu) {
                 this.closeOtherSubmenus(item);
@@ -93,18 +116,22 @@ export class StartMenu {
     }
 
     containsTarget(target) {
-        return Boolean(this.startMenu?.contains(target) || this.startButton?.contains(target));
+        if (this.startMenu?.contains(target) || this.startButton?.contains(target)) {
+            return true;
+        }
+        return this.submenuPairs.some(([, submenuEl]) => Boolean(submenuEl?.contains(target)));
     }
 
     closeOtherSubmenus(exceptEl = null) {
         if (this.pinnedSubmenu && this.pinnedSubmenu !== exceptEl) {
             this.pinnedSubmenu = null;
         }
-        for (const el of [this.recentMenuItem, this.allProgramsMenuItem]) {
+        for (const [el, submenuEl] of this.submenuPairs) {
             if (!el || el === exceptEl) continue;
             clearTimeout(this.submenuTimers.get(el));
             this.submenuTimers.delete(el);
             el.classList.remove("submenu-open");
+            submenuEl?.classList.remove("show");
         }
     }
 
@@ -119,6 +146,7 @@ export class StartMenu {
     }
 
     close() {
+        this.activeSubmenuDrag = null;
         this.closeOtherSubmenus(null);
         this.startMenu?.classList.remove("show");
         this.startButton?.classList.remove("active");
@@ -190,9 +218,18 @@ export class StartMenu {
         }
     }
 
+    closeSubmenu(menuItemEl, submenuEl) {
+        menuItemEl?.classList.remove("submenu-open");
+        submenuEl?.classList.remove("show");
+    }
+
     openSubmenu(menuItemEl, submenuEl) {
         this.closeOtherSubmenus(menuItemEl);
         menuItemEl.classList.add("submenu-open");
+        if (submenuEl) {
+            submenuEl.classList.add("show");
+            submenuEl.style.zIndex = String(Math.max(1001, (Number(this.startMenu.style.zIndex) || 999) + 2));
+        }
         this.positionSubmenu(menuItemEl, submenuEl);
     }
 
@@ -226,10 +263,7 @@ export class StartMenu {
 
     repositionOpenSubmenu() {
         if (!this.isOpen()) return;
-        for (const [el, menu] of [
-            [this.recentMenuItem, this.recentDocumentsMenu],
-            [this.allProgramsMenuItem, this.allProgramsMenu]
-        ]) {
+        for (const [el, menu] of this.submenuPairs) {
             if (el?.classList.contains("submenu-open")) {
                 this.positionSubmenu(el, menu);
             }
@@ -239,9 +273,24 @@ export class StartMenu {
     setupSubmenu(menuItemEl, submenuEl) {
         if (!menuItemEl) return;
 
-        menuItemEl.addEventListener("pointerenter", (e) => {
+        const cancelSubmenuTimer = () => {
             clearTimeout(this.submenuTimers.get(menuItemEl));
             this.submenuTimers.delete(menuItemEl);
+        };
+
+        const scheduleClose = () => {
+            cancelSubmenuTimer();
+            if (this.pinnedSubmenu === menuItemEl || this.activeSubmenuDrag) return;
+            const timer = setTimeout(() => {
+                if (this.activeSubmenuDrag) return;
+                this.closeSubmenu(menuItemEl, submenuEl);
+            }, 250);
+            this.submenuTimers.set(menuItemEl, timer);
+        };
+
+        menuItemEl.addEventListener("pointerenter", (e) => {
+            if (this.activeSubmenuDrag) return;
+            cancelSubmenuTimer();
             if (!this.pinnedSubmenu) {
                 this.closeOtherSubmenus(menuItemEl);
             }
@@ -253,25 +302,49 @@ export class StartMenu {
             }
         });
 
-        menuItemEl.addEventListener("pointerleave", () => {
-            clearTimeout(this.submenuTimers.get(menuItemEl));
-            this.submenuTimers.delete(menuItemEl);
-            if (this.pinnedSubmenu === menuItemEl) return;
-            const timer = setTimeout(() => {
-                menuItemEl.classList.remove("submenu-open");
-            }, 250);
-            this.submenuTimers.set(menuItemEl, timer);
+        menuItemEl.addEventListener("pointerleave", (e) => {
+            if (submenuEl?.contains(e.relatedTarget)) {
+                cancelSubmenuTimer();
+                return;
+            }
+            scheduleClose();
         });
+
+        if (submenuEl) {
+            submenuEl.addEventListener("pointerenter", cancelSubmenuTimer);
+            submenuEl.addEventListener("pointerleave", (e) => {
+                if (menuItemEl.contains(e.relatedTarget)) {
+                    cancelSubmenuTimer();
+                    return;
+                }
+                scheduleClose();
+            });
+            submenuEl.addEventListener("pointerdown", (e) => {
+                e.stopPropagation();
+                this.activeSubmenuDrag = submenuEl;
+                cancelSubmenuTimer();
+            });
+            submenuEl.addEventListener("touchstart", (e) => {
+                e.stopPropagation();
+                this.activeSubmenuDrag = submenuEl;
+                cancelSubmenuTimer();
+            }, { passive: true });
+            submenuEl.addEventListener("touchmove", (e) => {
+                e.stopPropagation();
+                if (submenuEl.scrollHeight <= submenuEl.clientHeight) {
+                    e.preventDefault();
+                }
+            }, { passive: false });
+        }
 
         menuItemEl.addEventListener("click", (e) => {
             if (submenuEl?.contains(e.target)) return;
             e.stopPropagation();
-            clearTimeout(this.submenuTimers.get(menuItemEl));
-            this.submenuTimers.delete(menuItemEl);
+            cancelSubmenuTimer();
             this.closeOtherSubmenus(menuItemEl);
             if (this.pinnedSubmenu === menuItemEl) {
                 this.pinnedSubmenu = null;
-                menuItemEl.classList.remove("submenu-open");
+                this.closeSubmenu(menuItemEl, submenuEl);
             } else {
                 this.pinnedSubmenu = menuItemEl;
                 this.openSubmenu(menuItemEl, submenuEl);
