@@ -9,7 +9,6 @@
     flex-direction: column;
     flex: 1;
     min-height: 0;
-    margin: 0;
     background-color: #eef3fa;
     overflow: hidden;
 }
@@ -20,7 +19,6 @@
     padding: 16px;
     display: flex;
     overflow: auto;
-    box-sizing: border-box;
 }
 
 .picviewer-img {
@@ -28,8 +26,8 @@
     height: 100%;
     object-fit: contain;
     margin: auto;
-    display: block;
     flex: none;
+    image-rendering: auto;
     -webkit-user-drag: none;
 }
 
@@ -92,9 +90,7 @@
     width: 16px;
     height: 16px;
     object-fit: contain;
-    display: block;
     pointer-events: none;
-    image-rendering: pixelated;
 }
 
 .picviewer-sep {

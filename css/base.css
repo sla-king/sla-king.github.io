@@ -9,12 +9,28 @@
     --xp-highlight: #316ac5;
     --xp-border: #7f9db9;
     --xp-disabled: #8d8b80;
+    --xp-luna-blue: #245edb;
+    --xp-luna-dark: #003399;
+}
 
-    --xp-control-border: 1px solid #1d5281;
-    --xp-control-border-disabled: 1px solid #cac8bb;
-    --xp-control-bg: linear-gradient(135deg, #dcdcd7 0%, #ffffff 100%);
-    --xp-control-bg-active: linear-gradient(135deg, #b0b0a7 0%, #e3e1d2 100%);
-    --xp-control-hover: inset -2px -2px #f8b636, inset 2px 2px #fedf9c;
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+* {
+    margin: 0;
+}
+
+input, button, textarea, select, optgroup {
+    font: inherit;
+}
+
+img, svg {
+    display: block;
+}
+
+img {
+    image-rendering: pixelated;
 }
 
 html {
@@ -25,11 +41,11 @@ html {
     overscroll-behavior: none;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
 }
 
 body {
     background: #000000 url('../assets/images/bliss.jpg') center center / cover no-repeat fixed;
-    margin: 0;
     width: 100%;
     height: 100vh;
     height: 100dvh;
@@ -47,10 +63,8 @@ body {
 
 .xp-reset-btn {
     padding: 0;
-    margin: 0;
     border: none;
     background: transparent;
-    font-family: var(--xp-font);
     cursor: pointer;
 }
 
@@ -62,8 +76,6 @@ body {
     min-width: 75px;
     min-height: 23px;
     padding: 0 12px;
-    box-sizing: border-box;
-    font-family: var(--xp-font);
     font-size: 11px;
     color: #000000;
     background: linear-gradient(180deg, #ffffff 0%, #ecebe5 86%, #d8d0c4 100%);
@@ -105,7 +117,6 @@ input[type="radio"] {
     opacity: 0;
     width: 0;
     height: 0;
-    margin: 0;
     pointer-events: none;
 }
 
@@ -128,9 +139,8 @@ input[type="radio"] + label::before {
     transform: translateY(-50%);
     width: 13px;
     height: 13px;
-    box-sizing: border-box;
-    border: var(--xp-control-border);
-    background: var(--xp-control-bg);
+    border: 1px solid #1d5281;
+    background: linear-gradient(135deg, #dcdcd7 0%, #ffffff 100%);
 }
 
 input[type="radio"] + label::before {
@@ -139,14 +149,14 @@ input[type="radio"] + label::before {
 
 input[type="checkbox"]:not(:disabled):not(:active) + label:hover::before,
 input[type="radio"]:not(:disabled):not(:active) + label:hover::before {
-    box-shadow: var(--xp-control-hover);
+    box-shadow: inset -2px -2px #f8b636, inset 2px 2px #fedf9c;
 }
 
 input[type="checkbox"]:not(:disabled):active + label::before,
 input[type="checkbox"]:not(:disabled) + label:active::before,
 input[type="radio"]:not(:disabled):active + label::before,
 input[type="radio"]:not(:disabled) + label:active::before {
-    background: var(--xp-control-bg-active);
+    background: linear-gradient(135deg, #b0b0a7 0%, #e3e1d2 100%);
 }
 
 input[type="checkbox"]:focus + label,
@@ -186,7 +196,7 @@ input[type="radio"]:disabled + label {
 
 input[type="checkbox"]:disabled + label::before,
 input[type="radio"]:disabled + label::before {
-    border: var(--xp-control-border-disabled);
+    border: 1px solid #cac8bb;
     background: #ffffff;
     box-shadow: none;
 }
@@ -291,7 +301,6 @@ input[type="radio"]:disabled:checked + label::after {
     font-family: 'Lucida Console', 'Courier New', monospace;
     font-size: 14px;
     line-height: 1.5;
-    box-sizing: border-box;
     overflow: auto;
     user-select: text;
     -webkit-user-select: text;
