@@ -97,7 +97,7 @@ test('Launcher dispatches files by type and resets recent documents per session'
     assert.equal(launcher.openFileNode(urlPath), true);
     assert.deepEqual(calls.at(-1), {
         name: 'openWebExplorer',
-        args: [{ url: 'https://sla-king.github.io/home.html' }]
+        args: [{ url: 'https://sla-king.github.io/home' }]
     });
 
     assert.equal(launcher.openFileNode(['C:', 'Program Files', 'Internet Explorer', 'iexplore.exe']), true);
