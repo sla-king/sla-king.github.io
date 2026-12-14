@@ -37,24 +37,24 @@ html {
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background-color: #000000;
     overscroll-behavior: none;
+    background-color: #000000;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
 }
 
 body {
-    background: #000000 url('../assets/images/bliss.jpg') center center / cover no-repeat fixed;
+    position: relative;
     width: 100%;
     height: 100vh;
     height: 100dvh;
     overflow: hidden;
     overscroll-behavior: none;
-    position: relative;
+    background: #000000 url('../assets/images/bliss.jpg') center center / cover no-repeat fixed;
     font-family: var(--xp-font);
-    user-select: none;
     -webkit-user-select: none;
+    user-select: none;
 }
 
 [hidden] {
@@ -76,19 +76,19 @@ body {
     min-width: 75px;
     min-height: 23px;
     padding: 0 12px;
-    font-size: 11px;
-    color: #000000;
-    background: linear-gradient(180deg, #ffffff 0%, #ecebe5 86%, #d8d0c4 100%);
     border: 1px solid #003c74;
     border-radius: 3px;
+    background: linear-gradient(180deg, #ffffff 0%, #ecebe5 86%, #d8d0c4 100%);
+    font-size: 11px;
+    color: #000000;
     cursor: pointer;
 }
 
 .xp-btn:focus,
 .xp-btn:not(:disabled):active {
-    box-shadow: inset -1px 1px #cee7ff, inset 1px 2px #98b8ea, inset -2px 2px #bcd4f6, inset 1px -1px #89ade4, inset 2px -2px #89ade4;
     outline: 1px dotted #000000;
     outline-offset: -4px;
+    box-shadow: inset -1px 1px #cee7ff, inset 1px 2px #98b8ea, inset -2px 2px #bcd4f6, inset 1px -1px #89ade4, inset 2px -2px #89ade4;
 }
 
 .xp-btn:not(:disabled):hover {
@@ -101,8 +101,8 @@ body {
 }
 
 .xp-btn:disabled {
-    background: #f5f4ea;
     border-color: #c9c7ba;
+    background: #f5f4ea;
     color: #a1a192;
     cursor: default;
 }
@@ -110,13 +110,13 @@ body {
 /* XP Checkboxes & Radio Buttons */
 input[type="checkbox"],
 input[type="radio"] {
+    position: absolute;
+    width: 0;
+    height: 0;
     -webkit-appearance: none;
     -moz-appearance: none;
     appearance: none;
-    position: absolute;
     opacity: 0;
-    width: 0;
-    height: 0;
     pointer-events: none;
 }
 
@@ -125,8 +125,8 @@ input[type="radio"] + label {
     position: relative;
     display: inline-flex;
     align-items: center;
-    padding-left: 19px;
     min-height: 15px;
+    padding-left: 19px;
     line-height: 15px;
 }
 
@@ -134,13 +134,13 @@ input[type="checkbox"] + label::before,
 input[type="radio"] + label::before {
     content: "";
     position: absolute;
-    left: 0;
     top: 50%;
-    transform: translateY(-50%);
+    left: 0;
     width: 13px;
     height: 13px;
     border: 1px solid #1d5281;
     background: linear-gradient(135deg, #dcdcd7 0%, #ffffff 100%);
+    transform: translateY(-50%);
 }
 
 input[type="radio"] + label::before {
@@ -228,22 +228,22 @@ input[type="radio"]:disabled:checked + label::after {
 }
 
 ::-webkit-scrollbar-thumb {
-    background-color: #c8d6fb;
-    background-position: center;
-    background-repeat: no-repeat;
     border: 1px solid #ffffff;
     border-radius: 2px;
+    background-color: #c8d6fb;
+    background-repeat: no-repeat;
+    background-position: center;
     box-shadow: inset -3px 0 #bad1fc, inset 1px 1px #b7caf5;
 }
 
 ::-webkit-scrollbar-thumb:vertical {
-    background-size: 7px 9px;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 9'%3E%3Cpath d='M0 0h7v1H0zm0 3h7v1H0zm0 3h7v1H0z' fill='%238eb0f8'/%3E%3Cpath d='M0 1h7v1H0zm0 3h7v1H0zm0 3h7v1H0z' fill='%23ffffff'/%3E%3C/svg%3E");
+    background-size: 7px 9px;
 }
 
 ::-webkit-scrollbar-thumb:horizontal {
-    background-size: 9px 7px;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 7'%3E%3Cpath d='M0 0h1v7H0zm3 0h1v7H3zm3 0h1v7H6z' fill='%238eb0f8'/%3E%3Cpath d='M1 0h1v7H1zm3 0h1v7H4zm3 0h1v7H7z' fill='%23ffffff'/%3E%3C/svg%3E");
+    background-size: 9px 7px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
@@ -257,12 +257,12 @@ input[type="radio"]:disabled:checked + label::after {
 ::-webkit-scrollbar-button:single-button {
     width: 17px;
     height: 17px;
-    background-color: #c6d7fb;
-    background-position: center;
-    background-repeat: no-repeat;
-    background-size: 9px 9px;
     border: 1px solid #ffffff;
     border-radius: 2px;
+    background-color: #c6d7fb;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 9px 9px;
     box-shadow: inset -1px -1px #8ab0f5, inset 1px 1px #e8f0fe;
 }
 
@@ -296,14 +296,14 @@ input[type="radio"]:disabled:checked + label::after {
     inset: 0;
     z-index: 2147483647;
     padding: 48px 56px;
+    overflow: auto;
     background: #0000aa;
-    color: #ffffff;
     font-family: 'Lucida Console', 'Courier New', monospace;
     font-size: 14px;
     line-height: 1.5;
-    overflow: auto;
-    user-select: text;
+    color: #ffffff;
     -webkit-user-select: text;
+    user-select: text;
 }
 
 .noscript-bsod__content {
@@ -316,8 +316,8 @@ input[type="radio"]:disabled:checked + label::after {
 
 #noscript-bsod a,
 #noscript-bsod a:visited {
-    color: #ffffff;
     text-decoration: none;
+    color: #ffffff;
 }
 
 #noscript-bsod a:hover,

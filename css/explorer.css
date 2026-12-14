@@ -32,9 +32,9 @@
 
 .explorer-window .xp-status-bar-web .xp-status-message {
     position: absolute;
-    left: 0;
     top: 0;
     bottom: 0;
+    left: 0;
     z-index: 0;
     width: calc(100% - var(--xp-web-right-w));
     min-width: max-content;
@@ -55,12 +55,12 @@
 }
 
 .explorer-body {
-    background-color: #ffffff;
-    color: #000000;
-    font-size: 11px;
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    background-color: #ffffff;
+    font-size: 11px;
+    color: #000000;
 }
 
 .explorer-body .xp-menubar {
@@ -70,11 +70,11 @@
 .explorer-toolbar,
 .explorer-address-bar {
     display: flex;
+    flex-shrink: 0;
     align-items: center;
-    background-color: var(--xp-face);
     border-top: 1px solid #ffffff;
     border-bottom: 1px solid var(--xp-shadow);
-    flex-shrink: 0;
+    background-color: var(--xp-face);
 }
 
 .explorer-toolbar {
@@ -84,26 +84,26 @@
 
 .explorer-nav-btn,
 .explorer-go-btn {
-    height: 26px;
-    padding: 0 5px;
     display: inline-flex;
+    flex-shrink: 0;
     align-items: center;
     gap: 4px;
-    background: transparent;
+    height: 26px;
+    padding: 0 5px;
     border: 1px solid transparent;
     border-radius: 3px;
+    background: transparent;
     color: inherit;
     cursor: pointer;
-    flex-shrink: 0;
 }
 
 .explorer-toolbar-sep {
+    flex-shrink: 0;
     width: 1px;
     height: 18px;
     margin: 0 3px;
     background-color: var(--xp-shadow);
     box-shadow: 1px 0 0 #ffffff;
-    flex-shrink: 0;
 }
 
 .explorer-forward-btn,
@@ -115,10 +115,10 @@
 }
 
 .explorer-nav-icon {
+    flex-shrink: 0;
     width: 20px;
     height: 20px;
     object-fit: contain;
-    flex-shrink: 0;
 }
 
 .explorer-split-btn {
@@ -128,9 +128,9 @@
 }
 
 .explorer-split-arrow {
+    justify-content: center;
     width: 13px;
     padding: 0;
-    justify-content: center;
     font-size: 9px;
     line-height: 1;
 }
@@ -139,21 +139,21 @@
     position: absolute;
     top: 100%;
     left: 0;
+    z-index: 35;
     min-width: 150px;
     max-width: 260px;
-    z-index: 35;
-    background-color: #ffffff;
-    border: 1px solid var(--xp-shadow);
-    box-shadow: 2px 2px 3px rgba(0, 0, 0, 0.22);
     padding: 2px;
+    border: 1px solid var(--xp-shadow);
+    background-color: #ffffff;
+    box-shadow: 2px 2px 3px rgba(0, 0, 0, 0.22);
 }
 
 .explorer-history-item {
     padding: 3px 10px;
-    cursor: pointer;
-    white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
 }
 
 .explorer-history-item:hover {
@@ -194,10 +194,10 @@
 }
 
 .explorer-nav-btn:disabled {
-    cursor: default;
-    color: var(--xp-disabled);
     opacity: 0.55;
     filter: grayscale(1);
+    color: var(--xp-disabled);
+    cursor: default;
 }
 
 /* Address Bar */
@@ -207,9 +207,9 @@
 }
 
 .explorer-address-label {
-    color: #7f7c73;
-    padding: 0 1px;
     flex-shrink: 0;
+    padding: 0 1px;
+    color: #7f7c73;
 }
 
 .explorer-address-combo {
@@ -219,13 +219,13 @@
 }
 
 .explorer-address-input {
-    height: 21px;
     display: flex;
     align-items: center;
     gap: 4px;
-    background-color: #ffffff;
-    border: 1px solid var(--xp-border);
+    height: 21px;
     padding: 1px 4px 1px 3px;
+    border: 1px solid var(--xp-border);
+    background-color: #ffffff;
 }
 
 .xp-address-icon,
@@ -233,43 +233,43 @@
 .explorer-tree-toggle-icon,
 .explorer-fav-item-icon,
 .explorer-favorites-action-icon {
+    flex-shrink: 0;
     width: 16px;
     height: 16px;
     object-fit: contain;
-    flex-shrink: 0;
 }
 
 .explorer-address-field {
     flex: 1;
     min-width: 0;
     height: 100%;
-    line-height: normal;
+    padding: 0;
     border: none;
     outline: none;
     background: transparent;
+    line-height: normal;
     color: #000000;
-    padding: 0;
 }
 
 .explorer-address-menu {
     position: absolute;
     top: 100%;
-    left: 0;
     right: 0;
+    left: 0;
     z-index: 30;
-    background-color: #ffffff;
-    border: 1px solid #000000;
     max-height: 180px;
     overflow-y: auto;
+    border: 1px solid #000000;
+    background-color: #ffffff;
 }
 
 .explorer-address-option {
     padding: 1px 4px;
-    line-height: 15px;
-    cursor: pointer;
-    white-space: nowrap;
     overflow: hidden;
+    line-height: 15px;
     text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
 }
 
 .explorer-address-option:hover,
@@ -285,30 +285,30 @@
 
 /* Workspace & Sidebar */
 .explorer-workspace {
+    display: flex;
     flex: 1;
     min-height: 0;
-    display: flex;
     overflow: hidden;
 }
 
 .explorer-sidebar-pane {
+    display: flex;
     flex: 0 0 auto;
+    flex-direction: column;
     width: 208px;
     min-width: 140px;
     max-width: 50%;
-    display: flex;
-    flex-direction: column;
     background-color: var(--xp-face);
 }
 
 .explorer-sidebar-resizer {
     flex: 0 0 4px;
-    background-color: var(--xp-face);
-    border-left: 1px solid var(--xp-shadow);
     border-right: 1px solid #ffffff;
+    border-left: 1px solid var(--xp-shadow);
+    background-color: var(--xp-face);
     box-shadow: inset -1px 0 0 var(--xp-shadow);
-    cursor: ew-resize;
     touch-action: none;
+    cursor: ew-resize;
 }
 
 .explorer-window.is-resizing-sidebar .explorer-frame {
@@ -317,48 +317,48 @@
 
 .explorer-sidebar-header {
     display: flex;
+    flex-shrink: 0;
     align-items: center;
     justify-content: space-between;
     height: 24px;
     padding: 0 4px 0 7px;
-    background-color: var(--xp-face);
     border-top: 1px solid #ffffff;
     border-bottom: 1px solid var(--xp-shadow);
-    flex-shrink: 0;
+    background-color: var(--xp-face);
 }
 
 .explorer-sidebar-close {
     min-width: 19px;
     min-height: 19px;
     padding: 0;
-    background: transparent;
     border: 1px solid transparent;
     border-radius: 2px;
-    color: #000000;
+    background: transparent;
     font-size: 13px;
     line-height: 1;
+    color: #000000;
     cursor: pointer;
 }
 
 .explorer-favorites-actions {
     display: flex;
+    flex-shrink: 0;
     align-items: center;
     gap: 2px;
     padding: 2px 4px;
-    background-color: var(--xp-face);
     border-top: 1px solid #ffffff;
     border-bottom: 1px solid var(--xp-shadow);
-    flex-shrink: 0;
+    background-color: var(--xp-face);
 }
 
 .explorer-favorites-actions button {
-    min-height: 20px;
-    padding: 0 6px;
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    background: transparent;
+    min-height: 20px;
+    padding: 0 6px;
     border: 1px solid transparent;
+    background: transparent;
     color: inherit;
 }
 
@@ -370,11 +370,11 @@
 .explorer-sidebar-tree {
     flex: 1;
     min-height: 0;
+    padding: 3px 2px;
     overflow: auto;
-    background-color: #ffffff;
     border-top: 1px solid var(--xp-border);
     border-left: 1px solid var(--xp-border);
-    padding: 3px 2px;
+    background-color: #ffffff;
 }
 
 .explorer-sidebar-tree.is-folders-tree {
@@ -390,9 +390,9 @@
 
 .explorer-tree-toggle,
 .explorer-tree-spacer {
+    flex-shrink: 0;
     width: 16px;
     height: 16px;
-    flex-shrink: 0;
 }
 
 .explorer-tree-toggle {
@@ -402,11 +402,11 @@
 }
 
 .explorer-tree-node {
-    min-height: 18px;
-    padding: 0 2px;
     display: inline-flex;
     align-items: center;
     gap: 4px;
+    min-height: 18px;
+    padding: 0 2px;
     color: #000000;
 }
 
@@ -430,22 +430,22 @@
 }
 
 .explorer-fav-group.is-expanded {
-    border: 1px solid var(--xp-shadow);
     margin: 1px 0;
+    border: 1px solid var(--xp-shadow);
     background-color: #ffffff;
 }
 
 .explorer-fav-item {
-    width: 100%;
-    min-height: 20px;
-    padding: 2px 6px;
     display: flex;
     align-items: center;
     gap: 5px;
-    background: transparent;
+    width: 100%;
+    min-height: 20px;
+    padding: 2px 6px;
     border: none;
-    color: inherit;
+    background: transparent;
     text-align: left;
+    color: inherit;
     cursor: pointer;
 }
 
@@ -477,15 +477,15 @@
 
 /* Folder Items & My Computer View */
 .explorer-items {
+    display: flex;
     flex: 1;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 15px;
     min-width: 0;
     height: 100%;
     padding: 10px;
     overflow-y: auto;
-    display: flex;
-    flex-wrap: wrap;
-    align-content: flex-start;
-    gap: 15px;
 }
 
 .explorer-item {
@@ -493,16 +493,16 @@
     flex-direction: column;
     align-items: center;
     width: 92px;
-    cursor: pointer;
     padding: 5px;
     border: 1px solid transparent;
     border-radius: 3px;
     text-align: center;
+    cursor: pointer;
 }
 
 .explorer-item:hover {
-    background-color: #e6f1ff;
     border-color: #99c2ff;
+    background-color: #e6f1ff;
 }
 
 .explorer-item:active {
@@ -512,8 +512,8 @@
 .explorer-icon {
     width: 32px;
     height: 32px;
-    object-fit: contain;
     margin-bottom: 5px;
+    object-fit: contain;
 }
 
 .explorer-items.explorer-computer-view {
@@ -525,16 +525,16 @@
 
 .explorer-section-header {
     position: relative;
-    padding: 0 12px 5px;
     margin-bottom: 8px;
-    font-weight: bold;
+    padding: 0 12px 5px;
+    font-weight: 700;
 }
 
 .explorer-section-header::after {
     content: "";
     position: absolute;
-    left: 0;
     bottom: 0;
+    left: 0;
     width: min(360px, 85%);
     height: 1px;
     background: linear-gradient(to right, var(--xp-highlight) 0%, rgba(49, 106, 197, 0) 100%);
@@ -549,30 +549,30 @@
 
 .explorer-computer-view .explorer-item {
     flex-direction: row;
+    gap: 10px;
     width: 213px;
     padding: 5px 8px;
-    gap: 10px;
     text-align: left;
 }
 
 .explorer-computer-view .explorer-icon {
+    flex-shrink: 0;
     width: 40px;
     height: 40px;
     margin-bottom: 0;
-    flex-shrink: 0;
 }
 
 /* Web Error & Iframe */
 .explorer-web-error {
     flex: 1;
     min-width: 0;
+    padding: 20px 24px;
     overflow-y: auto;
     background-color: #ffffff;
-    color: #000000;
-    padding: 20px 24px;
     font-family: 'Verdana', 'Arial', sans-serif;
-    user-select: text;
+    color: #000000;
     -webkit-user-select: text;
+    user-select: text;
 }
 
 .explorer-web-error-header {
@@ -583,16 +583,15 @@
 }
 
 .explorer-web-error-icon {
+    flex-shrink: 0;
     width: 44px;
     height: 44px;
     margin: -6px 0 -6px -10px;
     object-fit: contain;
     image-rendering: auto;
-    flex-shrink: 0;
 }
 
 .explorer-web-error h1 {
-    font-family: 'Verdana', 'Arial', sans-serif;
     font-size: 17px;
     font-weight: 400;
     line-height: 1.25;
@@ -604,11 +603,11 @@
 }
 
 .explorer-frame {
+    display: block;
     flex: 1;
-    min-width: 0;
     width: 100%;
+    min-width: 0;
     height: 100%;
     border: none;
     background-color: #ffffff;
-    display: block;
 }
