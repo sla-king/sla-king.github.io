@@ -260,8 +260,11 @@
     flex-shrink: 0;
     width: 16px;
     height: 16px;
-    margin-right: 6px;
     object-fit: contain;
+}
+
+.window-icon {
+    margin-right: 6px;
 }
 
 .title-bar-controls {
@@ -882,7 +885,7 @@
     align-items: center;
     width: 99px;
     height: 30px;
-    padding: 4px 0 4px 8px;
+    padding: 5px 0 5px 10px;
     background: transparent url('../assets/system/taskbar_start.png') no-repeat 0 0;
     font-size: 14px;
     font-weight: 700;
@@ -915,6 +918,7 @@
     align-items: center;
     min-width: 0;
     height: 100%;
+    padding: 0 7px;
     overflow-x: auto;
     scrollbar-width: none;
     touch-action: pan-x;
@@ -925,25 +929,20 @@
 }
 
 .taskbar-item {
-    --tb-sheet: url('../assets/system/taskband_button.png');
-    --tb-frame-h: 30px;
-    --tb-sprite-w: 28px;
-    --tb-cap-w: 5px;
-    --tb-y: 0px;
+    --taskbar-y: 0px;
     position: relative;
     display: flex;
-    flex: 0 1 150px;
+    flex: 0 1 160px;
     align-items: center;
+    gap: 4px;
     min-width: 60px;
-    height: var(--tb-frame-h);
-    margin-left: 4px;
-    padding: 0 8px;
-    background: var(--tb-sheet) repeat-x 0 var(--tb-y);
-    background-size: 1px calc(var(--tb-frame-h) * 6);
+    height: 30px;
+    padding: 7px 16px 7px 10px;
+    background: url('../assets/system/taskband_button.png') 50% var(--taskbar-y) / 2800% 180px no-repeat;
     font-size: 11px;
     color: #ffffff;
-    touch-action: manipulation;
     cursor: pointer;
+    touch-action: manipulation;
 }
 
 .taskbar-item::before,
@@ -952,21 +951,21 @@
     position: absolute;
     top: 0;
     bottom: 0;
-    width: var(--tb-cap-w);
-    background-image: var(--tb-sheet);
+    width: 5px;
+    background-image: url('../assets/system/taskband_button.png');
     background-repeat: no-repeat;
-    background-size: var(--tb-sprite-w) calc(var(--tb-frame-h) * 6);
+    background-size: 28px 180px;
     pointer-events: none;
 }
 
 .taskbar-item::before {
     left: 0;
-    background-position: 0 var(--tb-y);
+    background-position: 0 var(--taskbar-y);
 }
 
 .taskbar-item::after {
     right: 0;
-    background-position: right var(--tb-y);
+    background-position: right var(--taskbar-y);
 }
 
 .taskbar-item span:last-child {
@@ -976,20 +975,20 @@
 }
 
 .taskbar-item:hover {
-    --tb-y: calc(var(--tb-frame-h) * -1);
+    --taskbar-y: -30px;
 }
 
 .taskbar-item.active {
-    --tb-y: calc(var(--tb-frame-h) * -2);
+    --taskbar-y: -60px;
 }
 
 .taskbar-item.active:hover {
-    --tb-y: calc(var(--tb-frame-h) * -3);
+    --taskbar-y: -90px;
 }
 
 .taskbar-item:active,
 .taskbar-item.active:active {
-    --tb-y: calc(var(--tb-frame-h) * -4);
+    --taskbar-y: -120px;
 }
 
 @keyframes slideIn {
@@ -1011,13 +1010,12 @@
     display: flex;
     flex-shrink: 0;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     height: 100%;
     margin-left: auto;
-    padding: 0 18px 0 12px;
-    border-style: solid;
-    border-width: 0 0 0 8px;
-    border-image: url('../assets/system/taskbar_tray.png') 0 0 0 8 fill stretch;
+    padding: 7px 18px 7px 21px;
+    border: 0 solid transparent;
+    border-image: url('../assets/system/taskbar_tray.png') 1 0 1 10 fill / 1px 0 1px 10px stretch;
     font-size: 11px;
     white-space: nowrap;
     color: #ffffff;
@@ -1029,8 +1027,6 @@
     justify-content: center;
     width: 16px;
     height: 16px;
-    padding: 0;
-    border-radius: 2px;
 }
 
 .tray-icon {
@@ -1185,9 +1181,7 @@
 .user-avatar {
     width: 48px;
     height: 48px;
-    border-radius: 0;
     object-fit: cover;
-    image-rendering: auto;
 }
 
 .start-menu-frame {
@@ -1195,7 +1189,6 @@
     display: flex;
     flex: 1 1 auto;
     min-height: 0;
-    padding: 3px 4px 1px 2px;
 }
 
 .start-menu-frame::before,
@@ -1219,8 +1212,7 @@
 
 .start-menu-frame::after {
     right: 0;
-    border-width: 3px 4px 1px 1px;
-    border-left-color: #95bdee;
+    border-width: 3px 2px 1px 1px;
     border-image: url('../assets/system/start_right_bg.png') 3 4 1 1 fill stretch;
     background-color: #d3e5fa;
 }
@@ -1242,29 +1234,39 @@
 .start-menu-left,
 .start-menu-right {
     display: flex;
+    width: 50%;
     flex-direction: column;
     gap: 4px;
-    padding: 8px;
 }
 
 .start-menu-left {
-    width: calc(50% + 1px);
+    padding: 9px 8px 6px 8px;
 }
 
 .start-menu-right {
-    width: calc(50% - 1px);
-    padding-left: 9px;
+    padding: 9px 8px 6px 6px;
 }
 
 .menu-item {
     display: flex;
     align-items: center;
-    padding: 0;
     font-size: 11px;
     white-space: nowrap;
     color: #000000;
     touch-action: manipulation;
     cursor: pointer;
+    gap: 8px;
+}
+
+.left-item {
+    height: 36px;
+    padding: 2px;
+}
+
+.right-item {
+    height: 26px;
+    padding: 1px;
+    color: #0a246a;
 }
 
 .menu-icon {
@@ -1275,22 +1277,11 @@
 .start-menu-left .menu-icon {
     width: 32px;
     height: 32px;
-    margin: 2px 4px 2px 2px;
 }
 
 .start-menu-right .menu-icon {
     width: 24px;
     height: 24px;
-    margin: 1px 3px;
-}
-
-.right-item {
-    font-weight: 700;
-    color: #0a246a;
-}
-
-.right-secondary {
-    font-weight: 400;
 }
 
 .menu-item-text {
@@ -1304,7 +1295,6 @@
 }
 
 .menu-item-subtitle {
-    font-weight: 400;
     color: #808080;
 }
 
@@ -1314,12 +1304,8 @@
 
 .start-menu-divider {
     height: 1px;
-    margin: 4px 10px;
+    margin: 3px 12px 0 12px;
     background: linear-gradient(to right, rgba(130, 165, 215, 0), #8fb2e3 15%, #8fb2e3 85%, rgba(130, 165, 215, 0));
-}
-
-.start-menu-right .start-menu-divider {
-    margin: 5px 10px;
 }
 
 .start-menu-divider-left {
@@ -1358,7 +1344,7 @@
     overscroll-behavior: contain;
     border-style: solid;
     border-width: 1px 1px 1px 6px;
-    border-color: #55a1ff #347ee2 #55a1ff #3882e3;
+    border-color: var(--xp-luna-blue);
     border-image: url('../assets/system/start_submenu_bg.png') 1 1 1 6 fill stretch;
     background-color: #ffffff;
     box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.28);
@@ -1373,7 +1359,7 @@
 
 .start-all-programs {
     justify-content: center;
-    gap: 10px;
+    gap: 12px;
     padding: 0;
     font-weight: 700;
 }
@@ -1447,10 +1433,8 @@
     align-items: center;
     justify-content: flex-end;
     height: 40px;
-    padding: 0;
-    border-style: solid;
-    border-width: 0 2px;
-    border-color: var(--xp-luna-blue);
+    border: 0 solid transparent;
+    padding: 4px 2px 6px 2px;
     border-image: url('../assets/system/start_logoff_bg.png') 0 5 0 5 fill stretch;
     background-color: var(--xp-luna-blue);
 }
@@ -1461,7 +1445,7 @@
     align-items: center;
     gap: 4px;
     height: 30px;
-    padding: 3px 8px 3px 3px;
+    padding: 3px 9px 3px 3px;
     font-size: 11px;
     font-weight: 400;
     line-height: 1;
