@@ -1304,6 +1304,7 @@
     display: flex;
     flex: 1 1 auto;
     min-height: 0;
+    padding: 3px 2px 1px 2px;
 }
 
 .start-menu-frame::before,
@@ -1373,11 +1374,11 @@
 }
 
 .start-menu-left {
-    padding: 9px 8px 6px 8px;
+    padding: 6px 8px 5px 6px;
 }
 
 .start-menu-right {
-    padding: 9px 8px 6px 6px;
+    padding: 6px 6px 5px 6px;
 }
 
 .menu-item {
