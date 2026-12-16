@@ -14,47 +14,68 @@
 }
 
 .window:not(.wmp-corona-window) {
-    --frame-pos-y: 0%;
-    --ft-y: 0px;
-    --fb-y: 0px;
-    --frame-top-img: url('../assets/system/frame_top.png');
+    --wf-l0: #0018cf;
+    --wf-l1: #0831d9;
+    --wf-l2: #1254e7;
+    --wf-l3: #166aee;
+    --wf-l4: #0855dd;
+    --wf-r0: #0148f1;
+    --wf-r1: #003edd;
+    --wf-r2: #002dbf;
+    --wf-r3: #001ea1;
+    --wf-r4: #00138c;
+    --wf-b0: #0048f1;
+    --wf-b1: #003ddd;
+    --wf-b2: #002ebf;
+    --wf-b3: #001ea0;
+    --wf-b4: #00138c;
+    --tb-top: #0058eb;
+    --tb-edge-l: #0024b0;
+    --tb-edge-r: #00138a;
+    --tb-bevel-l: rgba(0, 32, 200, 0.55);
+    --tb-bevel-r: rgba(0, 19, 140, 0.65);
+    --tb-side-w: 5px;
+    --tb-0: #0058eb;
+    --tb-1: #3f97ff;
+    --tb-2: #278dff;
+    --tb-3: #0073fd;
+    --tb-4: #0365f1;
+    --tb-5: #005ae7;
+    --tb-6: #0053e1;
+    --tb-7: #0050e2;
+    --tb-8: #0055f1;
+    --tb-9: #026afe;
+    --tb-10: #005cf9;
+    --tb-11: #0046e0;
+    --tb-12: #0043cf;
     padding: 0 5px 5px;
-    border-radius: 8px 8px 0 0;
+    border-radius: 5px 5px 0 0;
     background-color: #0831d9;
     background-image:
-        url('../assets/system/frame_left.png'),
-        url('../assets/system/frame_right.png');
+        linear-gradient(90deg, var(--wf-l0) 0 1px, var(--wf-l1) 1px 2px, var(--wf-l2) 2px 3px, var(--wf-l3) 3px 4px, var(--wf-l4) 4px 5px),
+        linear-gradient(90deg, var(--wf-r0) 0 1px, var(--wf-r1) 1px 2px, var(--wf-r2) 2px 3px, var(--wf-r3) 3px 4px, var(--wf-r4) 4px 5px);
     background-repeat: no-repeat;
-    background-position: left var(--frame-pos-y), right var(--frame-pos-y);
-    background-size: 5px 200%, 5px 200%;
+    background-position: left top, right top;
+    background-size: 5px 100%, 5px 100%;
 }
 
 .window:not(.wmp-corona-window):not(.maximized)::before {
     content: "";
     position: absolute;
-    right: 5px;
+    right: 0;
     bottom: 0;
     left: 0;
     height: 5px;
-    padding-left: 5px;
     background-image:
-        url('../assets/system/frame_bottom.png'),
-        url('../assets/system/frame_bottom.png');
+        linear-gradient(var(--wf-b4), var(--wf-b4)),
+        linear-gradient(var(--wf-b3), var(--wf-b3)),
+        linear-gradient(var(--wf-b2), var(--wf-b2)),
+        linear-gradient(90deg, var(--wf-l0) 0 1px, var(--wf-l1) 1px 2px, var(--wf-l2) 2px 3px, var(--wf-l3) 3px 4px, var(--wf-l4) 4px 5px),
+        linear-gradient(90deg, var(--wf-r0) 0 1px, var(--wf-r1) 1px 2px, var(--wf-r2) 2px 3px, var(--wf-r3) 3px 4px, var(--wf-r4) 4px 5px),
+        linear-gradient(180deg, var(--wf-b0) 0 1px, var(--wf-b1) 1px 2px, var(--wf-b2) 2px 3px, var(--wf-b3) 3px 4px, var(--wf-b4) 4px 5px);
     background-repeat: no-repeat;
-    background-position: 50% var(--fb-y), 0 var(--fb-y);
-    background-size: 4900% 10px, 49px 10px;
-    background-clip: content-box, border-box;
-    pointer-events: none;
-}
-
-.window:not(.wmp-corona-window):not(.maximized)::after {
-    content: "";
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    width: 5px;
-    height: 5px;
-    background: url('../assets/system/frame_bottom.png') right var(--fb-y) / 49px 10px no-repeat;
+    background-position: 0 100%, 1px 3px, 2px 2px, 0 0, 100% 0, 5px 0;
+    background-size: 100% 1px, calc(100% - 2px) 1px, calc(100% - 4px) 1px, 5px 100%, 5px 100%, calc(100% - 10px) 100%;
     pointer-events: none;
 }
 
@@ -67,7 +88,8 @@
 }
 
 .window.maximized:not(.wmp-corona-window) {
-    --frame-top-img: url('../assets/system/frame_top_max.png');
+    --tb-side-w: 0px;
+    --tb-0: #4198ff;
     padding: 0;
     background-image: none;
 }
@@ -75,6 +97,7 @@
 .window.maximized .title-bar:not(.wmp-corona-top) {
     margin: 0;
     border-radius: 0;
+    box-shadow: none;
 }
 
 .window.maximized .resize-handle {
@@ -87,10 +110,44 @@
 }
 
 .window.unfocused:not(.wmp-corona-window) {
-    --frame-pos-y: 100%;
-    --ft-y: -29px;
-    --fb-y: -5px;
+    --wf-l0: #5b69cc;
+    --wf-l1: #7480dc;
+    --wf-l2: #7588de;
+    --wf-l3: #748cdd;
+    --wf-l4: #758cdd;
+    --wf-r0: #7586dc;
+    --wf-r1: #7486dd;
+    --wf-r2: #7382d8;
+    --wf-r3: #6d74cd;
+    --wf-r4: #4e53bc;
+    --wf-b0: #7586dc;
+    --wf-b1: #7587dd;
+    --wf-b2: #7382d9;
+    --wf-b3: #6d74cd;
+    --wf-b4: #4f53bc;
+    --tb-top: #688de0;
+    --tb-edge-l: #5b68cd;
+    --tb-edge-r: #5b5ec5;
+    --tb-bevel-l: rgba(91, 104, 205, 0.55);
+    --tb-bevel-r: rgba(91, 94, 197, 0.6);
+    --tb-0: #688de0;
+    --tb-1: #98b2e8;
+    --tb-2: #9bb7ea;
+    --tb-3: #8aace7;
+    --tb-4: #7ea2e4;
+    --tb-5: #7a9ae0;
+    --tb-6: #7896de;
+    --tb-7: #7993de;
+    --tb-8: #7b99e1;
+    --tb-9: #82a9e9;
+    --tb-10: #7d9be3;
+    --tb-11: #7a93df;
+    --tb-12: #7a93df;
     background-color: #7586dc;
+}
+
+.window.unfocused.maximized:not(.wmp-corona-window) {
+    --tb-0: #98b3e9;
 }
 
 .window.unfocused iframe {
@@ -202,39 +259,16 @@
 .title-bar:not(.wmp-corona-top) {
     position: relative;
     margin: 0 -5px;
-    border-radius: 8px 8px 0 0;
-    background: var(--frame-top-img) 50% var(--ft-y) / 6600% 58px no-repeat;
-    text-shadow: 1px 1px 0 #0f1089;
-}
-
-.title-bar:not(.wmp-corona-top)::before,
-.title-bar:not(.wmp-corona-top)::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    z-index: 0;
-    background-image: var(--frame-top-img);
+    border-radius: 5px 5px 0 0;
+    background-image:
+        linear-gradient(90deg, var(--tb-bevel-l) 0, transparent 100%),
+        linear-gradient(90deg, transparent 0, var(--tb-bevel-r) 100%),
+        linear-gradient(180deg, var(--tb-0) 0%, var(--tb-1) 3.5%, var(--tb-2) 7%, var(--tb-3) 10.5%, var(--tb-4) 14%, var(--tb-5) 21%, var(--tb-6) 28%, var(--tb-7) 48%, var(--tb-8) 65%, var(--tb-9) 82%, var(--tb-10) 90%, var(--tb-11) 96%, var(--tb-12) 100%);
     background-repeat: no-repeat;
-    background-size: 66px 58px;
-    pointer-events: none;
-}
-
-.title-bar:not(.wmp-corona-top)::before {
-    left: 0;
-    width: 30px;
-    background-position: 0 var(--ft-y);
-}
-
-.title-bar:not(.wmp-corona-top)::after {
-    right: 0;
-    width: 28px;
-    background-position: right var(--ft-y);
-}
-
-.title-bar:not(.wmp-corona-top) > * {
-    position: relative;
-    z-index: 1;
+    background-position: 0 0, 100% 0, 0 0;
+    background-size: var(--tb-side-w) 100%, var(--tb-side-w) 100%, 100% 100%;
+    box-shadow: inset 0 1px 0 var(--tb-top), inset 1px 0 0 var(--tb-edge-l), inset -1px 0 0 var(--tb-edge-r);
+    text-shadow: 1px 1px 0 #0f1089;
 }
 
 .title-bar-text {
