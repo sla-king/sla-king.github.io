@@ -654,71 +654,71 @@
         <div class="start-menu-body">
             <div class="start-menu-columns">
             <div class="start-menu-left">
-                <div class="menu-item" data-action="explorer-web">
+                <button type="button" class="xp-reset-btn menu-item left-item" data-action="explorer-web">
                     <img src="assets/apps/internet_explorer.png" class="menu-icon" alt="">
-                    <div class="menu-item-text">
+                    <span class="menu-item-text">
                         <span class="menu-item-title">Internet</span>
                         <span class="menu-item-subtitle">Internet Explorer</span>
-                    </div>
-                </div>
+                    </span>
+                </button>
                 <div class="start-menu-divider start-menu-divider-left" role="separator"></div>
-                <div class="menu-item" data-action="cmd">
+                <button type="button" class="xp-reset-btn menu-item left-item" data-action="cmd">
                     <img src="assets/apps/command_prompt.png" class="menu-icon" alt="">
-                    Command Prompt
-                </div>
-                <div class="menu-item" data-action="notepad">
+                    <span class="menu-item-label">Command Prompt</span>
+                </button>
+                <button type="button" class="xp-reset-btn menu-item left-item" data-action="notepad">
                     <img src="assets/apps/notepad.png" class="menu-icon" alt="">
-                    Notepad
-                </div>
-                <div class="menu-item" data-action="media-player">
+                    <span class="menu-item-label">Notepad</span>
+                </button>
+                <button type="button" class="xp-reset-btn menu-item left-item" data-action="media-player">
                     <img src="assets/apps/media_player.png" class="menu-icon" alt="">
-                    Windows Media Player
-                </div>
-                <div class="menu-item" data-action="paint">
+                    <span class="menu-item-label">Windows Media Player</span>
+                </button>
+                <button type="button" class="xp-reset-btn menu-item left-item" data-action="paint">
                     <img src="assets/apps/paint.png" class="menu-icon" alt="">
-                    Paint
-                </div>
+                    <span class="menu-item-label">Paint</span>
+                </button>
                 <div class="start-menu-divider start-menu-divider-left start-all-programs-divider" role="separator"></div>
-                <div class="menu-item menu-item-has-submenu start-all-programs" data-action="all-programs">
+                <button type="button" class="xp-reset-btn menu-item menu-item-has-submenu start-all-programs" data-action="all-programs">
                     <span class="start-all-programs-label">All Programs</span>
                     <span class="start-all-programs-arrow" aria-hidden="true"></span>
-                </div>
+                </button>
             </div>
             <div class="start-menu-right">
-                <div class="menu-item right-item" data-action="documents">
+                <button type="button" class="xp-reset-btn menu-item right-item" data-action="documents">
                     <img src="assets/shell/folder_documents.png" class="menu-icon" alt="">
                     <span class="menu-item-title">My Documents</span>
-                </div>
-                <div class="menu-item right-item menu-item-has-submenu" data-action="recent-documents">
+                </button>
+                <button type="button" class="xp-reset-btn menu-item right-item menu-item-has-submenu" data-action="recent-documents">
                     <img src="assets/shell/recent_documents.png" class="menu-icon" alt="">
                     <span class="menu-item-title">My Recent Documents</span>
                     <span class="menu-submenu-arrow" aria-hidden="true">&#9654;</span>
-                </div>
-                <div class="menu-item right-item" data-action="pictures">
+                </button>
+                <button type="button" class="xp-reset-btn menu-item right-item" data-action="pictures">
                     <img src="assets/shell/folder_pictures.png" class="menu-icon" alt="">
                     <span class="menu-item-title">My Pictures</span>
-                </div>
-                <div class="menu-item right-item" data-action="music">
+                </button>
+                <button type="button" class="xp-reset-btn menu-item right-item" data-action="music">
                     <img src="assets/shell/folder_music.png" class="menu-icon" alt="">
                     <span class="menu-item-title">My Music</span>
-                </div>
-                <div class="menu-item right-item" data-action="computer">
+                </button>
+                <button type="button" class="xp-reset-btn menu-item right-item" data-action="computer">
                     <img src="assets/shell/my_computer.png" class="menu-icon" alt="">
                     <span class="menu-item-title">My Computer</span>
-                </div>
+                </button>
                 <div class="start-menu-divider" role="separator"></div>
-                <div class="menu-item right-item" data-action="email">
+                <button type="button" class="xp-reset-btn menu-item right-item" data-action="email">
                     <img src="assets/apps/outlook_express.png" class="menu-icon" alt="">
-                    E-mail
-                </div>
-                <div class="menu-item right-item" data-action="linkedin">
+                    <span class="menu-item-label">E-mail</span>
+                </button>
+                <button type="button" class="xp-reset-btn menu-item right-item" data-action="linkedin">
                     <img src="assets/apps/linkedin.png" class="menu-icon" alt="">
-                    LinkedIn
-                </div>
-                <div class="menu-item right-item" data-action="github">
+                    <span class="menu-item-label">LinkedIn</span>
+                </button>
+                <button type="button" class="xp-reset-btn menu-item right-item" data-action="github">
                     <img src="assets/apps/github.png" class="menu-icon" alt="">
-                    GitHub
-                </div>
+                    <span class="menu-item-label">GitHub</span>
+                </button>
             </div>
             </div>
         </div>
@@ -849,6 +849,7 @@
     <div id="xp-volume-popup" class="xp-volume-popup" role="dialog" aria-label="Volume" hidden>
         <div class="xp-volume-title">Volume</div>
         <div class="xp-volume-track-wrap">
+            <div class="xp-volume-track" aria-hidden="true"></div>
             <input type="range" id="xp-volume-slider" class="xp-volume-slider" min="0" max="1" step="0.01" value="0.7" aria-label="Volume">
         </div>
         <div class="xp-volume-mute-row">
@@ -858,17 +859,19 @@
     </div>
 
     <div class="taskbar">
-        <div class="start-button" id="start-button" title="Click this to begin">
+        <button type="button" class="xp-reset-btn start-button" id="start-button" title="Click this to begin" aria-haspopup="true" aria-expanded="false">
             <img src="assets/system/start_xplogo.png" class="start-icon" alt="">
-            start
-        </div>
+            <span>start</span>
+        </button>
 
         <div id="taskbar-apps"></div>
 
         <div class="system-tray">
-            <button type="button" id="tray-volume-btn" class="xp-reset-btn tray-icon-btn" title="Volume" aria-label="Volume" aria-expanded="false">
-                <img src="assets/system/tray_volume.png" class="tray-icon" alt="">
-            </button>
+            <div class="tray-icons">
+                <button type="button" id="tray-volume-btn" class="xp-reset-btn tray-icon-btn" title="Volume" aria-label="Volume" aria-expanded="false">
+                    <img src="assets/system/tray_volume.png" class="tray-icon" alt="">
+                </button>
+            </div>
             <span id="clock"></span>
         </div>
     </div>

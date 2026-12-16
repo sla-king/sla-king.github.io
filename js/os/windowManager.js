@@ -261,8 +261,9 @@ function createTaskbarItem(winEl) {
     const titleBarText = winEl.querySelector(".title-bar-text");
     const iconEl = titleBarText.querySelector(".window-icon");
 
-    const taskEl = document.createElement("div");
-    taskEl.className = "taskbar-item";
+    const taskEl = document.createElement("button");
+    taskEl.type = "button";
+    taskEl.className = "xp-reset-btn taskbar-item";
 
     if (iconEl) {
         const taskIcon = iconEl.cloneNode(true);

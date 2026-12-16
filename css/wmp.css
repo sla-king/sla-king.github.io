@@ -85,7 +85,8 @@
 }
 
 .wmp-mode-select:hover,
-.wmp-mode-select:focus {
+.wmp-mode-select:focus,
+.wmp-mode-select:active {
     border-color: #5b86ce;
     outline: none;
     background: linear-gradient(180deg, #ffffff 0%, #f4f8ff 55%, #dce9fb 100%);
@@ -135,6 +136,7 @@
 
 .wmp-mode-option:hover,
 .wmp-mode-option:focus,
+.wmp-mode-option:active,
 .wmp-mode-option.active {
     outline: none;
     background-color: var(--xp-highlight);
@@ -163,7 +165,9 @@
     cursor: pointer;
 }
 
-.wmp-corona-winbtns button:hover {
+.wmp-corona-winbtns button:hover,
+.wmp-corona-winbtns button:focus-visible,
+.wmp-corona-winbtns button:active {
     border-color: #9bb4dc;
     background: rgba(255, 255, 255, 0.7);
 }
@@ -356,15 +360,19 @@
 }
 
 .wmp-playlist-item {
+    display: block;
+    width: 100%;
     padding: 3px 8px;
     overflow: hidden;
+    text-align: left;
     text-overflow: ellipsis;
     white-space: nowrap;
     color: #dce7ff;
-    cursor: pointer;
 }
 
-.wmp-playlist-item:hover {
+.wmp-playlist-item:not(.active):hover,
+.wmp-playlist-item:not(.active):focus-visible,
+.wmp-playlist-item:not(.active):active {
     background-color: #2c3c66;
 }
 

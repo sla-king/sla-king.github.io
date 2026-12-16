@@ -462,8 +462,9 @@ class ExplorerWindow extends XPWindow {
         menuEl.innerHTML = "";
 
         for (const entry of items) {
-            const item = document.createElement("div");
-            item.className = "explorer-history-item";
+            const item = document.createElement("button");
+            item.type = "button";
+            item.className = "xp-reset-btn explorer-history-item";
             item.textContent = entry.label;
             item.title = entry.title;
             item.addEventListener("pointerdown", (e) => e.preventDefault());

@@ -149,14 +149,18 @@
 }
 
 .explorer-history-item {
+    display: block;
+    width: 100%;
     padding: 3px 10px;
     overflow: hidden;
+    text-align: left;
     text-overflow: ellipsis;
     white-space: nowrap;
-    cursor: pointer;
 }
 
-.explorer-history-item:hover {
+.explorer-history-item:hover,
+.explorer-history-item:focus-visible,
+.explorer-history-item:active {
     background-color: var(--xp-highlight);
     color: #ffffff;
 }
@@ -415,7 +419,8 @@
     white-space: nowrap;
 }
 
-.explorer-tree-node:hover .explorer-tree-label {
+.explorer-tree-node:hover .explorer-tree-label,
+.explorer-tree-node:active .explorer-tree-label {
     text-decoration: underline;
 }
 
@@ -454,11 +459,13 @@
     color: #ffffff;
 }
 
-.explorer-fav-item:not(.is-selected):hover {
+.explorer-fav-item:not(.is-selected):hover,
+.explorer-fav-item:not(.is-selected):active {
     color: #0046d5;
 }
 
-.explorer-fav-item:hover .explorer-fav-item-label {
+.explorer-fav-item:hover .explorer-fav-item-label,
+.explorer-fav-item:active .explorer-fav-item-label {
     text-decoration: underline;
 }
 

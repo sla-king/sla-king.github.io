@@ -18,13 +18,14 @@ export class TrayVolume {
             e.stopPropagation();
             if (this.popup?.hidden) {
                 blurAllWindows();
-                this.open();
+                this.open({ focusSlider: e.detail === 0 });
             } else {
                 this.close();
             }
         });
 
         this.popup?.addEventListener("pointerdown", (e) => e.stopPropagation());
+        this.bindThumbHover();
 
         this.slider?.addEventListener("input", () => {
             audioMixer.setState({ volume: Number(this.slider.value) || 0 });
@@ -75,11 +76,36 @@ export class TrayVolume {
         }
     }
 
+    bindThumbHover() {
+        if (!this.slider) return;
+        const thumbHeight = 11;
+        const updateHover = (e) => {
+            const rect = this.slider.getBoundingClientRect();
+            const min = Number(this.slider.min) || 0;
+            const max = Number(this.slider.max) || 0;
+            const val = Number(this.slider.value) || 0;
+            const ratio = max > min ? Math.max(0, Math.min(1, (val - min) / (max - min))) : 0;
+            const thumbTop = rect.top + Math.max(0, rect.height - thumbHeight) * (1 - ratio);
+            const isOverThumb = (
+                e.clientX >= rect.left &&
+                e.clientX <= rect.right &&
+                e.clientY >= thumbTop &&
+                e.clientY <= thumbTop + thumbHeight
+            );
+            this.slider.classList.toggle("is-thumb-hover", isOverThumb);
+        };
+        const clearHover = () => this.slider.classList.remove("is-thumb-hover");
+        this.slider.addEventListener("pointermove", updateHover);
+        this.slider.addEventListener("pointerup", updateHover);
+        this.slider.addEventListener("pointerleave", clearHover);
+        this.slider.addEventListener("pointercancel", clearHover);
+    }
+
     positionPopup() {
         if (!this.popup || !this.trayBtn) return;
         const btnRect = this.trayBtn.getBoundingClientRect();
         const bounds = getSafeViewportBounds();
-        const popupWidth = this.popup.offsetWidth || 92;
+        const popupWidth = this.popup.offsetWidth || 81;
         const left = Math.max(
             bounds.left + 4,
             Math.min(btnRect.left + (btnRect.width - popupWidth) / 2, bounds.right - popupWidth - 4)
@@ -88,17 +114,20 @@ export class TrayVolume {
         this.popup.style.right = "auto";
     }
 
-    open() {
+    open({ focusSlider = false } = {}) {
         if (!this.popup || !this.trayBtn) return;
         this.popup.hidden = false;
         this.trayBtn.classList.add("active");
         this.trayBtn.setAttribute("aria-expanded", "true");
         this.positionPopup();
-        this.slider?.focus({ preventScroll: true });
+        if (focusSlider) {
+            this.slider?.focus({ preventScroll: true });
+        }
     }
 
     close() {
         if (!this.popup) return;
+        this.slider?.classList.remove("is-thumb-hover");
         this.popup.hidden = true;
         this.trayBtn?.classList.remove("active");
         this.trayBtn?.setAttribute("aria-expanded", "false");

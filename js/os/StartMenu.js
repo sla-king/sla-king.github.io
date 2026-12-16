@@ -42,11 +42,12 @@ export class StartMenu {
         this.startButton.addEventListener("pointerdown", (e) => {
             if (e.button !== 0) return;
             e.stopPropagation();
-            if (!this.isOpen()) {
-                this.open();
-            } else {
-                this.close();
-            }
+            this.toggle();
+        });
+        this.startButton.addEventListener("click", (e) => {
+            if (e.detail !== 0) return;
+            e.stopPropagation();
+            this.toggle();
         });
 
         this.startMenuBody?.addEventListener("scroll", () => {
@@ -135,12 +136,21 @@ export class StartMenu {
         }
     }
 
+    toggle() {
+        if (!this.isOpen()) {
+            this.open();
+        } else {
+            this.close();
+        }
+    }
+
     open() {
         if (!this.startMenu) return;
         blurAllWindows();
         this.renderRecentDocumentsMenu();
         this.startMenu.classList.add("show");
         this.startButton?.classList.add("active");
+        this.startButton?.setAttribute("aria-expanded", "true");
         this.startMenu.style.zIndex = nextZIndex();
         if (this.startMenuBody) this.startMenuBody.scrollTop = 0;
     }
@@ -150,11 +160,13 @@ export class StartMenu {
         this.closeOtherSubmenus(null);
         this.startMenu?.classList.remove("show");
         this.startButton?.classList.remove("active");
+        this.startButton?.setAttribute("aria-expanded", "false");
     }
 
     createSubmenuEntry(labelText, iconSrc, tooltip, onClick) {
-        const item = document.createElement("div");
-        item.className = "start-submenu-item";
+        const item = document.createElement("button");
+        item.type = "button";
+        item.className = "xp-reset-btn start-submenu-item";
         if (tooltip) item.title = tooltip;
 
         const icon = document.createElement("img");

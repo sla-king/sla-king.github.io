@@ -322,8 +322,9 @@ class MediaPlayerApp extends XPWindow {
         if (!this.playlistEl) return;
         this.playlistEl.textContent = "";
         for (const track of this.playlistTracks) {
-            const item = document.createElement("div");
-            item.className = "wmp-playlist-item";
+            const item = document.createElement("button");
+            item.type = "button";
+            item.className = "xp-reset-btn wmp-playlist-item";
             if (this.currentTrack && track.pathString.toLowerCase() === this.currentTrack.pathString.toLowerCase()) {
                 item.classList.add("active");
             }
