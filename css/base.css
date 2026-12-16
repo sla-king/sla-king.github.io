@@ -1,6 +1,6 @@
 :root {
     color-scheme: light;
-    --taskbar-h: 30px; /* gradients will break if this changes */
+    --taskbar-h: 30px;
     --desktop-h: calc(100dvh - var(--taskbar-h));
 
     --xp-font: 'Tahoma', sans-serif;
