@@ -134,13 +134,14 @@ export class ExplorerSidebar {
         for (const entry of entries) {
             const itemKey = `${parentKey}/${entry.kind}:${entry.label}`;
             const isSelected = this.selectedFavoriteKey === itemKey;
+            const expanded = entry.kind === "folder" && this.expandedFavoriteFolders.has(itemKey);
 
             const btn = document.createElement("button");
             btn.type = "button";
-            btn.className = isSelected ? "explorer-fav-item is-selected" : "explorer-fav-item";
+            btn.className = isSelected ? "xp-reset-btn explorer-fav-item is-selected" : "xp-reset-btn explorer-fav-item";
             btn.setAttribute("role", "treeitem");
             btn.setAttribute("aria-selected", isSelected ? "true" : "false");
-            btn.style.paddingLeft = `${4 + depth * 14}px`;
+            btn.style.paddingLeft = `${(depth > 0 || expanded ? 5 : 6) + depth * 19}px`;
             btn.title = entry.label;
 
             const icon = document.createElement("img");
@@ -155,7 +156,6 @@ export class ExplorerSidebar {
             btn.append(icon, label);
 
             if (entry.kind === "folder") {
-                const expanded = this.expandedFavoriteFolders.has(itemKey);
                 btn.setAttribute("aria-expanded", expanded ? "true" : "false");
                 btn.addEventListener("click", () => {
                     this.selectedFavoriteKey = itemKey;

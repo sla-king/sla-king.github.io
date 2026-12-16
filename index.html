@@ -60,7 +60,7 @@
                 <div class="explorer-toolbar">
                     <div class="explorer-split-btn">
                         <button class="explorer-nav-btn explorer-back-btn" type="button" title="Back" disabled>
-                            <img src="assets/explorer/back.png" class="explorer-nav-icon" alt="">
+                            <span class="explorer-nav-icon is-nav-back" aria-hidden="true"></span>
                             <span>Back</span>
                         </button>
                         <button class="explorer-nav-btn explorer-split-arrow explorer-back-menu-btn" type="button" aria-label="Back history" aria-expanded="false" disabled>▾</button>
@@ -68,34 +68,34 @@
                     </div>
                     <div class="explorer-split-btn">
                         <button class="explorer-nav-btn explorer-forward-btn" type="button" aria-label="Forward" title="Forward" disabled>
-                            <img src="assets/explorer/forward.png" class="explorer-nav-icon" alt="">
+                            <span class="explorer-nav-icon is-nav-forward" aria-hidden="true"></span>
                         </button>
                         <button class="explorer-nav-btn explorer-split-arrow explorer-forward-menu-btn" type="button" aria-label="Forward history" aria-expanded="false" disabled>▾</button>
                         <div class="explorer-history-menu explorer-forward-menu" hidden></div>
                     </div>
                     <button class="explorer-nav-btn explorer-up-btn" type="button" aria-label="Up" title="Up">
-                        <img src="assets/explorer/up.png" class="explorer-nav-icon" alt="">
+                        <span class="explorer-nav-icon is-nav-up" aria-hidden="true"></span>
                     </button>
                     <button class="explorer-nav-btn explorer-stop-btn" type="button" aria-label="Stop" title="Stop" hidden>
-                        <img src="assets/explorer/stop.png" class="explorer-nav-icon" alt="">
+                        <span class="explorer-nav-icon is-nav-stop" aria-hidden="true"></span>
                     </button>
                     <button class="explorer-nav-btn explorer-refresh-btn" type="button" aria-label="Refresh" title="Refresh" hidden>
-                        <img src="assets/explorer/refresh.png" class="explorer-nav-icon" alt="">
+                        <span class="explorer-nav-icon is-nav-refresh" aria-hidden="true"></span>
                     </button>
                     <button class="explorer-nav-btn explorer-home-btn" type="button" aria-label="Home" title="Home" hidden>
-                        <img src="assets/explorer/home.png" class="explorer-nav-icon" alt="">
+                        <span class="explorer-nav-icon is-nav-home" aria-hidden="true"></span>
                     </button>
                     <span class="explorer-toolbar-sep" aria-hidden="true"></span>
                     <button class="explorer-nav-btn explorer-search-btn" type="button" aria-label="Search" title="Search" disabled>
-                        <img src="assets/explorer/search.png" class="explorer-nav-icon" alt="">
+                        <span class="explorer-nav-icon is-nav-search" aria-hidden="true"></span>
                         <span>Search</span>
                     </button>
                     <button class="explorer-nav-btn explorer-favorites-btn" type="button" aria-label="Favorites" title="Favorites" aria-pressed="false" hidden>
-                        <img src="assets/explorer/favorites.png" class="explorer-nav-icon" alt="">
+                        <span class="explorer-nav-icon is-nav-favorites" aria-hidden="true"></span>
                         <span>Favorites</span>
                     </button>
                     <button class="explorer-nav-btn explorer-folders-btn" type="button" aria-label="Folders" title="Folders" aria-pressed="false" hidden>
-                        <img src="assets/explorer/folders.png" class="explorer-nav-icon" alt="">
+                        <span class="explorer-nav-icon is-nav-folders" aria-hidden="true"></span>
                         <span>Folders</span>
                     </button>
                 </div>
@@ -109,7 +109,7 @@
                         <div class="explorer-address-menu" hidden></div>
                     </div>
                     <button class="explorer-go-btn" type="button">
-                        <img src="assets/explorer/go.png" class="xp-go-icon" alt="">
+                        <span class="xp-go-icon" aria-hidden="true"></span>
                         <span>Go</span>
                     </button>
                 </div>
@@ -120,11 +120,11 @@
                             <button class="explorer-sidebar-close" type="button" aria-label="Close" title="Close">&times;</button>
                         </div>
                         <div class="explorer-favorites-actions">
-                            <button type="button" disabled>
+                            <button class="xp-reset-btn" type="button" disabled>
                                 <img src="assets/explorer/add_favorites.png" class="explorer-favorites-action-icon" alt="">
                                 <span>Add...</span>
                             </button>
-                            <button type="button" disabled>
+                            <button class="xp-reset-btn" type="button" disabled>
                                 <img src="assets/explorer/organize_favorites.png" class="explorer-favorites-action-icon" alt="">
                                 <span>Organize...</span>
                             </button>
@@ -686,24 +686,24 @@
             </div>
             <div class="start-menu-right">
                 <button type="button" class="xp-reset-btn menu-item right-item" data-action="documents">
-                    <img src="assets/shell/folder_documents.png" class="menu-icon" alt="">
+                    <img src="assets/shell/folder_documents_24.png" class="menu-icon" alt="">
                     <span class="menu-item-title">My Documents</span>
                 </button>
                 <button type="button" class="xp-reset-btn menu-item right-item menu-item-has-submenu" data-action="recent-documents">
-                    <img src="assets/shell/recent_documents.png" class="menu-icon" alt="">
+                    <img src="assets/shell/recent_documents_24.png" class="menu-icon" alt="">
                     <span class="menu-item-title">My Recent Documents</span>
                     <span class="menu-submenu-arrow" aria-hidden="true">&#9654;</span>
                 </button>
                 <button type="button" class="xp-reset-btn menu-item right-item" data-action="pictures">
-                    <img src="assets/shell/folder_pictures.png" class="menu-icon" alt="">
+                    <img src="assets/shell/folder_pictures_24.png" class="menu-icon" alt="">
                     <span class="menu-item-title">My Pictures</span>
                 </button>
                 <button type="button" class="xp-reset-btn menu-item right-item" data-action="music">
-                    <img src="assets/shell/folder_music.png" class="menu-icon" alt="">
+                    <img src="assets/shell/folder_music_24.png" class="menu-icon" alt="">
                     <span class="menu-item-title">My Music</span>
                 </button>
                 <button type="button" class="xp-reset-btn menu-item right-item" data-action="computer">
-                    <img src="assets/shell/my_computer.png" class="menu-icon" alt="">
+                    <img src="assets/shell/my_computer_24.png" class="menu-icon" alt="">
                     <span class="menu-item-title">My Computer</span>
                 </button>
                 <div class="start-menu-divider" role="separator"></div>
