@@ -10,8 +10,15 @@ import {
     parseUrlFileContent
 } from './filesystem.js';
 
-const DEFAULT_RECENT_DOCUMENTS = ["experience.txt", "about_me.txt"];
-const MAX_RECENT_DOCUMENTS = 15;
+const DEFAULT_RECENT_DOCUMENTS = [[...HOME_PATH, "Favorites", "sla-king's homepage.url"]];
+const MAX_RECENT_DOCUMENTS = 10;
+
+function getRecentDocumentIcon(filename) {
+    if (isAudioFile(filename)) return "assets/shell/file_audio_16.png";
+    if (isImageFile(filename)) return "assets/shell/file_image_16.png";
+    if (isUrlFile(filename)) return "assets/shell/file_url_16.png";
+    return "assets/shell/file_text_16.png";
+}
 
 export const EXTERNAL_LINKS = {
     email: {
@@ -166,7 +173,12 @@ export function createLauncher({ openLink, apps = {}, playMenuSound } = {}) {
         return action ? dispatchCatalogAction(action) : false;
     }
 
-    function recordRecentDocument(filename, content, filePath) {
+    function recordRecentDocument(
+        filename,
+        content,
+        filePath,
+        { targetPath = null, icon = getRecentDocumentIcon(filename) } = {}
+    ) {
         const key = (filePath || filename).toLowerCase();
         const existingIdx = recentDocuments.findIndex((doc) => doc.key === key);
         if (existingIdx !== -1) {
@@ -176,8 +188,10 @@ export function createLauncher({ openLink, apps = {}, playMenuSound } = {}) {
             key,
             filename,
             displayName: filename.replace(/\.[^/.]+$/, ""),
+            icon,
             content: content || "",
-            filePath: filePath || filename
+            filePath: filePath || filename,
+            pathParts: Array.isArray(targetPath) ? [...targetPath] : null
         });
         if (recentDocuments.length > MAX_RECENT_DOCUMENTS) {
             recentDocuments.length = MAX_RECENT_DOCUMENTS;
@@ -185,7 +199,7 @@ export function createLauncher({ openLink, apps = {}, playMenuSound } = {}) {
     }
 
     function openTextDocument(filename, content, filePath = filename) {
-        recordRecentDocument(filename, content, filePath);
+        recordRecentDocument(filename, content, filePath, { icon: "assets/shell/file_text_16.png" });
         return apps.openNotepad?.(filename, content, filePath) ?? null;
     }
 
@@ -197,12 +211,17 @@ export function createLauncher({ openLink, apps = {}, playMenuSound } = {}) {
         const fullPath = getPathString(targetPath);
 
         if (isAudioFile(fileName)) {
+            recordRecentDocument(fileName, node.content, fullPath, { targetPath });
             apps.openMediaPlayer?.({ trackPath: fullPath, autoplay });
         } else if (isImageFile(fileName)) {
+            recordRecentDocument(fileName, node.content, fullPath, { targetPath });
             apps.openPictureViewer?.({ imagePath: fullPath });
         } else if (isUrlFile(fileName)) {
             const url = parseUrlFileContent(node.content);
-            if (url) apps.openWebExplorer?.({ url });
+            if (url) {
+                recordRecentDocument(fileName, node.content, fullPath, { targetPath });
+                apps.openWebExplorer?.({ url });
+            }
         } else if (isExecutableFile(fileName)) {
             return openExecutable(fileName);
         } else {
@@ -217,11 +236,11 @@ export function createLauncher({ openLink, apps = {}, playMenuSound } = {}) {
 
     function resetRecentDocuments() {
         recentDocuments.length = 0;
-        for (const filename of DEFAULT_RECENT_DOCUMENTS) {
-            const pathParts = [...HOME_PATH, "My Documents", filename];
+        for (const pathParts of DEFAULT_RECENT_DOCUMENTS) {
             const node = getNode(pathParts);
             if (isFileNode(node)) {
-                recordRecentDocument(filename, node.content, getPathString(pathParts));
+                const filename = pathParts[pathParts.length - 1];
+                recordRecentDocument(filename, node.content, getPathString(pathParts), { targetPath: pathParts });
             }
         }
     }
@@ -229,6 +248,9 @@ export function createLauncher({ openLink, apps = {}, playMenuSound } = {}) {
     function openRecentDocument(doc) {
         if (!doc) return null;
         playMenuSound?.();
+        if (doc.pathParts) {
+            return openFileNode(doc.pathParts);
+        }
         return openTextDocument(doc.filename, doc.content, doc.filePath);
     }
 

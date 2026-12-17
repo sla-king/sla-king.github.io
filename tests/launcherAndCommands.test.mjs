@@ -70,13 +70,14 @@ test('Launcher dispatches files by type and resets recent documents per session'
     });
 
     assert.deepEqual(
-        launcher.getRecentDocuments().map((d) => d.filename),
-        ['about_me.txt', 'experience.txt']
+        launcher.getRecentDocuments().map((d) => ({ filename: d.filename, icon: d.icon })),
+        [{ filename: "sla-king's homepage.url", icon: 'assets/shell/file_url_16.png' }]
     );
 
     const textPath = [...HOME_PATH, 'My Documents', 'resume_note.txt'];
     launcher.openTextDocument('resume_note.txt', 'hello', getPathString(textPath));
     assert.equal(launcher.getRecentDocuments()[0].filename, 'resume_note.txt');
+    assert.equal(launcher.getRecentDocuments()[0].icon, 'assets/shell/file_text_16.png');
     assert.equal(calls.at(-1).name, 'openNotepad');
 
     const audioPath = [...HOME_PATH, 'My Documents', 'My Music', 'Show - Ado.mp3'];
@@ -85,6 +86,8 @@ test('Launcher dispatches files by type and resets recent documents per session'
         name: 'openMediaPlayer',
         args: [{ trackPath: getPathString(audioPath), autoplay: false }]
     });
+    assert.equal(launcher.getRecentDocuments()[0].filename, 'Show - Ado.mp3');
+    assert.equal(launcher.getRecentDocuments()[0].icon, 'assets/shell/file_audio_16.png');
 
     const picPath = [...HOME_PATH, 'My Documents', 'My Pictures', 'profile_picture.png'];
     assert.equal(launcher.openFileNode(picPath), true);
@@ -92,14 +95,19 @@ test('Launcher dispatches files by type and resets recent documents per session'
         name: 'openPictureViewer',
         args: [{ imagePath: getPathString(picPath) }]
     });
+    assert.equal(launcher.getRecentDocuments()[0].filename, 'profile_picture.png');
+    assert.equal(launcher.getRecentDocuments()[0].icon, 'assets/shell/file_image_16.png');
 
-    const urlPath = [...HOME_PATH, 'Favorites', "sla-king's homepage.url"];
+    const urlPath = [...HOME_PATH, 'Favorites', 'Links', 'Terminal2Shell.url'];
     assert.equal(launcher.openFileNode(urlPath), true);
     assert.deepEqual(calls.at(-1), {
         name: 'openWebExplorer',
-        args: [{ url: 'https://sla-king.github.io/home' }]
+        args: [{ url: 'https://terminal2shell.com' }]
     });
+    assert.equal(launcher.getRecentDocuments()[0].filename, 'Terminal2Shell.url');
+    assert.equal(launcher.getRecentDocuments()[0].icon, 'assets/shell/file_url_16.png');
 
+    const recentBeforeExe = launcher.getRecentDocuments().map((d) => d.filename);
     assert.equal(launcher.openFileNode(['C:', 'Program Files', 'Internet Explorer', 'iexplore.exe']), true);
     assert.equal(calls.at(-1).name, 'openWebExplorer');
     assert.equal(launcher.openFileNode(['C:', 'Program Files', 'Windows Media Player', 'wmplayer.exe']), true);
@@ -111,10 +119,20 @@ test('Launcher dispatches files by type and resets recent documents per session'
     assert.equal(launcher.openFileNode(['C:', 'Program Files', 'Outlook Express', 'msimn.exe']), true);
     assert.deepEqual(linkCalls, ['email']);
     assert.equal(sounds, 0);
+    assert.deepEqual(launcher.getRecentDocuments().map((d) => d.filename), recentBeforeExe);
 
     const prevDocsCount = calls.length;
-    launcher.openRecentDocument(launcher.getRecentDocuments().at(-1));
+    const homepageRecent = launcher.getRecentDocuments().find((d) => d.filename === "sla-king's homepage.url");
+    launcher.openRecentDocument(homepageRecent);
     assert.equal(calls.length, prevDocsCount + 1);
+    assert.deepEqual(calls.at(-1), {
+        name: 'openWebExplorer',
+        args: [{ url: 'https://sla-king.github.io/home' }]
+    });
+    assert.equal(launcher.getRecentDocuments()[0].filename, "sla-king's homepage.url");
+
+    const textRecent = launcher.getRecentDocuments().find((d) => d.filename === 'resume_note.txt');
+    launcher.openRecentDocument(textRecent);
     assert.equal(calls.at(-1).name, 'openNotepad');
 
     assert.equal(launcher.openFileNode(['C:', 'nonexistent.txt']), false);
@@ -122,12 +140,12 @@ test('Launcher dispatches files by type and resets recent documents per session'
     for (let i = 0; i < 20; i++) {
         launcher.recordRecentDocument(`doc${i}.txt`, '', `C:\\doc${i}.txt`);
     }
-    assert.equal(launcher.getRecentDocuments().length, 15);
+    assert.equal(launcher.getRecentDocuments().length, 10);
 
     launcher.resetRecentDocuments();
     assert.deepEqual(
         launcher.getRecentDocuments().map((d) => d.filename),
-        ['about_me.txt', 'experience.txt']
+        ["sla-king's homepage.url"]
     );
 });
 
@@ -162,15 +180,15 @@ test('CommandInterpreter executes VFS commands, launch adapters, and completions
     assert.equal(interpreter.execute('cd "My Documents"', context), true);
     assert.deepEqual(cwd, [...HOME_PATH, 'My Documents']);
 
-    assert.equal(interpreter.execute('type experience.txt', context), true);
+    assert.equal(interpreter.execute('type "..\\Favorites\\sla-king\'s homepage.url"', context), true);
     assert.ok(printed.some((line) => line.length > 0));
 
     assert.equal(interpreter.execute('start iexplore', context), true);
     assert.deepEqual(calls.at(-1), { name: 'openWebExplorer', args: [] });
 
-    assert.equal(interpreter.execute('notepad about_me.txt', context), true);
+    assert.equal(interpreter.execute('notepad C:\\AUTOEXEC.BAT', context), true);
     assert.equal(calls.at(-1).name, 'openNotepad');
-    assert.equal(launcher.getRecentDocuments()[0].filename, 'about_me.txt');
+    assert.equal(launcher.getRecentDocuments()[0].filename, 'AUTOEXEC.BAT');
 
     assert.equal(interpreter.execute('explorer "My Music"', context), true);
     assert.deepEqual(calls.at(-1), {

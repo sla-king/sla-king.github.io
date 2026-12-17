@@ -1,5 +1,3 @@
-import { aboutMeTxt, experienceTxt } from './texts.js';
-
 export const HOME_PATH = ["C:", "Documents and Settings", "sla-king"];
 export const DEFAULT_FILE_DATE = "11/01/2026  11:39 PM";
 
@@ -93,7 +91,8 @@ const fs = {
                 "Desktop": {},
                 "Favorites": {
                     "Links": {
-                        "Regrets of the Dying - Bronnie Ware.url": file("https://bronnieware.com/blog/regrets-of-the-dying", "11/27/2026  01:49 PM"),
+                        "Regrets of the Dying.url": file("https://bronnieware.com/blog/regrets-of-the-dying", "11/27/2026  01:49 PM"),
+                        "Terminal2Shell.url": file("https://terminal2shell.com", "12/16/2026  03:03 PM"),
                     },
                     "sla-king's homepage.url": file("https://sla-king.github.io/home", "11/28/2026  07:38 PM"),
                 },
@@ -113,8 +112,6 @@ const fs = {
                     "My Pictures": {
                         "profile_picture.png": file("assets/images/profile_picture.png", "11/27/2026  09:51 AM", 7975),
                     },
-                    "about_me.txt": file(aboutMeTxt, "11/26/2026  07:24 PM"),
-                    "experience.txt": file(experienceTxt, "11/15/2026  04:22 PM"),
                 }
             }
         },

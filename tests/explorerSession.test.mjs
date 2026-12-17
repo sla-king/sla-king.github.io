@@ -3,7 +3,14 @@ import assert from 'node:assert/strict';
 
 import { ExplorerSession, DEFAULT_FOLDER_PATH } from '../js/apps/explorerSession.js';
 import { HOME_PATH } from '../js/filesystem.js';
-import { BRONNIE_PAGE_SRC, BRONNIE_URL, HOME_PAGE_SRC, HOME_URL } from '../js/webRoutes.js';
+import {
+    BRONNIE_PAGE_SRC,
+    BRONNIE_URL,
+    HOME_PAGE_SRC,
+    HOME_URL,
+    TERMINAL2SHELL_PAGE_SRC,
+    TERMINAL2SHELL_URL
+} from '../js/webRoutes.js';
 
 test('ExplorerSession builds folder, computer, and web snapshots with status bar counts', () => {
     const session = new ExplorerSession();
@@ -14,7 +21,7 @@ test('ExplorerSession builds folder, computer, and web snapshots with status bar
     assert.equal(docsRes.snapshot.mode, 'folder');
     assert.equal(docsRes.snapshot.title, 'My Documents');
     assert.equal(docsRes.snapshot.addressValue, 'C:\\Documents and Settings\\sla-king\\My Documents');
-    assert.ok(docsRes.snapshot.folderItems.length >= 4);
+    assert.deepEqual(docsRes.snapshot.folderItems.map((item) => item.label), ['My Music', 'My Pictures']);
     assert.match(docsRes.snapshot.statusBar.bytesText, /bytes$/);
 
     const compRes = session.openComputer({ notify: true });
@@ -121,6 +128,7 @@ test('ExplorerSession tracks history, up navigation, jumpToHistory, and Favorite
     assert.equal(favorites[0].kind, 'folder');
     assert.equal(favorites[0].label, 'Links');
     assert.ok(favorites[0].children.some((item) => item.url === BRONNIE_URL));
+    assert.ok(favorites[0].children.some((item) => item.url === TERMINAL2SHELL_URL));
     assert.equal(favorites[1].kind, 'url');
 
     const foldersTree = session.getFoldersTree();
@@ -162,11 +170,11 @@ test('ExplorerSession resolves address bar inputs, web URLs, files, errors, and 
     const missingPath = session.navigateFromAddress('does_not_exist');
     assert.deepEqual(missingPath.effect, { type: 'address-error', target: 'does_not_exist' });
 
-    const openDoc = session.navigateFromAddress('about_me.txt');
+    const openDoc = session.navigateFromAddress('My Pictures\\profile_picture.png');
     assert.equal(openDoc.changed, false);
     assert.equal(openDoc.snapshot, null);
     assert.equal(openDoc.effect.type, 'open-file');
-    assert.deepEqual(openDoc.effect.path, [...DEFAULT_FOLDER_PATH, 'about_me.txt']);
+    assert.deepEqual(openDoc.effect.path, [...DEFAULT_FOLDER_PATH, 'My Pictures', 'profile_picture.png']);
     assert.equal(session.mode, 'folder');
 
     assert.deepEqual(session.getAutoCompleteMatches('c:'), ['C:\\']);
@@ -183,6 +191,12 @@ test('ExplorerSession resolves address bar inputs, web URLs, files, errors, and 
     assert.equal(toWeb.sound, 'navigate');
     assert.equal(toWeb.snapshot.mode, 'web');
     assert.equal(toWeb.snapshot.web.frameSrc, BRONNIE_PAGE_SRC);
+
+    const toT2S = session.navigateFromAddress('terminal2shell.com');
+    assert.equal(toT2S.sound, 'navigate');
+    assert.equal(toT2S.snapshot.mode, 'web');
+    assert.equal(toT2S.snapshot.web.url, TERMINAL2SHELL_URL);
+    assert.equal(toT2S.snapshot.web.frameSrc, TERMINAL2SHELL_PAGE_SRC);
 
     const toMyDocs = session.navigateFromAddress('my documents');
     assert.equal(toMyDocs.snapshot.mode, 'folder');

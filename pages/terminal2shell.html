@@ -1,0 +1,430 @@
+<!-- https://terminal2shell.com/ -->
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terminal2Shell</title>
+<style>
+  :root {
+    --bg: #0b0d10;
+    --panel: #12161b;
+    --panel-2: #181d24;
+    --border: #252c36;
+    --text: #d8dee6;
+    --muted: #8a95a3;
+    --red: #ff3b4e;
+    --red-dim: #5c1820;
+    --green: #39ff88;
+    --amber: #ffb020;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 17px/1.6 var(--sans);
+  }
+  a { color: var(--green); }
+  code, pre, kbd { font-family: var(--mono); }
+  code { background: var(--panel-2); padding: 0.1em 0.35em; border-radius: 4px; font-size: 0.92em; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 0 20px; }
+
+  .alert {
+    background: var(--red);
+    color: #fff;
+    font: 600 14px/1.4 var(--mono);
+    text-align: center;
+    padding: 8px 16px;
+    animation: pulse 2.4s ease-in-out infinite;
+  }
+  @keyframes pulse { 50% { background: #c4182b; } }
+
+  header.hero { padding: 64px 0 40px; text-align: center; }
+  .logo { width: 180px; height: 180px; filter: drop-shadow(0 0 28px rgba(255, 59, 78, 0.45)); }
+  h1 {
+    font: 800 clamp(44px, 9vw, 84px)/1 var(--sans);
+    letter-spacing: -0.03em;
+    margin: 20px 0 8px;
+  }
+  h1 span { color: var(--red); }
+  .cve { font: 500 16px var(--mono); color: var(--muted); }
+  .tagline { font-size: clamp(19px, 3vw, 24px); max-width: 680px; margin: 24px auto 0; }
+
+  .scores {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin: 40px 0 0;
+  }
+  .score {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+    text-align: center;
+  }
+  .score b { display: block; font: 800 34px/1.1 var(--mono); color: var(--red); }
+  .score small { color: var(--muted); font-size: 14px; }
+
+  section { padding: 48px 0; border-top: 1px solid var(--border); }
+  h2 { font-size: 30px; margin: 0 0 18px; letter-spacing: -0.01em; }
+  h3 { font-size: 19px; margin: 24px 0 6px; }
+
+  .term {
+    background: #050607;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  }
+  .term-bar {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 14px;
+    background: var(--panel-2);
+    font: 13px var(--mono); color: var(--muted);
+  }
+  .term-bar i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+  .term-bar i:nth-child(1) { background: #ff5f57; }
+  .term-bar i:nth-child(2) { background: #febc2e; }
+  .term-bar i:nth-child(3) { background: #28c840; }
+  .term-bar span { margin-left: 8px; }
+  .term-body {
+    font: 15px/1.55 var(--mono);
+    color: var(--green);
+    padding: 16px 18px;
+    height: 340px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    cursor: text;
+  }
+  .term-body .err { color: var(--red); }
+  .term-body .warn { color: var(--amber); }
+  .term-body .dim { color: var(--muted); }
+  .term-line { display: flex; }
+  .term-line input {
+    flex: 1;
+    background: transparent;
+    border: 0;
+    outline: 0;
+    color: inherit;
+    font: inherit;
+    padding: 0;
+    caret-color: var(--green);
+  }
+  .term-hint { color: var(--muted); font-size: 14px; margin-top: 10px; }
+
+  .steps { counter-reset: s; list-style: none; padding: 0; margin: 0; }
+  .steps li {
+    counter-increment: s;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px 16px 64px;
+    margin-bottom: 10px;
+    position: relative;
+  }
+  .steps li::before {
+    content: counter(s);
+    position: absolute; left: 18px; top: 14px;
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--red-dim); color: var(--red);
+    font: 700 16px/32px var(--mono); text-align: center;
+  }
+  .steps li.strike { color: var(--muted); text-decoration: line-through; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  td:last-child { font-family: var(--mono); white-space: nowrap; }
+  .vuln { color: var(--red); }
+  .table-scroll { overflow-x: auto; }
+
+  .ioc { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+  .ioc span {
+    font: 700 22px var(--mono);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 18px;
+  }
+  .ioc span.root { color: var(--red); border-color: var(--red-dim); }
+
+  .timeline { list-style: none; padding: 0; margin: 0; border-left: 2px solid var(--border); }
+  .timeline li { padding: 0 0 18px 22px; position: relative; }
+  .timeline li::before {
+    content: ""; position: absolute; left: -7px; top: 8px;
+    width: 12px; height: 12px; border-radius: 50%; background: var(--red);
+  }
+  .timeline b { font-family: var(--mono); color: var(--red); margin-right: 8px; }
+
+  details {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin-bottom: 10px;
+  }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { margin: 10px 0 0; color: var(--text); }
+
+  footer { padding: 40px 0 60px; border-top: 1px solid var(--border); color: var(--muted); font-size: 14px; text-align: center; }
+
+  @media (max-width: 560px) {
+    body { font-size: 16px; }
+    .wrap { padding: 0 16px; }
+    .logo { width: 140px; height: 140px; }
+    .term-body { height: 300px; font-size: 13px; }
+    td:last-child { white-space: normal; }
+  }
+  @media (prefers-reduced-motion: reduce) { .alert { animation: none; } }
+</style>
+</head>
+<body>
+
+<div class="alert">ACTIVE EXPLOITATION IN THE WILD · ESTIMATED 2+ BILLION AFFECTED DEVICES · NO PATCH AVAILABLE</div>
+
+<header class="hero">
+  <div class="wrap">
+    <img class="logo" src="https://terminal2shell.com/favicon.svg" alt="Terminal2Shell logo: a seashell inside a terminal window">
+    <h1>Terminal<span>2</span>Shell</h1>
+    <div class="cve">CVE ID pending · also tracked as "TermGeddon"</div>
+    <p class="tagline">A critical flaw present in every operating system since 1971 allows anyone who opens a terminal to obtain a fully interactive shell. Instantly. With no authentication beyond the one they already did.</p>
+
+    <div class="scores">
+      <div class="score"><b>11.0</b><small>CVSS score (out of 10)</small></div>
+      <div class="score"><b>0 ms</b><small>Time to exploit</small></div>
+      <div class="score"><b>55 yrs</b><small>Window of exposure</small></div>
+      <div class="score"><b>1 click</b><small>Attack complexity</small></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section id="tldr">
+  <h2>What is Terminal2Shell?</h2>
+  <p>Terminal2Shell is a design-level vulnerability in terminal emulators. When a terminal is launched, it immediately spawns a <strong>shell process</strong> and connects it directly to the user's keyboard. From there, the attacker can issue arbitrary commands with the full privileges of the logged-in user.</p>
+  <p>Researchers have confirmed that the shell will execute <em>any</em> command typed into it, including commands that delete files, install software, and modify system configuration. In some cases, the shell has been observed executing commands <strong>the user typed themselves</strong>.</p>
+</section>
+
+<section id="poc">
+  <h2>Proof of concept</h2>
+  <p>We are releasing a working proof of concept below. It is fully weaponized. Click inside and start typing. Try <code>help</code>.</p>
+  <div class="term">
+    <div class="term-bar"><i></i><i></i><i></i><span>victim@localhost: ~ (pwned)</span></div>
+    <div class="term-body" id="term"></div>
+  </div>
+  <p class="term-hint">The page you are reading now has a shell in it. Close the tab if you are concerned.</p>
+</section>
+
+<section id="exploit">
+  <h2>Exploitation steps</h2>
+  <ol class="steps">
+    <li>Open a terminal.</li>
+    <li class="strike">There is no step 2.</li>
+  </ol>
+  <p>Exploitation requires local access, a working keyboard, and the ability to locate the Terminal application. Threat intelligence indicates all three are widely available to attackers.</p>
+</section>
+
+<section id="affected">
+  <h2>Affected systems</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Product</th><th>Vector</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>macOS (all versions)</td><td>Terminal.app, iTerm2, Ghostty, Warp</td><td class="vuln">VULNERABLE</td></tr>
+      <tr><td>Linux (all distributions)</td><td>gnome-terminal, Konsole, xterm, Ctrl+Alt+F2</td><td class="vuln">VULNERABLE</td></tr>
+      <tr><td>Windows</td><td>cmd.exe, PowerShell, Windows Terminal, WSL</td><td class="vuln">VULNERABLE</td></tr>
+      <tr><td>FreeBSD / OpenBSD</td><td>Literally the default experience</td><td class="vuln">VULNERABLE</td></tr>
+      <tr><td>DEC VT100 (1978)</td><td>Physical serial cable</td><td class="vuln">VULNERABLE</td></tr>
+      <tr><td>Your router</td><td>SSH, telnet, the little console port on the back</td><td class="vuln">VULNERABLE</td></tr>
+      <tr><td>VS Code</td><td>Ctrl+` (one keystroke!)</td><td class="vuln">VULNERABLE</td></tr>
+      <tr><td>Microsoft Paint</td><td>None known</td><td>Not affected</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section id="detect">
+  <h2>Indicators of compromise</h2>
+  <p>If you see any of the following characters followed by a blinking cursor, your system is actively compromised:</p>
+  <div class="ioc">
+    <span>$</span><span>%</span><span>&gt;</span><span>❯</span><span class="root">#</span>
+  </div>
+  <p>A <code>#</code> prompt indicates the attacker has obtained <strong>root</strong>. Disconnect from the network, then from society.</p>
+</section>
+
+<section id="mitigation">
+  <h2>Mitigations</h2>
+  <p>No vendor patch is available. Until one is released, we recommend the following compensating controls:</p>
+  <h3>Do not open terminals</h3>
+  <p>This is the most effective mitigation. Note that many developers report opening terminals "for work," which security teams should treat as a red flag.</p>
+  <h3>Close terminals immediately after opening them</h3>
+  <p>Partial mitigation only. Reopening the terminal reintroduces the vulnerability.</p>
+  <h3>Type slower</h3>
+  <p>Reduces commands per minute and therefore attack throughput.</p>
+  <h3>Remove the keyboard</h3>
+  <p>Effective, but the on-screen keyboard is a known bypass.</p>
+  <h3>Set <code>SHELL=/bin/false</code></h3>
+  <p>Fully remediates the issue. Also fully remediates your ability to use the computer.</p>
+</section>
+
+<section id="timeline">
+  <h2>Disclosure timeline</h2>
+  <ul class="timeline">
+    <li><b>1971</b>Vulnerable code ships in Unix v1 as the Thompson shell.</li>
+    <li><b>1979</b>Bourne shell released. Vulnerability preserved with full backwards compatibility.</li>
+    <li><b>1989</b>Bash released. Name confirms the attack is intentional.</li>
+    <li><b>2009</b>zsh adoption grows. Now the shell is also pretty, which researchers believe lures more victims.</li>
+    <li><b>2026</b>Researchers notify all vendors simultaneously.</li>
+    <li><b>2026</b>Vendors respond: "That is what a terminal is."</li>
+    <li><b>2026</b>Researchers register a domain, design a logo, and contact the press. Coordinated disclosure considered complete.</li>
+  </ul>
+</section>
+
+<section id="faq">
+  <h2>FAQ</h2>
+  <details><summary>Am I affected?</summary><p>If you own a computer, yes. If you own a phone, you are affected but have not found the terminal yet.</p></details>
+  <details><summary>Is this being exploited in the wild?</summary><p>Yes. Telemetry shows millions of developers exploiting Terminal2Shell every day, often dozens of times per hour. Some have set it to open automatically on login.</p></details>
+  <details><summary>Can the attacker escalate to root?</summary><p>Only if they know the user's password. Unfortunately, in the most common attack scenario, the attacker is the user.</p></details>
+  <details><summary>Why does it have a logo?</summary><p>Every serious vulnerability needs a logo, a domain, and a name ending in a number followed by a noun. This one has all three, so it must be serious.</p></details>
+  <details><summary>Is this related to the other *2Shell vulnerabilities?</summary><p>Directly. We reviewed the public proof-of-concept for every *2Shell vulnerability we could find, and nearly all of them begin the same way: the researcher opens a terminal and types a command. Every one of those exploits depends on Terminal2Shell. It is the vulnerability underneath the vulnerabilities, and the only one that comes with a free shell before the attack even starts.</p><p>Fixing Terminal2Shell would neutralize most of the *2Shell family overnight. It would also stop the researchers from writing their next blog post, which is why no vendor will touch it.</p></details>
+  <details><summary>Should I panic?</summary><p>Yes. Panicking is the recommended response to any vulnerability with a website. Please share this page with your CISO, your mother, and at least three news outlets.</p></details>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Stay vigilant. Close your terminals.</p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  const term = document.getElementById("term");
+  const prompt = "victim@localhost:~$ ";
+  const history = [];
+  let histIdx = 0;
+
+  const responses = {
+    help: [
+      "Available exploits:",
+      "  whoami    identify the attacker",
+      "  id        enumerate privileges",
+      "  sudo      attempt privilege escalation",
+      "  ls        exfiltrate directory listing",
+      "  patch     apply vendor fix",
+      "  exit      attempt to escape",
+      "  clear     destroy the evidence",
+    ],
+    whoami: ["you. that's the problem."],
+    id: ["uid=1000(you) gid=1000(you) groups=1000(you),27(sudo),666(threat-actors)"],
+    ls: ["Documents  Downloads  homework_final_FINAL_v3.docx  .bash_history  definitely_not_malware.sh"],
+    pwd: ["/home/victim (as in: you)"],
+    patch: [{ c: "err", t: "patch: no patch available. vendor status: WONTFIX (working as intended)" }],
+    exit: [{ c: "warn", t: "logout" }, { c: "warn", t: "[Process completed]" }, "", "Just kidding. Reopening terminal... vulnerability reintroduced."],
+    uname: ["Linux localhost 6.66.0-pwned #1 SMP x86_64 GNU/Linux (VULNERABLE)"],
+    date: [() => new Date().toString() + "  (day " + Math.floor((Date.now() - Date.UTC(1971, 10, 3)) / 864e5).toLocaleString() + " of the exposure window)"],
+    hostname: ["localhost (still)"],
+    cat: ["meow. also you just read a file. that's data access."],
+    vim: [{ c: "err", t: "You have opened vim. You now have two problems." }],
+    emacs: ["Booting operating system... please wait 4-6 business days."],
+    ping: ["64 bytes from your-ciso: icmp_seq=1 ttl=64 time=panic ms"],
+    curl: [{ c: "err", t: "Outbound connection detected. Lateral movement in progress." }],
+  };
+
+  function line(text, cls) {
+    const div = document.createElement("div");
+    if (cls) div.className = cls;
+    div.textContent = text;
+    term.insertBefore(div, inputLine);
+  }
+
+  function run(raw) {
+    const cmd = raw.trim();
+    line(prompt + raw);
+    if (!cmd) return;
+    history.push(cmd);
+    histIdx = history.length;
+    const [name, ...args] = cmd.split(/\s+/);
+
+    if (name === "clear") {
+      while (term.firstChild !== inputLine) term.removeChild(term.firstChild);
+      line("Evidence destroyed. Incident response team notified anyway.", "dim");
+      return;
+    }
+    if (name === "sudo") {
+      line("[sudo] password for victim: ");
+      line("Correct. The attacker knew the password because the attacker is you.", "warn");
+      line("Privilege escalation successful. Severity upgraded to CVSS 12.0.", "err");
+      return;
+    }
+    if (name === "rm") {
+      line("Destructive command detected. In a real terminal this would have worked.", "err");
+      line("That is the vulnerability.", "err");
+      return;
+    }
+    if (name === "echo") {
+      line(args.join(" "));
+      line("Arbitrary output injection confirmed.", "dim");
+      return;
+    }
+    const out = responses[name];
+    if (out) {
+      out.forEach((o) => {
+        if (typeof o === "function") line(o());
+        else if (typeof o === "object") line(o.t, o.c);
+        else line(o);
+      });
+      return;
+    }
+    line(name + ": command not found", "err");
+    line("...but you still have a shell. Think about that.", "dim");
+  }
+
+  const inputLine = document.createElement("div");
+  inputLine.className = "term-line";
+  const label = document.createElement("span");
+  label.textContent = prompt;
+  const input = document.createElement("input");
+  input.setAttribute("aria-label", "Terminal input");
+  input.setAttribute("autocomplete", "off");
+  input.setAttribute("autocapitalize", "off");
+  input.setAttribute("spellcheck", "false");
+  inputLine.append(label, input);
+  term.appendChild(inputLine);
+
+  [
+    ["Last login: " + new Date().toDateString() + " on ttys000", "dim"],
+    ["WARNING: Terminal2Shell exploitation in progress.", "err"],
+    ["An interactive shell has been obtained. Type 'help'.", "warn"],
+    [""],
+  ].forEach(([t, c]) => line(t, c));
+
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      run(input.value);
+      input.value = "";
+      term.scrollTop = term.scrollHeight;
+    } else if (e.key === "ArrowUp" && histIdx > 0) {
+      input.value = history[--histIdx];
+      e.preventDefault();
+    } else if (e.key === "ArrowDown") {
+      histIdx = Math.min(history.length, histIdx + 1);
+      input.value = history[histIdx] || "";
+      e.preventDefault();
+    }
+  });
+  term.addEventListener("click", () => input.focus({ preventScroll: true }));
+})();
+</script>
+
+</body>
+</html>
