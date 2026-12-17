@@ -6,7 +6,6 @@ import { HOME_PATH } from '../js/filesystem.js';
 import {
     BRONNIE_PAGE_SRC,
     BRONNIE_URL,
-    HOME_PAGE_SRC,
     HOME_URL,
     TERMINAL2SHELL_PAGE_SRC,
     TERMINAL2SHELL_URL
@@ -235,7 +234,7 @@ test('ExplorerSession resolves address bar inputs, web URLs, files, errors, and 
     assert.equal(session.navigateFromAddress('').changed, false);
 });
 
-test('ExplorerSession implements AppHost match scoring and Home-seeded web activation', () => {
+test('ExplorerSession implements IE6 shortcut reuse, forceNew, and direct web activation', () => {
     const webSession = new ExplorerSession();
     const initialResults = webSession.activate({
         mode: 'web',
@@ -244,16 +243,22 @@ test('ExplorerSession implements AppHost match scoring and Home-seeded web activ
         isError: false
     }, { isNew: true });
 
-    assert.equal(initialResults.length, 2);
-    assert.equal(initialResults[0].snapshot.web.url, HOME_URL);
-    assert.equal(initialResults[0].snapshot.web.frameSrc, HOME_PAGE_SRC);
-    assert.equal(initialResults[1].snapshot.web.url, BRONNIE_URL);
-    assert.equal(webSession.history.length, 2);
+    assert.equal(initialResults.length, 1);
+    assert.equal(initialResults[0].snapshot.web.url, BRONNIE_URL);
+    assert.equal(initialResults[0].snapshot.web.frameSrc, BRONNIE_PAGE_SRC);
+    assert.equal(webSession.history.length, 1);
+    assert.equal(webSession.activate({ mode: 'web', url: BRONNIE_URL, isError: false }, { isNew: false }).length, 0);
 
-    assert.equal(webSession.match({ mode: 'web', url: BRONNIE_URL }), 2);
-    assert.equal(webSession.match({ mode: 'web', url: HOME_URL }), 1);
+    assert.equal(webSession.match({ mode: 'web', url: BRONNIE_URL, isError: false }), 1);
+    assert.equal(webSession.match({ mode: 'web', url: HOME_URL, isError: false }), 1);
+    assert.equal(webSession.match({ mode: 'web', url: BRONNIE_URL, forceNew: true }), 0);
     assert.equal(webSession.match({ mode: 'computer' }), 0);
     assert.equal(webSession.match({ mode: 'folder', path: HOME_PATH }), 0);
+
+    const reusedNav = webSession.activate({ mode: 'web', url: HOME_URL, isError: false }, { isNew: false });
+    assert.equal(reusedNav.length, 1);
+    assert.equal(reusedNav[0].snapshot.web.url, HOME_URL);
+    assert.equal(webSession.history.length, 2);
 
     const compSession = new ExplorerSession();
     compSession.activate({ mode: 'computer' }, { isNew: true });

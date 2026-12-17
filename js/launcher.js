@@ -198,9 +198,21 @@ export function createLauncher({ openLink, apps = {}, playMenuSound } = {}) {
         }
     }
 
+    function openAndRecord(opener, filename, content, filePath, recentOptions) {
+        const opened = opener();
+        if (opened === null) return null;
+        recordRecentDocument(filename, content, filePath, recentOptions);
+        return opened;
+    }
+
     function openTextDocument(filename, content, filePath = filename) {
-        recordRecentDocument(filename, content, filePath, { icon: "assets/shell/file_text_16.png" });
-        return apps.openNotepad?.(filename, content, filePath) ?? null;
+        return openAndRecord(
+            () => apps.openNotepad?.(filename, content, filePath),
+            filename,
+            content,
+            filePath,
+            { icon: "assets/shell/file_text_16.png" }
+        );
     }
 
     // Opens a VFS file in Media Player, Picture Viewer, Internet Explorer, or Notepad
@@ -209,25 +221,22 @@ export function createLauncher({ openLink, apps = {}, playMenuSound } = {}) {
 
         const fileName = targetPath[targetPath.length - 1];
         const fullPath = getPathString(targetPath);
+        if (isExecutableFile(fileName)) return openExecutable(fileName);
+
+        const openNodeDoc = (opener) =>
+            openAndRecord(opener, fileName, node.content, fullPath, { targetPath }) !== null;
 
         if (isAudioFile(fileName)) {
-            recordRecentDocument(fileName, node.content, fullPath, { targetPath });
-            apps.openMediaPlayer?.({ trackPath: fullPath, autoplay });
-        } else if (isImageFile(fileName)) {
-            recordRecentDocument(fileName, node.content, fullPath, { targetPath });
-            apps.openPictureViewer?.({ imagePath: fullPath });
-        } else if (isUrlFile(fileName)) {
-            const url = parseUrlFileContent(node.content);
-            if (url) {
-                recordRecentDocument(fileName, node.content, fullPath, { targetPath });
-                apps.openWebExplorer?.({ url });
-            }
-        } else if (isExecutableFile(fileName)) {
-            return openExecutable(fileName);
-        } else {
-            openTextDocument(fileName, node.content, fullPath);
+            return openNodeDoc(() => apps.openMediaPlayer?.({ trackPath: fullPath, autoplay }));
         }
-        return true;
+        if (isImageFile(fileName)) {
+            return openNodeDoc(() => apps.openPictureViewer?.({ imagePath: fullPath }));
+        }
+        if (isUrlFile(fileName)) {
+            const url = parseUrlFileContent(node.content);
+            return !url || openNodeDoc(() => apps.openWebExplorer?.({ url }));
+        }
+        return openTextDocument(fileName, node.content, fullPath) !== null;
     }
 
     function getRecentDocuments() {

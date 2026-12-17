@@ -182,6 +182,7 @@ class ExplorerWindow extends XPWindow {
                 onGoForward: () => this.applyResult(this.session.goForward()),
                 onGoUp: () => this.applyResult(this.session.goUp()),
                 onHome: () => this.applyResult(this.session.goHome()),
+                onNewWindow: () => openWebExplorer({ url: this.session.webUrl, forceNew: true }),
                 onClose: () => this.close(),
                 onToggleStatusBar: () => this.toggleStatusBar(),
                 onStop: () => this.applyResult(this.session.stopWeb()),
@@ -297,6 +298,10 @@ class ExplorerWindow extends XPWindow {
             e.preventDefault();
             e.stopPropagation();
             this.findDialog.open();
+        } else if (key === "n" && this.session.mode === "web") {
+            e.preventDefault();
+            e.stopPropagation();
+            openWebExplorer({ url: this.session.webUrl, forceNew: true });
         } else if (key === "i") {
             e.preventDefault();
             e.stopPropagation();
@@ -892,7 +897,13 @@ export function defineExplorer({ onOpenFile = null } = {}) {
     define({
         id: "explorer",
         create: () => new ExplorerWindow({ onOpenFile }),
-        match: (input, instance) => instance.session.match(input),
+        match: (input, instance) => {
+            const score = instance.session.match(input);
+            if (score > 0 && input.mode === "web") {
+                return Number(instance.winEl.style.zIndex) || 1;
+            }
+            return score;
+        },
         activate: activateExplorer,
         closeBehavior: "destroy"
     });
@@ -911,16 +922,18 @@ export function openMyComputer() {
     return open("explorer", { mode: "computer" });
 }
 
-export function openWebExplorer({ maximized = false, url = HOME_URL } = {}) {
-    const target = resolveWebTarget(url);
-    const resolvedUrl = target ? target.url : url;
-    const resolvedSrc = target ? target.frameSrc : url;
+export function openWebExplorer({ maximized = false, url, forceNew = url === undefined } = {}) {
+    const requestedUrl = url || HOME_URL;
+    const target = resolveWebTarget(requestedUrl);
+    const resolvedUrl = target ? target.url : requestedUrl;
+    const resolvedSrc = target ? target.frameSrc : requestedUrl;
 
     return open("explorer", {
         mode: "web",
         url: resolvedUrl,
         frameSrc: resolvedSrc,
         isError: !target,
-        maximized
+        maximized,
+        forceNew
     });
 }

@@ -212,3 +212,32 @@ test('CommandInterpreter executes VFS commands, launch adapters, and completions
     assert.equal(interpreter.isPathCommand('Start-Process'), true);
     assert.equal(interpreter.isPathCommand('cls'), false);
 });
+
+test('Launcher skips recording recent documents when opening is blocked', () => {
+    const blockedApps = {
+        openNotepad: () => null,
+        openMediaPlayer: () => null,
+        openPictureViewer: () => null,
+        openWebExplorer: () => null
+    };
+    const launcher = createLauncher({ apps: blockedApps });
+    const initialRecent = launcher.getRecentDocuments().map((d) => d.filename);
+
+    const textPath = [...HOME_PATH, 'My Documents', 'resume_note.txt'];
+    assert.equal(launcher.openFileNode(textPath), false);
+    assert.equal(launcher.openTextDocument('resume_note.txt', 'hello', getPathString(textPath)), null);
+
+    const audioPath = [...HOME_PATH, 'My Documents', 'My Music', 'Show - Ado.mp3'];
+    assert.equal(launcher.openFileNode(audioPath), false);
+
+    const picPath = [...HOME_PATH, 'My Documents', 'My Pictures', 'profile_picture.png'];
+    assert.equal(launcher.openFileNode(picPath), false);
+
+    const urlPath = [...HOME_PATH, 'Favorites', 'Links', 'Terminal2Shell.url'];
+    assert.equal(launcher.openFileNode(urlPath), false);
+
+    assert.deepEqual(
+        launcher.getRecentDocuments().map((d) => d.filename),
+        initialRecent
+    );
+});

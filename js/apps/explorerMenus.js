@@ -11,7 +11,12 @@ function getGoToMenuItems(ctx) {
 function getFileMenuItems(ctx) {
     if (ctx.getSnapshot().mode === "web") {
         return [
-            { label: "New", hasSubmenu: true, disabled: true },
+            {
+                label: "New",
+                submenu: [
+                    { label: "Window", shortcut: "Ctrl+N", onClick: ctx.onNewWindow }
+                ]
+            },
             { label: "Open...", shortcut: "Ctrl+O", disabled: true },
             { label: "Edit", disabled: true },
             { label: "Save", shortcut: "Ctrl+S", disabled: true },

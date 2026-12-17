@@ -1,3 +1,10 @@
+import { getOpenTaskbarWindowCount, isTaskbarWindowOpen } from './windowManager.js';
+import { showErrorDialog } from './DialogManager.js';
+
+export const MAX_OPEN_WINDOWS = 12;
+const WINDOW_LIMIT_MESSAGE =
+    "Not enough resources to open another window. Please close some windows and try again.";
+
 // Manages app definitions, live instances, and lifecycle
 const definitions = new Map();
 const instancesByApp = new Map();
@@ -75,6 +82,15 @@ export function open(appId, input = {}) {
     const definition = requiredDefinition(appId);
     const store = storeFor(appId);
     const existing = findInstance(definition, store, input);
+    const isAlreadyOpen = Boolean(existing && isTaskbarWindowOpen(existing.id));
+
+    if (!isAlreadyOpen && getOpenTaskbarWindowCount() >= MAX_OPEN_WINDOWS) {
+        showErrorDialog({
+            title: "Windows",
+            message: WINDOW_LIMIT_MESSAGE
+        });
+        return null;
+    }
 
     if (existing) {
         definition.activate?.(existing, input, { isNew: false });

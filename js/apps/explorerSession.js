@@ -679,9 +679,7 @@ export class ExplorerSession {
 
     match(input = {}) {
         if (input.mode === "web") {
-            if (this.mode !== "web") return 0;
-            // Prefer the matching URL; otherwise reuse any live web window
-            return this.webUrl === input.url && !this.isWebError ? 2 : 1;
+            return !input.forceNew && this.mode === "web" ? 1 : 0;
         }
         if (input.mode === "computer") {
             return this.mode === "computer" ? 1 : 0;
@@ -696,24 +694,19 @@ export class ExplorerSession {
 
     activate(input = {}, { isNew = false } = {}) {
         if (input.mode === "web") {
-            let results = [];
-            if (isNew) {
-                // Seed history with Home so Back works after a direct launch
-                results.push(this.openWeb({ url: HOME_URL, isError: false }));
-                if (input.url === HOME_URL && !input.isError) return results;
-            } else if (
+            if (
+                !isNew &&
                 this.webUrl === input.url &&
                 Boolean(this.isWebError) === Boolean(input.isError)
             ) {
-                return results;
+                return [];
             }
-            results.push(this.openWeb({
+            return [this.openWeb({
                 url: input.url,
                 frameSrc: input.frameSrc,
                 isError: input.isError,
                 recordHistory: true
-            }));
-            return results;
+            })];
         }
         if (!isNew) return [];
         if (input.mode === "computer") {

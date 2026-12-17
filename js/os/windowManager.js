@@ -685,6 +685,22 @@ export function unregisterWindow(id) {
     windows.delete(id);
 }
 
+function isAppTaskbarOpen(app) {
+    return Boolean(app?.taskEl && app.taskEl.style.display !== "none");
+}
+
+export function isTaskbarWindowOpen(id) {
+    return isAppTaskbarOpen(windows.get(id));
+}
+
+export function getOpenTaskbarWindowCount() {
+    let count = 0;
+    for (const app of windows.values()) {
+        if (isAppTaskbarOpen(app)) count++;
+    }
+    return count;
+}
+
 export function closeWindow(id) {
     const app = windows.get(id);
     if (!app || app.blockedBy) return;
