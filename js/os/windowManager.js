@@ -4,6 +4,7 @@ let taskbarApps = null;
 let initialized = false;
 
 const windows = new Map();
+const windowPopups = new Set();
 let zIndexCounter = 10;
 let pointerInteraction = null;
 
@@ -411,9 +412,76 @@ export function blurAllWindows() {
     });
 }
 
+export function attachWindowPopup(popupEl) {
+    if (!popupEl) return () => {};
+    if (popupEl.parentElement !== document.body) {
+        document.body.appendChild(popupEl);
+    }
+    const stopBubble = (e) => e.stopPropagation();
+    popupEl.addEventListener("pointerdown", stopBubble);
+    windowPopups.add(popupEl);
+    return () => {
+        popupEl.removeEventListener("pointerdown", stopBubble);
+        windowPopups.delete(popupEl);
+        popupEl.remove();
+    };
+}
+
+export function positionWindowPopup(
+    popupEl,
+    anchorEl,
+    { ownerEl = anchorEl?.closest?.(".window"), side = "below", margin = 4, zIndexOffset = 1 } = {}
+) {
+    if (!popupEl || !anchorEl) return;
+    const bounds = getSafeViewportBounds();
+    const anchorRect = anchorEl.getBoundingClientRect();
+    popupEl.style.maxHeight = "";
+
+    const naturalH = popupEl.offsetHeight || popupEl.scrollHeight || 0;
+    const popupW = Math.min(popupEl.offsetWidth || 0, Math.max(0, bounds.width - margin * 2));
+    const minLeft = bounds.left + margin;
+    const maxLeft = Math.max(minLeft, bounds.right - margin - popupW);
+    const minTop = bounds.top + margin;
+
+    let left;
+    let top;
+    let maxHeight;
+
+    if (side === "submenu") {
+        maxHeight = Math.max(32, bounds.height - margin * 2);
+        const renderedH = Math.min(naturalH, maxHeight);
+        const maxTop = Math.max(minTop, bounds.bottom - margin - renderedH);
+        top = Math.max(minTop, Math.min(anchorRect.top - 1, maxTop));
+        left = anchorRect.right + popupW <= bounds.right - margin
+            ? anchorRect.right
+            : Math.max(minLeft, anchorRect.left - popupW);
+    } else {
+        const spaceBelow = Math.max(0, bounds.bottom - margin - anchorRect.bottom);
+        const spaceAbove = Math.max(0, anchorRect.top - minTop);
+        const openAbove = spaceBelow < naturalH && spaceAbove > spaceBelow;
+        maxHeight = Math.max(32, openAbove ? spaceAbove : spaceBelow);
+        const renderedH = Math.min(naturalH, maxHeight);
+        top = openAbove
+            ? Math.max(minTop, anchorRect.top - renderedH)
+            : Math.min(anchorRect.bottom, bounds.bottom - margin - renderedH);
+        left = Math.max(minLeft, Math.min(anchorRect.left, maxLeft));
+    }
+
+    const baseZ = Number(ownerEl?.style.zIndex) || 10;
+    Object.assign(popupEl.style, {
+        left: `${Math.round(left)}px`,
+        top: `${Math.round(top)}px`,
+        maxHeight: `${Math.round(maxHeight)}px`,
+        zIndex: String(baseZ + zIndexOffset)
+    });
+}
+
 export function isClickInsideAnyWindow(target) {
     for (const { winEl } of windows.values()) {
         if (winEl.contains(target)) return true;
+    }
+    for (const popupEl of windowPopups) {
+        if (popupEl.contains(target)) return true;
     }
     return false;
 }

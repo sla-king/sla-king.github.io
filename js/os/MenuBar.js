@@ -1,4 +1,9 @@
-import { registerDismissiblePopup } from './windowManager.js';
+import {
+    attachWindowPopup,
+    onViewportResize,
+    positionWindowPopup,
+    registerDismissiblePopup
+} from './windowManager.js';
 
 let menuBarIdCounter = 0;
 
@@ -122,9 +127,6 @@ export class MenuBar {
         this.element = this.el;
 
         menus.forEach((menuSpec, index) => {
-            const wrapEl = document.createElement("div");
-            wrapEl.className = "xp-menubar-item-wrap";
-
             const btnEl = document.createElement("button");
             btnEl.type = "button";
             btnEl.className = "xp-reset-btn xp-menubar-btn";
@@ -134,15 +136,25 @@ export class MenuBar {
 
             const menuEl = document.createElement("div");
             menuEl.id = `xp-menubar-popup-${++menuBarIdCounter}`;
-            menuEl.className = "xp-menubar-menu";
+            menuEl.className = "xp-popup-menu xp-menubar-menu";
             menuEl.setAttribute("role", "menu");
             menuEl.hidden = true;
             btnEl.setAttribute("aria-controls", menuEl.id);
 
-            const isDynamic = typeof menuSpec.items === "function";
-            const itemRecords = isDynamic
-                ? []
-                : this.buildMenuItems(menuEl, menuSpec.items || []);
+            const record = {
+                btnEl,
+                menuEl,
+                itemRecords: [],
+                submenuEntries: [],
+                cleanupSubmenus: [],
+                cleanupMenu: attachWindowPopup(menuEl),
+                getItems: typeof menuSpec.items === "function" ? menuSpec.items : null
+            };
+            if (!record.getItems) {
+                record.itemRecords = this.buildMenuItems(menuEl, menuSpec.items || [], record);
+            }
+
+            menuEl.addEventListener("scroll", () => this.repositionOpenSubmenu(record));
 
             btnEl.addEventListener("click", (e) => {
                 e.stopPropagation();
@@ -159,14 +171,8 @@ export class MenuBar {
                 }
             });
 
-            wrapEl.append(btnEl, menuEl);
-            this.el.appendChild(wrapEl);
-            this.menuRecords.push({
-                btnEl,
-                menuEl,
-                itemRecords,
-                getItems: isDynamic ? menuSpec.items : null
-            });
+            this.el.appendChild(btnEl);
+            this.menuRecords.push(record);
         });
 
         if (brandLogo) {
@@ -193,10 +199,17 @@ export class MenuBar {
 
         this.unregisterDismiss = registerDismissiblePopup({
             isOpen: () => this.openIndex !== -1,
-            containsTarget: (target) => Boolean(this.el.contains(target)),
+            containsTarget: (target) => {
+                if (this.el.contains(target)) return true;
+                return this.menuRecords.some(({ menuEl, submenuEntries }) =>
+                    menuEl.contains(target) || submenuEntries.some(({ subMenuEl }) => subMenuEl.contains(target))
+                );
+            },
             onClose: () => this.close(),
             capture: true
         });
+
+        this.unregisterResize = onViewportResize(() => this.repositionOpenMenus());
 
         this.onWindowBlur = () => this.close();
         window.addEventListener("blur", this.onWindowBlur);
@@ -215,7 +228,7 @@ export class MenuBar {
         }
     }
 
-    buildMenuItems(menuEl, items) {
+    buildMenuItems(menuEl, items, record, depth = 1) {
         const records = [];
         const submenuEntries = [];
 
@@ -275,19 +288,19 @@ export class MenuBar {
             }
 
             if (Array.isArray(itemSpec.submenu)) {
-                const subWrapEl = document.createElement("div");
-                subWrapEl.className = "xp-menubar-subwrap";
-
                 const subMenuEl = document.createElement("div");
                 subMenuEl.id = `xp-menubar-popup-${++menuBarIdCounter}`;
-                subMenuEl.className = "xp-menubar-menu xp-menubar-submenu";
+                subMenuEl.className = "xp-popup-menu xp-menubar-menu xp-menubar-submenu";
                 subMenuEl.setAttribute("role", "menu");
                 subMenuEl.hidden = true;
                 itemEl.setAttribute("aria-controls", subMenuEl.id);
+                record.cleanupSubmenus.push(attachWindowPopup(subMenuEl));
 
-                const subRecords = this.buildMenuItems(subMenuEl, itemSpec.submenu);
-                const subEntry = { itemEl, subMenuEl, subRecords };
+                const zIndexOffset = depth + 1;
+                const subRecords = this.buildMenuItems(subMenuEl, itemSpec.submenu, record, zIndexOffset);
+                const subEntry = { itemEl, subMenuEl, parentMenuEl: menuEl, subRecords, zIndexOffset };
                 submenuEntries.push(subEntry);
+                record.submenuEntries.push(subEntry);
 
                 itemEl.setAttribute("aria-haspopup", "true");
                 itemEl.setAttribute("aria-expanded", "false");
@@ -297,8 +310,7 @@ export class MenuBar {
                     this.closeSubmenus(submenuEntries);
                     if (itemEl.disabled) return;
                     this.syncItems(subRecords);
-                    subMenuEl.hidden = false;
-                    itemEl.setAttribute("aria-expanded", "true");
+                    this.showPopup(subMenuEl, itemEl, "submenu", zIndexOffset);
                 };
 
                 itemEl.addEventListener("pointerenter", openSubmenu);
@@ -307,8 +319,7 @@ export class MenuBar {
                     openSubmenu();
                 });
 
-                subWrapEl.append(itemEl, subMenuEl);
-                menuEl.appendChild(subWrapEl);
+                menuEl.appendChild(itemEl);
                 records.push({ itemSpec, itemEl, subRecords });
             } else {
                 itemEl.addEventListener("pointerenter", () => {
@@ -362,31 +373,69 @@ export class MenuBar {
         }
     }
 
+    showPopup(popupEl, anchorEl, side = "below", zIndexOffset = 1) {
+        popupEl.hidden = false;
+        popupEl.scrollTop = 0;
+        anchorEl.setAttribute("aria-expanded", "true");
+        this.positionPopup(popupEl, anchorEl, side, zIndexOffset);
+    }
+
+    positionPopup(popupEl, anchorEl, side = "below", zIndexOffset = 1) {
+        this.ownerWinEl ||= this.el.closest(".window");
+        positionWindowPopup(popupEl, anchorEl, { ownerEl: this.ownerWinEl, side, zIndexOffset });
+    }
+
+    clearRecordSubmenus(record) {
+        for (const cleanup of record.cleanupSubmenus) {
+            cleanup();
+        }
+        record.cleanupSubmenus = [];
+        record.submenuEntries = [];
+    }
+
+    repositionOpenSubmenu(record) {
+        if (!record) return;
+        for (const { itemEl, subMenuEl, parentMenuEl, zIndexOffset } of record.submenuEntries) {
+            if (subMenuEl.hidden) continue;
+            const parentRect = parentMenuEl.getBoundingClientRect();
+            const itemRect = itemEl.getBoundingClientRect();
+            if (itemRect.bottom <= parentRect.top || itemRect.top >= parentRect.bottom) {
+                subMenuEl.hidden = true;
+                itemEl.setAttribute("aria-expanded", "false");
+                continue;
+            }
+            this.positionPopup(subMenuEl, itemEl, "submenu", zIndexOffset);
+        }
+    }
+
+    repositionOpenMenus() {
+        if (this.openIndex === -1) return;
+        const record = this.menuRecords[this.openIndex];
+        if (!record || record.menuEl.hidden) return;
+        this.positionPopup(record.menuEl, record.btnEl, "below", 1);
+        this.repositionOpenSubmenu(record);
+    }
+
     open(index) {
         if (index < 0 || index >= this.menuRecords.length) return;
         this.close();
         const record = this.menuRecords[index];
         if (record.getItems) {
+            this.clearRecordSubmenus(record);
             record.menuEl.innerHTML = "";
-            record.itemRecords = this.buildMenuItems(record.menuEl, record.getItems() || []);
+            record.itemRecords = this.buildMenuItems(record.menuEl, record.getItems() || [], record);
         }
         this.syncItems(record.itemRecords);
-        record.menuEl.hidden = false;
-        record.btnEl.setAttribute("aria-expanded", "true");
         this.openIndex = index;
+        this.showPopup(record.menuEl, record.btnEl, "below", 1);
     }
 
     close() {
         if (this.openIndex === -1) return;
-        for (const { btnEl, menuEl } of this.menuRecords) {
+        for (const { btnEl, menuEl, submenuEntries } of this.menuRecords) {
             menuEl.hidden = true;
             btnEl.setAttribute("aria-expanded", "false");
-            for (const subMenuEl of menuEl.querySelectorAll(".xp-menubar-submenu")) {
-                subMenuEl.hidden = true;
-            }
-            for (const subTrigger of menuEl.querySelectorAll(".xp-menubar-item[aria-expanded]")) {
-                subTrigger.setAttribute("aria-expanded", "false");
-            }
+            this.closeSubmenus(submenuEntries);
         }
         this.openIndex = -1;
     }
@@ -443,6 +492,13 @@ export class MenuBar {
         this.close();
         this.unregisterDismiss?.();
         this.unregisterDismiss = null;
+        this.unregisterResize?.();
+        this.unregisterResize = null;
+        for (const record of this.menuRecords) {
+            this.clearRecordSubmenus(record);
+            record.cleanupMenu?.();
+        }
+        this.menuRecords = [];
         if (this.onWindowBlur) {
             window.removeEventListener("blur", this.onWindowBlur);
             this.onWindowBlur = null;

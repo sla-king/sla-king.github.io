@@ -2,7 +2,13 @@ import { XPWindow, isNarrowScreen, isShortScreen } from '../os/XPWindow.js';
 import { MenuBar } from '../os/MenuBar.js';
 import { Autocomplete } from '../os/Autocomplete.js';
 import { define, open } from '../os/AppHost.js';
-import { bridgeIframePointerDown, registerDismissiblePopup } from '../os/windowManager.js';
+import {
+    attachWindowPopup,
+    bridgeIframePointerDown,
+    onViewportResize,
+    positionWindowPopup,
+    registerDismissiblePopup
+} from '../os/windowManager.js';
 import { getExplorerMenus } from './explorerMenus.js';
 import { ExplorerFindDialog } from './explorerFind.js';
 import { ExplorerSidebar } from './explorerSidebar.js';
@@ -135,6 +141,9 @@ class ExplorerWindow extends XPWindow {
         this.cleanupFrameListeners = null;
 
         this.unregisterPopups = [
+            attachWindowPopup(this.backMenu),
+            attachWindowPopup(this.forwardMenu),
+            onViewportResize(() => this.repositionHistoryMenus()),
             registerDismissiblePopup({
                 isOpen: () => Boolean(this.addressMenu && !this.addressMenu.hidden),
                 containsTarget: (target) => Boolean(this.addressCombo?.contains(target)),
@@ -145,7 +154,12 @@ class ExplorerWindow extends XPWindow {
                     (this.backMenu && !this.backMenu.hidden) ||
                     (this.forwardMenu && !this.forwardMenu.hidden)
                 ),
-                containsTarget: (target) => Boolean(this.toolbarEl?.contains(target)),
+                containsTarget: (target) => Boolean(
+                    this.backMenuBtn?.contains(target) ||
+                    this.forwardMenuBtn?.contains(target) ||
+                    this.backMenu?.contains(target) ||
+                    this.forwardMenu?.contains(target)
+                ),
                 onClose: () => this.closeHistoryMenus()
             })
         ];
@@ -476,7 +490,17 @@ class ExplorerWindow extends XPWindow {
         }
 
         menuEl.hidden = false;
+        menuEl.scrollTop = 0;
         toggleBtn.setAttribute("aria-expanded", "true");
+        positionWindowPopup(menuEl, toggleBtn, { ownerEl: this.winEl, side: "below", zIndexOffset: 1 });
+    }
+
+    repositionHistoryMenus() {
+        for (const [menuEl, btnEl] of [[this.backMenu, this.backMenuBtn], [this.forwardMenu, this.forwardMenuBtn]]) {
+            if (menuEl && !menuEl.hidden && btnEl) {
+                positionWindowPopup(menuEl, btnEl, { ownerEl: this.winEl, side: "below", zIndexOffset: 1 });
+            }
+        }
     }
 
     renderNavButtons(nav) {
