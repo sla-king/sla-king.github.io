@@ -90,11 +90,7 @@
     gap: 5px;
     height: 36px;
     padding: 0 6px 0 4px;
-    border: 1px solid transparent;
-    border-radius: 3px;
-    background: transparent;
     color: inherit;
-    cursor: pointer;
 }
 
 .explorer-toolbar-sep {
@@ -177,13 +173,11 @@
     color: #ffffff;
 }
 
-.explorer-nav-btn:not(:disabled):hover,
 .explorer-split-btn:has(> .explorer-nav-btn:not(:disabled):hover) > .explorer-nav-btn:not(:disabled):not(:active):not([aria-expanded="true"]),
-.explorer-split-btn:has(> .explorer-nav-btn:not(:disabled):focus-visible) > .explorer-nav-btn:not(:disabled):not(:active):not([aria-expanded="true"]),
-.explorer-go-btn:hover,
-.explorer-sidebar-close:not(:disabled):hover {
+.explorer-split-btn:has(> .explorer-nav-btn:not(:disabled):focus-visible) > .explorer-nav-btn:not(:disabled):not(:active):not([aria-expanded="true"]) {
     border-color: #cecec3;
-    background: linear-gradient(180deg, #ffffff 0%, #f1efe2 100%);
+    background: var(--xp-tb-hover-bg);
+    box-shadow: var(--xp-tb-hover-shadow);
 }
 
 .explorer-split-btn:has(> .explorer-nav-btn:not(:disabled):hover) > .explorer-split-arrow:not(:disabled):not(:active):not([aria-expanded="true"]),
@@ -201,16 +195,10 @@
     background-position: 0 -24px;
 }
 
-.explorer-nav-btn:not(:disabled):active,
-.explorer-nav-btn[aria-pressed="true"],
-.explorer-split-arrow[aria-expanded="true"],
-.explorer-go-btn:active,
-.explorer-sidebar-close:not(:disabled):active {
+.explorer-split-btn > .explorer-nav-btn:not(:disabled):active,
+.explorer-split-btn > .explorer-split-arrow[aria-expanded="true"] {
     position: relative;
     z-index: 1;
-    border-color: #9e9c92;
-    background: #e1dfd0;
-    box-shadow: inset 1px 1px 1px rgba(0, 0, 0, 0.12);
 }
 
 .explorer-go-btn:hover .xp-go-icon,
@@ -219,27 +207,8 @@
     background-position: 0 -20px;
 }
 
-.explorer-nav-btn[aria-pressed="true"]:not(:disabled):hover {
-    border-color: #9e9c92;
-    background: #ebe9dc;
-}
-
-.explorer-nav-btn:focus,
-.explorer-go-btn:focus {
-    outline: none;
-}
-
-.explorer-nav-btn:focus-visible,
-.explorer-go-btn:focus-visible {
-    outline: 1px dotted #000000;
-    outline-offset: -3px;
-}
-
 .explorer-nav-btn:disabled {
-    opacity: 0.55;
-    filter: grayscale(1);
     color: var(--xp-disabled);
-    cursor: default;
 }
 
 /* Address Bar */
@@ -378,13 +347,10 @@
     min-width: 19px;
     min-height: 19px;
     padding: 0;
-    border: 1px solid transparent;
     border-radius: 2px;
-    background: transparent;
     font-size: 13px;
     line-height: 1;
     color: #000000;
-    cursor: pointer;
 }
 
 .explorer-favorites-actions {

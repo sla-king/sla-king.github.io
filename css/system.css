@@ -578,6 +578,52 @@
     background-color: #c8c4b8;
 }
 
+/* Toolbar Buttons */
+.xp-toolbar-btn {
+    --xp-tb-hover-bg: linear-gradient(180deg, #fefefd 0%, #f4f4ee 62%, #e4e1d6 92%, #d7d2c6 100%);
+    --xp-tb-hover-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #e9e6de;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.xp-toolbar-btn:not(:disabled):hover,
+.xp-toolbar-btn:not(:disabled):focus-visible {
+    border-color: #cecec3;
+    background: var(--xp-tb-hover-bg);
+    box-shadow: var(--xp-tb-hover-shadow);
+}
+
+.xp-toolbar-btn:not(:disabled):active,
+.xp-toolbar-btn[aria-pressed="true"]:not(:disabled),
+.xp-toolbar-btn[aria-expanded="true"]:not(:disabled) {
+    border-color: #9d9d92;
+    background: linear-gradient(180deg, #dcdad1 0%, #e7e6e0 18%, #e2e1da 62%, #e6e5de 92%, #ebeae5 100%);
+    box-shadow: inset 1px 1px 0 #cdcbc1;
+}
+
+.xp-toolbar-btn[aria-pressed="true"]:not(:disabled):hover {
+    border-color: #9d9d92;
+    background: linear-gradient(180deg, #e5e3da 0%, #edece5 20%, #e8e7df 70%, #f1f0ea 100%);
+    box-shadow: inset 1px 1px 0 #d5d3ca;
+}
+
+.xp-toolbar-btn:focus {
+    outline: none;
+}
+
+.xp-toolbar-btn:focus-visible {
+    outline: 1px dotted #000000;
+    outline-offset: -3px;
+}
+
+.xp-toolbar-btn:disabled {
+    opacity: 0.55;
+    filter: grayscale(1);
+    cursor: default;
+}
+
 /* === Dialogs === */
 
 /* Dialog Sizes */

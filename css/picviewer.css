@@ -1,7 +1,7 @@
 /* Picture Viewer */
 .picviewer-window {
-    --win-w: 580px;
-    --win-h: 450px;
+    --win-w: 600px;
+    --win-h: 400px;
 }
 
 .picviewer-body {
@@ -10,14 +10,14 @@
     flex-direction: column;
     min-height: 0;
     overflow: hidden;
-    background-color: #eef3fa;
+    background-color: #eef2fb;
 }
 
 .picviewer-stage {
     display: flex;
     flex: 1;
     min-height: 0;
-    padding: 16px;
+    padding: 16px 16px 8px;
     overflow: auto;
 }
 
@@ -40,9 +40,9 @@
     display: flex;
     flex-shrink: 0;
     align-items: center;
-    gap: 2px;
-    margin: 0 auto 10px;
-    padding: 4px 6px;
+    gap: 0;
+    margin: 0 auto 8px;
+    padding: 0;
 }
 
 .picviewer-btn {
@@ -52,50 +52,33 @@
     width: 24px;
     height: 22px;
     padding: 0;
-    border: 1px solid transparent;
-    border-radius: 3px;
-    background: transparent;
-    cursor: pointer;
-}
-
-.picviewer-btn:not(:disabled):hover {
-    border-color: #d2cec2;
-    background: linear-gradient(180deg, #ffffff 0%, #fcfbf6 65%, #f1ede0 100%);
-    box-shadow: inset 0 1px 0 #ffffff, inset -1px -1px 0 rgba(0, 0, 0, 0.04);
-}
-
-.picviewer-btn.active {
-    border-color: #cbc7ba;
-    background: linear-gradient(180deg, #faf8f1 0%, #f1ede0 100%);
-    box-shadow: inset 1px 1px 1px rgba(0, 0, 0, 0.08);
-}
-
-.picviewer-btn:not(:disabled):active {
-    border-color: #b8b4a7;
-    background: #efece0;
-    box-shadow: inset 1px 1px 1px rgba(0, 0, 0, 0.1);
-}
-
-.picviewer-btn:focus {
-    outline: none;
-}
-
-.picviewer-btn:disabled {
-    opacity: 0.45;
-    filter: grayscale(40%);
-    cursor: default;
 }
 
 .picviewer-icon {
+    display: block;
     width: 16px;
     height: 16px;
-    object-fit: contain;
+    background-repeat: no-repeat;
+    background-position: 0 0;
     pointer-events: none;
+}
+
+.is-pv-prev { background-image: url('../assets/picviewer/previous.png'); }
+.is-pv-next { background-image: url('../assets/picviewer/next.png'); }
+.is-pv-fit { background-image: url('../assets/picviewer/best_fit.png'); }
+.is-pv-actual { background-image: url('../assets/picviewer/actual_size.png'); }
+.is-pv-zoom-in { background-image: url('../assets/picviewer/zoom_in.png'); }
+.is-pv-zoom-out { background-image: url('../assets/picviewer/zoom_out.png'); }
+
+.picviewer-btn:not(:disabled):hover .picviewer-icon,
+.picviewer-btn:not(:disabled):focus-visible .picviewer-icon,
+.picviewer-btn:not(:disabled):active .picviewer-icon {
+    background-position: 0 -16px;
 }
 
 .picviewer-sep {
     width: 1px;
-    height: 18px;
-    margin: 0 5px;
-    background-color: var(--xp-shadow);
+    height: 19px;
+    margin: 0 4px 0 3px;
+    background-color: #cac6af;
 }

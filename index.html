@@ -59,42 +59,42 @@
             <div class="window-body explorer-body">
                 <div class="explorer-toolbar">
                     <div class="explorer-split-btn">
-                        <button class="explorer-nav-btn explorer-back-btn" type="button" title="Back" disabled>
+                        <button class="xp-toolbar-btn explorer-nav-btn explorer-back-btn" type="button" title="Back" disabled>
                             <span class="explorer-nav-icon is-nav-back" aria-hidden="true"></span>
                             <span>Back</span>
                         </button>
-                        <button class="explorer-nav-btn explorer-split-arrow explorer-back-menu-btn" type="button" aria-label="Back history" aria-expanded="false" disabled>▾</button>
+                        <button class="xp-toolbar-btn explorer-nav-btn explorer-split-arrow explorer-back-menu-btn" type="button" aria-label="Back history" aria-expanded="false" disabled>▾</button>
                         <div class="xp-popup-menu explorer-history-menu explorer-back-menu" hidden></div>
                     </div>
                     <div class="explorer-split-btn">
-                        <button class="explorer-nav-btn explorer-forward-btn" type="button" aria-label="Forward" title="Forward" disabled>
+                        <button class="xp-toolbar-btn explorer-nav-btn explorer-forward-btn" type="button" aria-label="Forward" title="Forward" disabled>
                             <span class="explorer-nav-icon is-nav-forward" aria-hidden="true"></span>
                         </button>
-                        <button class="explorer-nav-btn explorer-split-arrow explorer-forward-menu-btn" type="button" aria-label="Forward history" aria-expanded="false" disabled>▾</button>
+                        <button class="xp-toolbar-btn explorer-nav-btn explorer-split-arrow explorer-forward-menu-btn" type="button" aria-label="Forward history" aria-expanded="false" disabled>▾</button>
                         <div class="xp-popup-menu explorer-history-menu explorer-forward-menu" hidden></div>
                     </div>
-                    <button class="explorer-nav-btn explorer-up-btn" type="button" aria-label="Up" title="Up">
+                    <button class="xp-toolbar-btn explorer-nav-btn explorer-up-btn" type="button" aria-label="Up" title="Up">
                         <span class="explorer-nav-icon is-nav-up" aria-hidden="true"></span>
                     </button>
-                    <button class="explorer-nav-btn explorer-stop-btn" type="button" aria-label="Stop" title="Stop" hidden>
+                    <button class="xp-toolbar-btn explorer-nav-btn explorer-stop-btn" type="button" aria-label="Stop" title="Stop" hidden>
                         <span class="explorer-nav-icon is-nav-stop" aria-hidden="true"></span>
                     </button>
-                    <button class="explorer-nav-btn explorer-refresh-btn" type="button" aria-label="Refresh" title="Refresh" hidden>
+                    <button class="xp-toolbar-btn explorer-nav-btn explorer-refresh-btn" type="button" aria-label="Refresh" title="Refresh" hidden>
                         <span class="explorer-nav-icon is-nav-refresh" aria-hidden="true"></span>
                     </button>
-                    <button class="explorer-nav-btn explorer-home-btn" type="button" aria-label="Home" title="Home" hidden>
+                    <button class="xp-toolbar-btn explorer-nav-btn explorer-home-btn" type="button" aria-label="Home" title="Home" hidden>
                         <span class="explorer-nav-icon is-nav-home" aria-hidden="true"></span>
                     </button>
                     <span class="explorer-toolbar-sep" aria-hidden="true"></span>
-                    <button class="explorer-nav-btn explorer-search-btn" type="button" aria-label="Search" title="Search" disabled>
+                    <button class="xp-toolbar-btn explorer-nav-btn explorer-search-btn" type="button" aria-label="Search" title="Search" disabled>
                         <span class="explorer-nav-icon is-nav-search" aria-hidden="true"></span>
                         <span>Search</span>
                     </button>
-                    <button class="explorer-nav-btn explorer-favorites-btn" type="button" aria-label="Favorites" title="Favorites" aria-pressed="false" hidden>
+                    <button class="xp-toolbar-btn explorer-nav-btn explorer-favorites-btn" type="button" aria-label="Favorites" title="Favorites" aria-pressed="false" hidden>
                         <span class="explorer-nav-icon is-nav-favorites" aria-hidden="true"></span>
                         <span>Favorites</span>
                     </button>
-                    <button class="explorer-nav-btn explorer-folders-btn" type="button" aria-label="Folders" title="Folders" aria-pressed="false" hidden>
+                    <button class="xp-toolbar-btn explorer-nav-btn explorer-folders-btn" type="button" aria-label="Folders" title="Folders" aria-pressed="false" hidden>
                         <span class="explorer-nav-icon is-nav-folders" aria-hidden="true"></span>
                         <span>Folders</span>
                     </button>
@@ -108,7 +108,7 @@
                         </div>
                         <div class="explorer-address-menu" hidden></div>
                     </div>
-                    <button class="explorer-go-btn" type="button">
+                    <button class="xp-toolbar-btn explorer-go-btn" type="button">
                         <span class="xp-go-icon" aria-hidden="true"></span>
                         <span>Go</span>
                     </button>
@@ -117,7 +117,7 @@
                     <aside class="explorer-sidebar-pane" aria-label="Explorer Bar" hidden>
                         <div class="explorer-sidebar-header">
                             <span class="explorer-sidebar-title">Favorites</span>
-                            <button class="explorer-sidebar-close" type="button" aria-label="Close" title="Close">&times;</button>
+                            <button class="xp-toolbar-btn explorer-sidebar-close" type="button" aria-label="Close" title="Close">&times;</button>
                         </div>
                         <div class="explorer-favorites-actions">
                             <button class="xp-reset-btn" type="button" disabled>
@@ -568,25 +568,25 @@
                 <img id="picviewer-img" class="picviewer-img" alt="">
             </div>
             <div class="picviewer-toolbar" role="toolbar" aria-label="Image controls">
-                <button type="button" class="picviewer-btn" id="picviewer-prev" title="Previous Image (Left Arrow)" aria-label="Previous Image">
-                    <img src="assets/picviewer/previous.png" class="picviewer-icon" alt="">
+                <button type="button" class="xp-toolbar-btn picviewer-btn" id="picviewer-prev" title="Previous Image (Left Arrow)" aria-label="Previous Image">
+                    <span class="picviewer-icon is-pv-prev" aria-hidden="true"></span>
                 </button>
-                <button type="button" class="picviewer-btn" id="picviewer-next" title="Next Image (Right Arrow)" aria-label="Next Image">
-                    <img src="assets/picviewer/next.png" class="picviewer-icon" alt="">
-                </button>
-                <span class="picviewer-sep" aria-hidden="true"></span>
-                <button type="button" class="picviewer-btn" id="picviewer-best-fit" title="Best Fit (Ctrl+B)" aria-label="Best Fit">
-                    <img src="assets/picviewer/best_fit.png" class="picviewer-icon" alt="">
-                </button>
-                <button type="button" class="picviewer-btn" id="picviewer-actual" title="Actual Size (Ctrl+A)" aria-label="Actual Size">
-                    <img src="assets/picviewer/actual_size.png" class="picviewer-icon" alt="">
+                <button type="button" class="xp-toolbar-btn picviewer-btn" id="picviewer-next" title="Next Image (Right Arrow)" aria-label="Next Image">
+                    <span class="picviewer-icon is-pv-next" aria-hidden="true"></span>
                 </button>
                 <span class="picviewer-sep" aria-hidden="true"></span>
-                <button type="button" class="picviewer-btn" id="picviewer-zoom-in" title="Zoom In (+)" aria-label="Zoom In">
-                    <img src="assets/picviewer/zoom_in.png" class="picviewer-icon" alt="">
+                <button type="button" class="xp-toolbar-btn picviewer-btn" id="picviewer-best-fit" title="Best Fit (Ctrl+B)" aria-label="Best Fit">
+                    <span class="picviewer-icon is-pv-fit" aria-hidden="true"></span>
                 </button>
-                <button type="button" class="picviewer-btn" id="picviewer-zoom-out" title="Zoom Out (-)" aria-label="Zoom Out">
-                    <img src="assets/picviewer/zoom_out.png" class="picviewer-icon" alt="">
+                <button type="button" class="xp-toolbar-btn picviewer-btn" id="picviewer-actual" title="Actual Size (Ctrl+A)" aria-label="Actual Size">
+                    <span class="picviewer-icon is-pv-actual" aria-hidden="true"></span>
+                </button>
+                <span class="picviewer-sep" aria-hidden="true"></span>
+                <button type="button" class="xp-toolbar-btn picviewer-btn" id="picviewer-zoom-in" title="Zoom In (+)" aria-label="Zoom In">
+                    <span class="picviewer-icon is-pv-zoom-in" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="xp-toolbar-btn picviewer-btn" id="picviewer-zoom-out" title="Zoom Out (-)" aria-label="Zoom Out">
+                    <span class="picviewer-icon is-pv-zoom-out" aria-hidden="true"></span>
                 </button>
             </div>
         </div>

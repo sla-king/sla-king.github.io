@@ -52,7 +52,14 @@ class PictureViewerApp extends XPWindow {
     bindEvents() {
         this.imgEl?.addEventListener("load", () => this.updateImageView());
         if (this.stageEl && typeof ResizeObserver === "function") {
+            let lastW = this.stageEl.offsetWidth;
+            let lastH = this.stageEl.offsetHeight;
             new ResizeObserver(() => {
+                const nextW = this.stageEl.offsetWidth;
+                const nextH = this.stageEl.offsetHeight;
+                if (nextW === lastW && nextH === lastH) return;
+                lastW = nextW;
+                lastH = nextH;
                 if (!this.actualSize && this.zoom !== 1) this.updateImageView();
             }).observe(this.stageEl);
         }
@@ -120,9 +127,10 @@ class PictureViewerApp extends XPWindow {
     getStageInnerSize() {
         if (!this.stageEl) return { width: 0, height: 0 };
         const styles = getComputedStyle(this.stageEl);
+        const px = (prop) => parseFloat(styles[prop]) || 0;
         return {
-            width: Math.max(0, this.stageEl.clientWidth - (parseFloat(styles.paddingLeft) || 0) - (parseFloat(styles.paddingRight) || 0)),
-            height: Math.max(0, this.stageEl.clientHeight - (parseFloat(styles.paddingTop) || 0) - (parseFloat(styles.paddingBottom) || 0))
+            width: Math.max(0, this.stageEl.offsetWidth - px("paddingLeft") - px("paddingRight") - px("borderLeftWidth") - px("borderRightWidth")),
+            height: Math.max(0, this.stageEl.offsetHeight - px("paddingTop") - px("paddingBottom") - px("borderTopWidth") - px("borderBottomWidth"))
         };
     }
 
@@ -150,8 +158,8 @@ class PictureViewerApp extends XPWindow {
             this.imgEl.style.height = `${Math.max(1, Math.round(baseH * this.zoom))}px`;
         }
 
-        this.fitBtn?.classList.toggle("active", isBestFit);
-        this.actualBtn?.classList.toggle("active", this.actualSize && this.zoom === 1);
+        if (this.fitBtn) this.fitBtn.disabled = isBestFit;
+        if (this.actualBtn) this.actualBtn.disabled = this.actualSize && this.zoom === 1;
         if (this.zoomInBtn) this.zoomInBtn.disabled = this.zoom >= MAX_ZOOM;
         if (this.zoomOutBtn) this.zoomOutBtn.disabled = this.zoom <= MIN_ZOOM;
     }
