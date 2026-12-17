@@ -212,12 +212,10 @@ export class ExplorerSidebar {
                     toggleBtn.setAttribute("aria-label", `${expanded ? "Collapse" : "Expand"} ${entry.label}`);
                     toggleBtn.setAttribute("aria-expanded", expanded ? "true" : "false");
 
-                    const toggleIcon = document.createElement("img");
-                    toggleIcon.className = "explorer-tree-toggle-icon";
-                    toggleIcon.alt = "";
-                    toggleIcon.draggable = false;
-                    toggleIcon.src = expanded ? "assets/explorer/tree_collapse.png" : "assets/explorer/tree_expand.png";
-                    toggleBtn.appendChild(toggleIcon);
+                    const toggleBox = document.createElement("span");
+                    toggleBox.className = "explorer-tree-toggle-box";
+                    toggleBox.setAttribute("aria-hidden", "true");
+                    toggleBtn.appendChild(toggleBox);
 
                     toggleBtn.addEventListener("click", (e) => {
                         e.stopPropagation();
